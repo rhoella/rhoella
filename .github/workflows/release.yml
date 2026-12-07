@@ -49,6 +49,13 @@ on:
           release. The version main declares is refused.
         required: false
         default: ''
+      yank_confirm:
+        description: |
+          Type the same version list again. The yank runs only when this
+          matches yank_versions exactly — a destructive lane reads its own
+          intent back before acting.
+        required: false
+        default: ''
   repository_dispatch:
     types: [ do-release ]
   push:
@@ -356,7 +363,7 @@ jobs:
   # superseded by a newer one before it is withdrawn.
   yank:
     name: Yank versions from rubygems.org
-    if: github.event_name == 'workflow_dispatch' && github.event.inputs.yank_versions != ''
+    if: github.event_name == 'workflow_dispatch' && github.event.inputs.yank_versions != '' && github.event.inputs.yank_confirm == github.event.inputs.yank_versions
     runs-on: ubuntu-22.04
     env:
       GEM_NAME: rhoella
@@ -374,6 +381,11 @@ jobs:
           VERSIONS: ${{ github.event.inputs.yank_versions }}
         run: |
           set -euo pipefail
+          versions='${{ github.event.inputs.yank_versions }}'
+          confirm='${{ github.event.inputs.yank_confirm }}'
+          if [ "$versions" != "$confirm" ]; then
+            echo "::error::yank_confirm must repeat yank_versions exactly ('$confirm' != '$versions') — nothing yanked"; exit 64
+          fi
           current=$(sed -nE 's/^[[:space:]]*VERSION = "([0-9]+\.[0-9]+\.[0-9]+)"/\1/p' reference/ruby/rhoella/version.rb)
           live() {
             curl -fsSL "https://rubygems.org/api/v1/versions/$GEM_NAME.json" \
