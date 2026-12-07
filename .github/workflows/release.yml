@@ -80,7 +80,7 @@ jobs:
       GH_TOKEN: ${{ secrets.RHOELLA_CI_PAT_TOKEN }}
       RHOELLA_CI_EMAIL: ${{ vars.RHOELLA_CI_EMAIL }}
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           token: ${{ secrets.RHOELLA_CI_PAT_TOKEN }}
       - name: Resolve the version
@@ -150,7 +150,7 @@ jobs:
       GH_TOKEN: ${{ secrets.RHOELLA_CI_PAT_TOKEN }}
       RHOELLA_CI_EMAIL: ${{ vars.RHOELLA_CI_EMAIL }}
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           token: ${{ secrets.RHOELLA_CI_PAT_TOKEN }}
           fetch-depth: 0
@@ -187,7 +187,7 @@ jobs:
     outputs:
       result: ${{ steps.fetch.outputs.result }}
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca # stable
       - name: Assert the ext lock is consistent with the manifests
         run: cargo metadata --locked --format-version 1 --manifest-path ext/rhoella_native/Cargo.toml > /dev/null
@@ -209,7 +209,7 @@ jobs:
       matrix:
         ruby-platform: ${{ fromJSON(needs.native-ci-data.outputs.result).supported-ruby-platforms }}
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: ruby/setup-ruby@7eaac3fe3108dfb746bef3a3c1a21344d57923c7 # v1
         with:
           ruby-version: "3.4"
@@ -230,7 +230,7 @@ jobs:
     if: github.event_name == 'push'
     runs-on: ubuntu-22.04
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: ruby/setup-ruby@7eaac3fe3108dfb746bef3a3c1a21344d57923c7 # v1
         with:
           ruby-version: "3.4"
@@ -275,7 +275,7 @@ jobs:
     env:
       GEM_NAME: rhoella
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
       - name: Move to the tagged tree of the current version
@@ -368,7 +368,7 @@ jobs:
     env:
       GEM_NAME: rhoella
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           sparse-checkout: reference/ruby/rhoella/version.rb
       - uses: ruby/setup-ruby@7eaac3fe3108dfb746bef3a3c1a21344d57923c7 # v1
