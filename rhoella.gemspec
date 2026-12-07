@@ -17,6 +17,17 @@ Gem::Specification.new do |spec|
   spec.homepage = "https://github.com/rhoella/rhoella"
   spec.license = "BSD-2-Clause"
 
+  spec.metadata = {
+    "homepage_uri" => "https://rhoella.github.io",
+    "source_code_uri" => "https://github.com/rhoella/rhoella",
+    "changelog_uri" => "https://github.com/rhoella/rhoella/releases",
+    "bug_tracker_uri" => "https://github.com/rhoella/rhoella/issues",
+    "documentation_uri" => "https://rhoella.github.io",
+    # Key-based pushes and yanks demand a one-time code; the OIDC
+    # trusted-publishing releases are unaffected.
+    "rubygems_mfa_required" => "true",
+  }
+
   spec.required_ruby_version = ">= 3.0"
 
   # The Rust core is the engine (the owner ruling 2026-12-05); the Ruby
