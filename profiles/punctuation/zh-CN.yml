@@ -1,0 +1,271 @@
+# The Simplified Chinese punctuation profile — GB/T 15834—2011
+# 《标点符号用法》 (General rules for punctuation), issued 2011-12-30,
+# implemented 2012-06-01, superseding GB/T 15834—1995.
+#
+# Transcribed from the scanned print (image-only PDF, every page read):
+# the mark inventory is clause 4 (定义/形式/基本用法 per mark), the
+# position and writing-form rules are clause 5, horizontal then vertical.
+# Clause numbers below are the standard's own.
+#
+# This file is DATA — the l10n config a renderer reads (see
+# docs/punctuation-profile.md). rhoella holds no punctuation algorithm.
+# Every mark is byte-exact and annotated with its code point.
+#
+# One byte decision is recorded here because the transcription and the
+# print disagree: 方括号 is printed as a FULL-WIDTH ［ ］ (U+FF3B/U+FF3D) in
+# the standard — it occupies a full character cell like the other bracket
+# forms — while the working transcription writes ASCII [ ]. The profile
+# carries the print. The 4.9.3.2 examples are printed ［英］赫胥黎… and
+# ［唐］杜甫著 (方括号), which the transcription also renders with 六角括号.
+# Both are flagged on rhoella#90 for the corpus to correct.
+schema: rhoella.punctuation/v1
+locale: zh-CN
+aliases: [zh, zh-Hans, zh-Hans-CN, zh-SG]
+default_variant: gbt15834
+
+variants:
+  gbt15834:
+    label: "GB/T 15834—2011 标点符号用法"
+    provenance: prescribed
+    source: "GB/T 15834—2011, clauses 4 (定义，形式及基本用法) and 5 (位置和书写形式)"
+
+    constructs:
+      sentence:
+        authority: "4.1.2, 4.2.2, 4.3.2, 5.1.1, 5.1.2"
+        marks:
+          declarative: "。" # U+3002 IDEOGRAPHIC FULL STOP — 句号
+          interrogative: "？" # U+FF1F FULLWIDTH QUESTION MARK — 问号
+          exclamatory: "！" # U+FF01 FULLWIDTH EXCLAMATION MARK — 叹号
+        stacking:
+          # 4.3.3.3 表达强烈语气时，也可叠用叹号，最多叠用三个叹号
+          max_repeat: 3
+          # 4.3.3.4 疑问、感叹两种语气且都比较强烈时，可在问号后再加叹号（问号、叹号各一）
+          interrogative_exclamatory: "？！" # U+FF1F + U+FF01, one character position (5.1.2)
+          # 5.1.2 两个问号（或叹号）叠用时，占一个字位置；三个叠用时，占两个字位置
+          widths: { one: 1, two: 1, three: 2 }
+        position: lower_left # 5.1.1 居左下 (句号); 5.1.2 居左 (问号、叹号)
+
+      pause:
+        authority: "4.4, 4.5, 4.6"
+        clause: "，" # U+FF0C FULLWIDTH COMMA — 逗号: 句子或语段内部的一般性停顿
+        word: "、" # U+3001 IDEOGRAPHIC COMMA — 顿号: 并列词语之间或某些次序语之后
+        clause_separator: "；" # U+FF1B FULLWIDTH SEMICOLON — 分号: 并列关系分句之间
+        roles:
+          clause_boundary: clause          # 4.4.3.1 复句内各分句之间的停顿
+          word_boundary: word              # 4.5.3.1 并列词语之间
+          ordinal_after: word              # 4.5.3.3 不带括号的汉字数字或“天干地支”类次序语之后
+          parallel_clauses: clause_separator # 4.6.3.1 尤其当分句内部还有逗号时
+          enumerated_items: clause_separator # 4.6.3.3 分项列举的各项之间
+        word_mark_omitted_between:
+          # 4.5.3.5 标有引号的并列成分之间、标有书名号的并列成分之间通常不用顿号
+          - quoted_item    # “日”“月”构成“明”字。
+          - titled_item    # 《红楼梦》《三国演义》《西游记》《水浒传》
+        word_mark_omitted_note: "若有其他成分插在并列的引号之间或并列的书名号之间（如引语或书名号之后还有括注），宜用顿号。"
+        approximate_number: no_word_mark # 4.5.3.4 相邻或相近两数字连用表示概数通常不用顿号
+
+      forbidden_marks: [] # the standard prohibits no mark outright; it scopes them instead
+
+      unused_marks: [] # every mark in the inventory is attested in the standard
+
+      quote:
+        authority: "4.8.2, 4.8.3.4, 4.8.3.5, 5.1.3"
+        levels:
+          - open: "“" # U+201C LEFT DOUBLE QUOTATION MARK — 双引号, the outer layer
+            close: "”" # U+201D RIGHT DOUBLE QUOTATION MARK
+            role: default
+          - open: "‘" # U+2018 LEFT SINGLE QUOTATION MARK — 单引号, the inner layer
+            close: "’" # U+2019 RIGHT SINGLE QUOTATION MARK
+            role: nested
+        nesting_rule: "当引号中还需要使用引号时，外面一层用双引号，里面一层用单引号。" # 4.8.3.4
+        paragraph_span:
+          # 4.8.3.5 独立成段的引文如果只有一段，段首和段尾都用引号；不止一段时，每段开头
+          # 仅用前引号，只在最后一段末尾用后引号。
+          single_paragraph: both_ends
+          multi_paragraph: opening_each_paragraph_closing_once
+        position:
+          cells_per_half: 1 # 5.1.3 两部分标在相应项目的两端，各占一个字位置
+          opening_not_at_line_end: true
+          closing_not_at_line_start: true
+
+      parenthetical:
+        authority: "4.9.2, 4.9.3, 5.1.3"
+        reuse_same_form: false
+        # 4.9.3.7 所有括号（特别是同一形式的括号）应尽量避免套用。必须套用时，
+        # 宜采用不同的括号形式配合使用。
+        nesting_avoided: true
+        nesting_rule: different_forms_combined
+        nesting_example: "〔茸（róng）毛〕" # outer 六角括号, inner 圆括号
+        levels:
+          - open: "（" # U+FF08 FULLWIDTH LEFT PARENTHESIS — 圆括号, the principal form
+            close: "）" # U+FF09 FULLWIDTH RIGHT PARENTHESIS
+            role: default
+        roles:
+          - open: "［" # U+FF3B FULLWIDTH LEFT SQUARE BRACKET — 方括号
+            close: "］" # U+FF3D FULLWIDTH RIGHT SQUARE BRACKET
+            for: [author_nationality_or_dynasty, annotated_headword] # 4.9.3.2, 4.9.3.5
+            alternatives: 六角括号
+          - open: "〔" # U+3014 LEFT TORTOISE SHELL BRACKET — 六角括号
+            close: "〕" # U+3015 RIGHT TORTOISE SHELL BRACKET
+            for: [author_nationality_or_dynasty, document_number_year, annotated_headword] # 4.9.3.2/4/5
+            example: "国发〔2011〕3号文件"
+          - open: "【" # U+3010 LEFT BLACK LENTICULAR BRACKET — 方头括号
+            close: "】" # U+3011 RIGHT BLACK LENTICULAR BRACKET
+            for: [news_dateline] # 4.9.3.3 报刊标示电讯、报道的开头
+            example: "【新华社南京消息】"
+        default_bracket_uses:
+          # 4.9.3.1 标示下列各种情况，均用圆括号
+          - annotation_or_supplement   # a) 注释内容或补充说明
+          - correction_or_insertion    # b) 订正或补加的字
+          - ordinal                    # c) 序次语 （1）（2）（3）, （一）（二）（三）
+          - quotation_source           # d) 引语的出处
+          - pinyin                     # e) 汉语拼音注音
+
+      label:
+        authority: "4.7"
+        colon: "：" # U+FF1A FULLWIDTH COLON — 冒号: 提示下文或总结上文
+        no_nesting: "一个句子内部一般不应套用冒号。在列举式或条文式表述中，如不得不套用冒号时，宜另起段落来显示各个层次。" # 4.7.3.5
+        uses:
+          - introducing               # 4.7.3.1 总说性或提示性词语之后
+          - summarizing               # 4.7.3.2 总结上文
+          - annotation                # 4.7.3.3 需要说明的词语之后
+          - salutation                # 4.7.3.4 书信、讲话稿中称谓语或称呼语之后
+
+      range:
+        authority: "4.13.2, 4.13.3"
+        mark: "～" # U+FF5E FULLWIDTH TILDE — 浪纹线, for a numeric range: 25～30 g
+        alternative: "—" # U+2014 EM DASH — 一字线, for the span of related items (time, region)
+        forms:
+          short: "-" # U+002D HYPHEN-MINUS — 短横线: compounds, table numbers, phone numbers, dates
+          one_char: "—" # U+2014 EM DASH — 一字线: 起止 of related items, 1031—1095, 北京—上海
+          wave: "～" # U+FF5E FULLWIDTH TILDE — 浪纹线: 数值范围的起止, 25～30 g, 第五～八课
+        roles:
+          numeric_range: wave          # 4.13.3.2 b) 数值范围（阿拉伯数字或汉字数字）的起止
+          related_item_span: one_char  # 4.13.3.2 a) 相关项目（如时间、地域等）的起止
+          compound_name: short         # 4.13.3.1 a) 化合物的名称或表格、插图的编号
+          number_concatenation: short  # 4.13.3.1 b) 门牌号码、电话号码、年月日
+          compound_noun: short         # 4.13.3.1 c) 复合名词中起连接作用
+          product_model: short         # 4.13.3.1 d) 产品名称和型号
+          word_internal_join: short    # 4.13.3.1 e) 汉语拼音、外来语内部的分合
+
+      ellipsis:
+        authority: "4.11.2, 5.1.5"
+        mark: "……" # U+2026 ×2 — 省略号 occupies two character positions
+        doubled_is_standard: true
+        two_consecutive_cells: 4 # 两个省略号连用时占四个字位置并须单独占一行
+        unbreakable: true        # 不能中间断开分处上行之末和下行之首
+
+      dash:
+        authority: "4.10.2, 5.1.4"
+        mark: "——" # U+2014 ×2 — 破折号 occupies two character positions
+        doubled_is_standard: true
+        unbreakable: true # 不能中间断开分处上行之末和下行之首
+
+      repetition:
+        # GB/T 15834 has no iteration mark; the Japanese 々 is not a Chinese
+        # construct. Recorded so the inventory stays comparable across locales.
+        unused: true
+
+      separator:
+        authority: "4.12"
+        mark: "·" # U+00B7 MIDDLE DOT — 间隔号; 半角字符 when it stands between Arabic numerals
+        uses:
+          - foreign_name_internal   # 4.12.3.1 外国人名或少数民族人名内部的分界
+          - title_and_chapter       # 4.12.3.2 书名与篇（章、卷）名之间的分界
+          - tune_or_genre_and_title # 4.12.3.3 词牌、曲牌、诗体名等和题名之间
+          - heading_parallel_words  # 4.12.3.4 构成标题或栏目名称的并列词语之间
+          - month_day_event         # 4.12.3.5 “一·二八”事变; “3·15” with Arabic numerals
+
+      title:
+        authority: "4.15.2, 5.1.3, 5.2.4"
+        levels:
+          - open: "《" # U+300A LEFT DOUBLE ANGLE BRACKET — 双书名号, the outer layer
+            close: "》" # U+300B RIGHT DOUBLE ANGLE BRACKET
+            role: default
+          - open: "〈" # U+3008 LEFT ANGLE BRACKET — 单书名号, the inner layer
+            close: "〉" # U+3009 RIGHT ANGLE BRACKET
+            role: nested
+        vertical_form: "﹏" # U+FE4F WAVY LOW LINE — 浪线式书名号, set at the left of the text
+        position:
+          cells_per_half: 1
+          opening_not_at_line_end: true
+          closing_not_at_line_start: true
+
+      emphasis:
+        authority: "4.14.2, 5.1.7"
+        mark: "．" # U+FF0E FULLWIDTH FULL STOP — 着重号, set UNDER the text it marks
+        positional: true # a positional mark, not an inline character
+
+      proper_name:
+        authority: "4.16.2, 5.1.7"
+        mark: "_" # a rule drawn under the text; there is no character in the standard's form
+        positional: true
+
+      slash:
+        authority: "4.17.2, 5.1.8"
+        mark: "/" # U+002F SOLIDUS — 分隔号, half a character position
+        position:
+          not_at_line_start: true
+          not_at_line_end: true
+
+      list_marker:
+        authority: "4.5.3.3, 4.9.3.1 c, 4.6.3.3"
+        levels:
+          - pattern: "{n:k}、" # 一、二、三、 — 汉字数字 + 顿号 (4.5.3.3)
+            depth: 1
+          - pattern: "（{n:k}）" # （一）（二）（三） (4.9.3.1 c)
+            depth: 2
+          - pattern: "{n}、" # 1、2、3、 — the Arabic form used with 分号 between items
+            depth: 3
+          - pattern: "（{n}）" # （1）（2）（3） (4.9.3.1 c)
+            depth: 4
+        stem_branch_ordinal: "{stem}、" # 甲、乙、丙、丁 — 天干地支类次序语 + 顿号 (4.5.3.3)
+        item_separator: "；" # 4.6.3.3 分项列举的各项之间用分号
+
+      reference:
+        authority: "not a citation standard"
+        note: "GB/T 15834 prescribes marks, not citation grammar; a citation style owns the reference forms and reads the marks from this profile."
+
+      boundary_spacing:
+        rules:
+          - between: [cjk, fullwidth_mark]
+            gap: "none" # a mark occupies its own cell; no space is written beside it
+            authority: "5.1.1, 5.1.2, 5.1.3"
+          - between: [numeral, unit_symbol]
+            gap: "unspecified" # the standard is silent; the number renderer decides
+            evidence: "25～30 g in 4.13.3.2 shows a space, but it is an example, not a rule"
+          - between: [arabic_numeral, interpunct]
+            gap: "none" # “3·15”, “9·11” — the interpunct is a half-width character here
+            authority: "4.12.3.5"
+        numeral_group_separator:
+          note: "not prescribed by GB/T 15834 — the number renderer owns it"
+
+      position:
+        authority: "5.1"
+        line_end_compression: "标点符号排在一行末尾时，若为全角字符则应占半角字符的宽度（即半个字位置），以使视觉效果更美观。" # 5.1.10
+        marks_may_not_open_line: [declarative, interrogative, exclamatory, clause, word, clause_separator, colon]
+        opening_may_not_end_line: [quote, parenthetical, title]
+        closing_may_not_open_line: [quote, parenthetical, title]
+        widths:
+          句读_marks: 1        # 句号、逗号、顿号、分号、冒号 — one cell, lower-left
+          问号_叹号: 1        # one cell, left-aligned
+          quote_parenthesis_title: 1 # per half
+          dash: 2             # 破折号 — two cells, vertically centered
+          ellipsis: 2         # 省略号 — two cells
+          short_connector: 0.5 # 短横线 — half a cell
+          one_char_connector: 1 # 一字线 — one cell
+          wave_connector: 1   # 浪纹线 — one cell
+          interpunct: 0.5     # 间隔号 — half a cell, vertically centered
+          separator_slash: 0.5 # 分隔号 — half a cell
+        vertical_writing:
+          authority: "5.2"
+          句读_marks: below_right      # 5.2.1 置于相应文字之下偏右
+          dash_ellipsis_connector_interpunct_separator: below_center # 5.2.2 置于相应文字之下居中，上下方向排列
+          quote:
+            double: ["﹁", "﹂"] # U+FE41 / U+FE42 PRESENTATION FORM FOR VERTICAL LEFT/RIGHT CORNER BRACKET
+            single: ["﹃", "﹄"] # U+FE43 / U+FE44 PRESENTATION FORM FOR VERTICAL LEFT/RIGHT WHITE CORNER BRACKET
+          parenthetical:
+            marks: ["︵", "︶"] # U+FE35 / U+FE36 PRESENTATION FORM FOR VERTICAL LEFT/RIGHT PARENTHESIS
+          title:
+            wave_form: "﹏" # U+FE4F — set at the left of the text
+          emphasis: below_right # 5.2.4 着重号标在相应文字的右侧
+          proper_name: below_left # 5.2.4 专名号标在相应文字的左侧

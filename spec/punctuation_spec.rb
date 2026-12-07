@@ -1,0 +1,297 @@
+# frozen_string_literal: true
+
+require "digest"
+require "fileutils"
+require "json"
+require "tmpdir"
+
+# The punctuation profiles (rhoella#90): construct-typed l10n config, read
+# from the real sealed data — no doubles, no fixtures of our own making.
+#
+# The byte expectations below are the CENSUS values, each counted in the
+# primary source (see profiles/punctuation/*.yml): the Japanese ones in the
+# JIS Z 8301:2019 semantic/presentation XML and the 公用文 建議 + 解説 text,
+# the Chinese ones in the scanned print of GB/T 15834—2011. A profile that
+# drifts one code point fails here.
+RSpec.describe Rhoella::Punctuation do
+  let(:jis) { Rhoella.punctuation("ja") }
+  let(:koumbun) { Rhoella.punctuation("ja", variant: :koumbun) }
+  let(:gbt) { Rhoella.punctuation("zh-CN") }
+
+  def marks(profile, construct)
+    profile.dig("constructs", construct, "levels").map { |level| [level["open"], level["close"]] }
+  end
+
+  it "verifies every profile against the seal" do
+    expect(described_class.verify!).to be(true)
+    expect(described_class.locales).to eq(["ja", "zh-CN"])
+  end
+
+  it "carries the full construct inventory in every variant" do
+    [jis, koumbun, gbt].each do |variant|
+      expect(variant["constructs"].keys).to contain_exactly(*described_class::CONSTRUCTS)
+    end
+  end
+
+  it "resolves the locale aliases and the subtag ladder" do
+    expect(Rhoella.punctuation("ja-JP")).to eq(jis)
+    expect(Rhoella.punctuation("zh")).to eq(gbt)
+    expect(Rhoella.punctuation("zh-Hans-CN")).to eq(gbt)
+    expect(described_class.variants("ja")).to eq(["jis", "koumbun"])
+    expect(described_class.variants("zh")).to eq(["gbt15834"])
+  end
+
+  it "returns deep-frozen data a renderer cannot mutate" do
+    expect(jis).to be_frozen
+    expect(jis.dig("constructs", "quote", "levels")).to be_frozen
+    expect(jis.dig("constructs", "quote", "levels", 0, "open")).to be_frozen
+  end
+
+  describe "the Japanese reading comma — the two traditions disagree" do
+    it "jis: FULLWIDTH COMMA U+FF0C, never IDEOGRAPHIC COMMA" do
+      expect(jis.dig("constructs", "pause", "clause")).to eq("\u{FF0C}")
+      expect(jis.dig("constructs", "pause", "clause").ord).to eq(0xFF0C)
+      expect(jis.dig("constructs", "unused_marks").map { |m| m["mark"] }).to include("\u{3001}")
+    end
+
+    it "koumbun: IDEOGRAPHIC COMMA U+3001 in principle, FULLWIDTH COMMA allowed" do
+      expect(koumbun.dig("constructs", "pause", "clause")).to eq("\u{3001}")
+      expect(koumbun.dig("constructs", "pause", "horizontal_alternative")).to eq("\u{FF0C}")
+      expect(koumbun.dig("constructs", "pause", "horizontal_alternative_rule")).to include("統一")
+    end
+  end
+
+  describe "quotes — golden for the quote construct" do
+    it "jis: the double quotation pair, corner brackets forbidden" do
+      expect(marks(jis, "quote")).to eq([["\u{201C}", "\u{201D}"]])
+      forbidden = jis.dig("constructs", "forbidden_marks").map { |m| m["mark"] }
+      expect(forbidden).to eq(["\u{FF1B}", "\u{300C}", "\u{300D}"])
+      expect(forbidden.last(2)).to eq(["\u{300C}", "\u{300D}"]) # かぎ括弧 is forbidden
+    end
+
+    it "koumbun: corner brackets, white corner brackets nested" do
+      expect(marks(koumbun, "quote")).to eq([["\u{300C}", "\u{300D}"], ["\u{300E}", "\u{300F}"]])
+      expect(koumbun.dig("constructs", "quote", "reuse_same_form")).to be(true)
+    end
+
+    it "zh-CN: double outside, single inside" do
+      expect(marks(gbt, "quote")).to eq([["\u{201C}", "\u{201D}"], ["\u{2018}", "\u{2019}"]])
+      expect(gbt.dig("constructs", "quote", "paragraph_span", "multi_paragraph"))
+        .to eq("opening_each_paragraph_closing_once")
+    end
+  end
+
+  describe "nesting — golden for the parenthetical construct" do
+    it "jis climbs a ladder: round, square, tortoise shell" do
+      expect(marks(jis, "parenthetical")).to eq(
+        [["\u{FF08}", "\u{FF09}"], ["\u{FF3B}", "\u{FF3D}"], ["\u{3014}", "\u{3015}"]]
+      )
+      expect(jis.dig("constructs", "parenthetical", "reuse_same_form")).to be(false)
+    end
+
+    it "koumbun reuses the round pair at every depth" do
+      expect(marks(koumbun, "parenthetical")).to eq([["\u{FF08}", "\u{FF09}"]])
+      expect(koumbun.dig("constructs", "parenthetical", "reuse_same_form")).to be(true)
+      expect(koumbun.dig("constructs", "parenthetical", "nesting_example")).to include("26（2014）")
+      expect(koumbun.dig("constructs", "unused_marks").map { |m| m["mark"] }).to include("\u{FF3B}")
+    end
+
+    it "koumbun carries the lenticular pair for items and emphasis" do
+      roles = koumbun.dig("constructs", "parenthetical", "roles")
+      expect(roles.map { |role| [role["open"], role["close"]] }).to eq([["\u{3010}", "\u{3011}"]])
+    end
+
+    it "zh-CN assigns forms to roles and avoids nesting the same form" do
+      expect(marks(gbt, "parenthetical")).to eq([["\u{FF08}", "\u{FF09}"]])
+      expect(gbt.dig("constructs", "parenthetical", "nesting_avoided")).to be(true)
+      expect(gbt.dig("constructs", "parenthetical", "nesting_rule")).to eq("different_forms_combined")
+      roles = gbt.dig("constructs", "parenthetical", "roles")
+      expect(roles.map { |role| [role["open"], role["close"]] }).to eq(
+        [["\u{FF3B}", "\u{FF3D}"], ["\u{3014}", "\u{3015}"], ["\u{3010}", "\u{3011}"]]
+      )
+      expect(roles[1]["example"]).to eq("国发〔2011〕3号文件")
+      expect(roles[2]["example"]).to eq("【新华社南京消息】")
+    end
+  end
+
+  describe "terminator placement — golden for the period and the bracket" do
+    it "jis scopes the sentence: list items and parallel names take no period" do
+      expect(jis.dig("constructs", "sentence", "marks", "declarative")).to eq("\u{3002}")
+      expect(jis.dig("constructs", "sentence", "omitted_in"))
+        .to eq(["list_item", "example_heading", "parallel_names"])
+    end
+
+    it "koumbun places the period by the scope of the bracket" do
+      terminator = koumbun.dig("constructs", "parenthetical", "terminator")
+      expect(terminator["sentence_ends_inside"]).to eq("inside")
+      expect(terminator["bracket_at_sentence_end"]).to eq(
+        "partial_annotation" => "outside", "whole_text_annotation" => "inside",
+        "multiple_sentences" => "inside"
+      )
+      expect(terminator["exceptions"]).to include("quotation", "noun_ending_sentence")
+    end
+
+    it "zh-CN carries the three moods and the stacked pair" do
+      marks_by_mood = gbt.dig("constructs", "sentence", "marks")
+      expect(marks_by_mood).to eq(
+        "declarative" => "\u{3002}", "interrogative" => "\u{FF1F}", "exclamatory" => "\u{FF01}"
+      )
+      expect(gbt.dig("constructs", "sentence", "stacking", "interrogative_exclamatory"))
+        .to eq("\u{FF1F}\u{FF01}")
+      expect(gbt.dig("constructs", "sentence", "stacking", "max_repeat")).to eq(3)
+    end
+  end
+
+  describe "boundary-class spacing — golden for the gap between classes" do
+    def gap_for(profile, pair)
+      profile.dig("constructs", "boundary_spacing", "rules")
+             .find { |rule| rule["between"] == pair }["gap"]
+    end
+
+    it "jis: a real space before a unit symbol, none before a plane-angle symbol, aki before a label" do
+      expect(gap_for(jis, %w[numeral unit_symbol])).to eq("space")
+      expect(gap_for(jis, %w[numeral plane_angle_symbol])).to eq("none")
+      expect(gap_for(jis, %w[numeral cjk_label])).to eq("aki")
+      expect(jis.dig("constructs", "boundary_spacing", "numeral_group_separator", "mark")).to eq(" ")
+      expect(jis.dig("constructs", "boundary_spacing", "numeral_group_separator", "forbidden")).to eq("\u{FF0C}")
+    end
+
+    it "koumbun: no space before ％ ℃ ￥ ＄, ASCII commas grouping" do
+      expect(gap_for(koumbun, %w[numeral fullwidth_unit_sign])).to eq("none")
+      rule = koumbun.dig("constructs", "boundary_spacing", "rules")
+                     .find { |r| r["between"] == %w[numeral fullwidth_unit_sign] }
+      expect(rule["signs"]).to eq(["\u{FF05}", "\u{2103}", "\u{FFE5}", "\u{FF04}"])
+      expect(koumbun.dig("constructs", "boundary_spacing", "numeral_group_separator", "mark")).to eq(",")
+    end
+
+    it "zh-CN: no space beside a full-width mark; numeral-unit spacing is not prescribed" do
+      expect(gap_for(gbt, %w[cjk fullwidth_mark])).to eq("none")
+      expect(gap_for(gbt, %w[numeral unit_symbol])).to eq("unspecified")
+      expect(gap_for(gbt, %w[arabic_numeral interpunct])).to eq("none")
+    end
+  end
+
+  describe "the rest of the zh-CN inventory" do
+    it "carries every mark of GB/T 15834 clause 4 byte-exactly" do
+      c = gbt["constructs"]
+      expect(c.dig("pause", "word")).to eq("\u{3001}")     # 顿号
+      expect(c.dig("pause", "clause_separator")).to eq("\u{FF1B}") # 分号
+      expect(c.dig("label", "colon")).to eq("\u{FF1A}")     # 冒号
+      expect(c.dig("ellipsis", "mark")).to eq("\u{2026}\u{2026}")  # 省略号 = two cells
+      expect(c.dig("dash", "mark")).to eq("\u{2014}\u{2014}")      # 破折号 = two cells
+      expect(c.dig("separator", "mark")).to eq("\u{00B7}")   # 间隔号
+      expect(c.dig("emphasis", "mark")).to eq("\u{FF0E}")    # 着重号
+      expect(c.dig("slash", "mark")).to eq("\u{002F}")       # 分隔号
+      expect(marks(gbt, "title")).to eq([["\u{300A}", "\u{300B}"], ["\u{3008}", "\u{3009}"]])
+      expect(c.dig("range", "forms")).to eq(
+        "short" => "\u{002D}", "one_char" => "\u{2014}", "wave" => "\u{FF5E}"
+      )
+      expect(c.dig("range", "roles", "numeric_range")).to eq("wave")
+      expect(c.dig("range", "roles", "related_item_span")).to eq("one_char")
+      expect(c.dig("title", "vertical_form")).to eq("\u{FE4F}")
+    end
+
+    it "records the clause-5 position and width rules as typesetting data" do
+      position = gbt.dig("constructs", "position")
+      expect(position["widths"]["dash"]).to eq(2)
+      expect(position["widths"]["ellipsis"]).to eq(2)
+      expect(position["widths"]["interpunct"]).to eq(0.5)
+      expect(position["opening_may_not_end_line"]).to eq(["quote", "parenthetical", "title"])
+      expect(position["vertical_writing"]["parenthetical"]["marks"]).to eq(["\u{FE35}", "\u{FE36}"])
+      expect(position["vertical_writing"]["quote"]["double"]).to eq(["\u{FE41}", "\u{FE42}"])
+    end
+  end
+
+  describe "references — the two traditions" do
+    it "jis forbids page references and brackets a bibliography number in ASCII" do
+      reference = jis.dig("constructs", "reference")
+      expect(reference.dig("page", "allowed")).to be(false)
+      expect(reference.dig("bibliography", "number_brackets")).to eq(["[", "]"])
+      expect(reference.dig("standard", "number_year_separator")).to eq(":")
+      expect(reference.dig("in_document", "clause")).to include("箇条 {n} による。")
+    end
+
+    it "koumbun cites by page in tortoise-shell brackets" do
+      reference = koumbun.dig("constructs", "reference", "page")
+      expect(reference["allowed"]).to be(true)
+      expect(reference["form"]).to eq("〔p.{first}～{last} 参照〕")
+      expect(reference["prefix"]).to eq("p.")
+      expect(reference["word"]).to eq("参照")
+    end
+  end
+
+  describe "the loader seam" do
+    SHIPPED = described_class.shipped_data_path
+
+    after do
+      ENV.delete("RHOELLA_PUNCTUATION_DATA")
+      described_class.data_path = nil
+    end
+
+    it "serves the shipped profiles with no explicit path and no ENV" do
+      expect(SHIPPED).not_to be_nil
+      expect(jis.dig("constructs", "pause", "clause")).to eq("\u{FF0C}")
+    end
+
+    it "serves the profiles through RHOELLA_PUNCTUATION_DATA" do
+      Dir.mktmpdir("rhoella-punct") do |dir|
+        FileUtils.cp_r(Dir.glob(File.join(SHIPPED, "*")), dir)
+        ENV["RHOELLA_PUNCTUATION_DATA"] = dir
+        described_class.data_path = nil
+        expect(Rhoella.punctuation("zh-CN").dig("constructs", "label", "colon")).to eq("\u{FF1A}")
+      end
+    end
+
+    it "raises the named error for a locale the profiles lack" do
+      expect { Rhoella.punctuation("fr") }.to raise_error(
+        Rhoella::Punctuation::Error, /no punctuation profile for locale "fr" .*ja, zh-CN/
+      )
+    end
+
+    it "raises the named error for a variant the locale lacks" do
+      expect { Rhoella.punctuation("zh-CN", variant: :jis) }.to raise_error(
+        Rhoella::Punctuation::Error, /no punctuation variant "jis" for "zh-CN" .*gbt15834/
+      )
+    end
+
+    it "fails loudly on an existing directory that carries no seal" do
+      Dir.mktmpdir("rhoella-punct-broken") do |dir|
+        FileUtils.cp(File.join(SHIPPED, "ja.yml"), dir)
+        described_class.data_path = dir
+        expect { Rhoella.punctuation("ja") }.to raise_error(
+          Rhoella::Punctuation::Error, %r{carries no manifest\.json — not a sealed profile set}
+        )
+      end
+    end
+
+    it "fails loudly when a sealed profile is modified" do
+      Dir.mktmpdir("rhoella-punct-tampered") do |dir|
+        FileUtils.cp_r(Dir.glob(File.join(SHIPPED, "*")), dir)
+        path = File.join(dir, "ja.yml")
+        File.write(path, File.read(path).sub("\u{FF0C}", "\u{3001}"))
+        described_class.data_path = dir
+        expect { Rhoella.punctuation("ja") }.to raise_error(
+          Rhoella::Punctuation::Error, /checksum mismatch for "ja\.yml"/
+        )
+      end
+    end
+
+    it "rejects a profile that drops a construct from the inventory" do
+      Dir.mktmpdir("rhoella-punct-shape") do |dir|
+        FileUtils.cp_r(Dir.glob(File.join(SHIPPED, "*")), dir)
+        path = File.join(dir, "ja.yml")
+        File.write(path, File.read(path).sub(/^      dash:\n/, "      # dash:\n"))
+        # Re-hash the edited copy so the checksum passes and the SHAPE check
+        # is the one that speaks — a broken profile is loud at load, never a
+        # nil deep inside a renderer.
+        manifest = JSON.parse(File.read(File.join(dir, "manifest.json")))
+        manifest["profiles"]["ja"]["sha256"] = Digest::SHA256.hexdigest(File.binread(path))
+        File.write(File.join(dir, "manifest.json"), "#{JSON.generate(manifest)}\n")
+        described_class.data_path = dir
+        expect { Rhoella.punctuation("ja") }.to raise_error(
+          Rhoella::Punctuation::Error, /must carry exactly the construct inventory .*dash/
+        )
+      end
+    end
+  end
+end

@@ -174,6 +174,12 @@ module Rhoella
   # ENV["RHOELLA_COLLATION_DATA"]).
   autoload :Collation, "rhoella/collation"
 
+  # The punctuation profiles (rhoella#90): construct-typed l10n CONFIG —
+  # quote kinds, terminator placement, nesting by content, boundary-class
+  # spacing — sealed under profiles/punctuation/. rhoella holds no
+  # punctuation algorithm: a renderer reads the profile and owns the text.
+  autoload :Punctuation, "rhoella/punctuation"
+
   # The Rust-core binding (magnus, the owner ruling 2026-12-05): the
   # engine when the extension is installed; RHOELLA_ENGINE=ruby forces
   # the reference above (the conformance-vector generator does).
@@ -259,6 +265,17 @@ module Rhoella
     return Native.number_format(locale) if Native.active?
 
     Cldr.number_format(locale)
+  end
+
+  # The punctuation profile for a locale (rhoella#90): the construct-typed
+  # l10n config — marks, terminator placement, nesting by content,
+  # boundary-class spacing — deep-frozen. `variant:` selects one of the
+  # locale's traditions (`Rhoella.punctuation("ja", variant: :koumbun)`);
+  # the default is the profile's own default variant. Raises
+  # Rhoella::Punctuation::Error for a locale or variant the profiles lack,
+  # naming what is available. Config only: the renderer realizes the text.
+  def self.punctuation(locale, variant: nil)
+    Punctuation.profile(locale, variant: variant)
   end
 
   # Rhoella — a minimal Fluent (FTL) engine for Metanorma (Greek rhoia: the flow).

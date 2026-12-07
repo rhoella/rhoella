@@ -30,6 +30,14 @@ implementation. The sealed `rhoella-cldr` package resolves through the
 explicit path, the installed package, or `RHOELLA_CLDR_DATA`; the native legs
 receive the resolved directory from the host loader.
 
+`Rhoella.punctuation(locale, variant:)` (rhoella#90) and
+`Rhoella::Punctuation` (`locales`, `variants`, `profile`, `verify!`) are
+**reference-only** today: the construct-typed punctuation profiles are a new
+rhoella-owned artifact family (CLDR carries no punctuation artifacts), and the
+sibling runtimes close to them in their own repositories. The shape to
+reproduce is `docs/punctuation-profile.md`; the data is
+`profiles/punctuation/` under `manifest.json`, the seal.
+
 ## Engines
 
 - Ruby: Magnus extension (`Rhoella::Native`); `RHOELLA_ENGINE=ruby` forces the
