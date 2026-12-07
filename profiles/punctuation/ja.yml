@@ -1,0 +1,433 @@
+# The Japanese punctuation profile — one locale, two traditions.
+#
+#   jis      JIS Z 8301:2019 附属書 H (規定) — the standards tradition
+#   koumbun  文化審議会「公用文作成の考え方（建議）」令和4年1月7日
+#            (plus its 解説) — the government-document tradition
+#
+# Both are carried because an engine needs both, and because they disagree
+# about the reading comma itself: JIS writes ，(U+FF0C), 公用文 writes
+# 、(U+3001). A locale tag cannot choose between them; the caller does, by
+# variant.
+#
+# This file is DATA — the l10n config a renderer reads (see
+# docs/punctuation-profile.md). rhoella holds no punctuation algorithm.
+# Every mark is byte-exact and annotated with its code point; every
+# construct names its authority or its evidence.
+#
+# Census (counted in the sources themselves, 2026-12-07):
+#   JIS Z 8301:2019 semantic XML — ，U+FF0C 4,861; 、U+3001 0;
+#     「」 1 pair (the prohibition in H.4.3); ；U+FF1B 9 (the prohibition
+#     in H.4.2.1); ［］U+FF3B/U+FF3D 55 pairs; 〔〕 3 pairs; ～U+FF5E 36;
+#     〜U+301C 0.  Presentation XML — ，5,041; 、12, every one a quoted
+#     symbol; ～39; 〜2.
+#   公用文 (pdftotext of the 建議 + 解説, 63 pp) — 、U+3001 1,554;
+#     ，U+FF0C 12, every one a quoted symbol; 「」 693 pairs; 『』 4 pairs;
+#     【】 93 pairs; 〔〕 13 pairs; ［］ 0; ～U+FF5E 60; 〜U+301C 0;
+#     ；U+FF1B 0.
+schema: rhoella.punctuation/v1
+locale: ja
+aliases: [ja-JP]
+default_variant: jis
+
+variants:
+  jis:
+    label: "JIS Z 8301:2019 — the standards tradition"
+    provenance: prescribed
+    source: "JIS Z 8301:2019 附属書 H 文章の書き方並びに用字，用語，記述符号及び数字 (規定)"
+
+    constructs:
+      sentence:
+        authority: "H.4.2.2"
+        marks:
+          # 句点: at the end of a sentence (用語及び定義の箇条の定義文を除く — 16.5.5 参照)
+          declarative: "。" # U+3002 IDEOGRAPHIC FULL STOP
+        omitted_in:
+          # 細別，例などの表記において，簡単な名詞句などを記載する場合，事物の名称を
+          # 並列する場合などには，句点を用いない。ただし，…分かりにくい場合などには，
+          # 用いてもよい。
+          - list_item            # a 細別 that is a simple noun phrase
+          - example_heading      # 細別・例の見出し
+          - parallel_names       # 事物の名称を並列する場合
+        omitted_in_note: "句点を表記しなければ分かりにくい場合などには，用いてもよい。"
+
+      pause:
+        authority: "H.4.2.1, H.4.2.3, H.4.2.4"
+        clause: "，" # U+FF0C FULLWIDTH COMMA — 読点 (H.4.2.3: 読点にはコンマ"，"を用いる)
+        word: "・" # U+30FB KATAKANA MIDDLE DOT — 中点 (H.4.2.4)
+        roles:
+          # 句の切れ目は読点（コンマ），語（単語及び複合語）の切れ目は中点
+          clause_boundary: clause
+          word_boundary: word
+        word_mark_notes:
+          # 中点を用いる場合，通常，後の語に"など"を付けない (H.4.2.4)
+          no_trailing_etc_after_word_mark: true
+          # 通常，中点と"及び"，"又は"などの接続詞とを混用しない (H.4.2.4)
+          no_conjunction_after_word_mark: true
+        # 分かち書きは半角スペース; 分かち書きの代わりに中点"・"は用いない (H.2.5)
+        word_separator_is_not_a_word_space: true
+
+      forbidden_marks:
+        - mark: "；" # U+FF1B FULLWIDTH SEMICOLON
+          authority: "H.4.2.1"
+          note: 'セミコロン"；"は，用いない。'
+        - mark: "「" # U+300C LEFT CORNER BRACKET
+          authority: "H.4.3"
+          note: 'かぎ括弧"「 」"は，用いない。'
+        - mark: "」" # U+300D RIGHT CORNER BRACKET
+          authority: "H.4.3"
+          note: 'かぎ括弧"「 」"は，用いない。'
+
+      unused_marks:
+        - mark: "、" # U+3001 IDEOGRAPHIC COMMA — not attested in the standard
+          evidence: "census 0 in the semantic XML; 12 in the presentation XML, every one a quoted symbol"
+        - mark: "〜" # U+301C WAVE DASH — the range mark is ～ U+FF5E, never this
+          evidence: "census 0 in the semantic XML"
+
+      quote:
+        authority: "H.4.3"
+        levels:
+          - open: "“" # U+201C LEFT DOUBLE QUOTATION MARK
+            close: "”" # U+201D RIGHT DOUBLE QUOTATION MARK
+        note: "語句，文章などを引用・参照して記載する場合，又は文字，記号，用語などを特に明らかにする必要がある場合に用いる。"
+
+      parenthetical:
+        authority: "H.4.7"
+        reuse_same_form: false
+        levels:
+          # 括弧は，通常，丸括弧を用いる。
+          - open: "（" # U+FF08 FULLWIDTH LEFT PARENTHESIS
+            close: "）" # U+FF09 FULLWIDTH RIGHT PARENTHESIS
+            role: default
+          # 既に丸括弧を用いている箇所を含んだ範囲を更に括弧でくくる必要がある場合は，角括弧
+          - open: "［" # U+FF3B FULLWIDTH LEFT SQUARE BRACKET
+            close: "］" # U+FF3D FULLWIDTH RIGHT SQUARE BRACKET
+            role: nests_default
+          # 角括弧を用いている箇所を含んだ範囲を更に括弧でくくる必要がある場合は，亀甲括弧
+          - open: "〔" # U+3014 LEFT TORTOISE SHELL BRACKET
+            close: "〕" # U+3015 RIGHT TORTOISE SHELL BRACKET
+            role: nests_square
+        purpose: "括弧の前に記載した事項に対する条件，選択，限定，補足などを表す場合に用いてもよい。"
+
+      label:
+        authority: "H.4.2.5"
+        colon: "：" # U+FF1A FULLWIDTH COLON
+        note: "式，図，表又は文章中に用いる用語・記号を説明する場合に，その用語・記号の後ろに付けて用いる。"
+
+      range:
+        authority: "H.4.4"
+        mark: "～" # U+FF5E FULLWIDTH TILDE — 連続符号
+        inclusive: true
+        unit_repeated: true
+        note: "連続符号で表す範囲には，前後の数値などを含める。単位を示す必要がある数値の場合には，いずれの数値の後にも単位記号を表記する。"
+
+      ellipsis:
+        authority: "H.4.6"
+        mark: "…" # U+2026 HORIZONTAL ELLIPSIS — 省略符号, single
+        doubled: false
+
+      repetition:
+        authority: "H.4.5"
+        mark: "々" # U+3005 IDEOGRAPHIC ITERATION MARK — 繰返し符号
+
+      dash:
+        # 附属書 H prescribes no dash construct; the dashes in the standard's
+        # own text are table rules and typography, not a punctuation mark.
+        unused: true
+
+      emphasis:
+        unused: true # JIS prescribes no positional emphasis mark
+
+      proper_name:
+        unused: true # JIS prescribes no positional proper-name mark
+
+      separator:
+        authority: "H.4.2.4"
+        mark: "・" # U+30FB KATAKANA MIDDLE DOT
+        uses:
+          - parallel_nouns          # 名詞を並列する場合
+          - heading_and_table_layout # 題名，見出し，表などの中で配置をよくする場合
+          - eponymous_terms         # 複数の人名に由来する用語を表記する場合
+
+      slash:
+        authority: "H.4.2.1"
+        mark: "／" # U+FF0F FULLWIDTH SOLIDUS
+        note: '通常，"及び／又は"などを表記する場合に用いる。'
+
+      title:
+        unused: true # JIS prescribes no title mark; a title is set in 「」-free quoted form
+
+      list_marker:
+        authority: "23.3"
+        levels:
+          # 細別は，引用・参照する場合には，ラテン文字の小文字に片括弧を付けて付番する
+          - pattern: "{letter})" # a) … z), then aa) … az), ba) …
+            depth: 1
+            sequence_examples: ["a)", "z)", "aa)", "ab)"]
+          # 付番した細別を更に細分する場合には，アラビア数字の番号に片括弧を付けた細別符号
+          - pattern: "{digit})" # 1), 2), 3)
+            depth: 2
+        unnumbered:
+          - "－" # U+FF0D FULLWIDTH HYPHEN-MINUS — 項目の前にハイフン
+          - "・" # U+30FB KATAKANA MIDDLE DOT — 又は中点
+        no_repeat_in_clause: "同じ箇条（細分箇条があれば細分箇条）内では，同じラテン文字の細別符号を繰り返して用いない。"
+
+      reference:
+        authority: "10.3, 10.6"
+        in_document:
+          # 当該規格内での引用・参照の示し方 (10.6)
+          clause: "箇条 {n} による。"            # 箇条 9 による。 — not "9 による。"
+          subclause: "{n} によって"              # 5.1 によって — not "細分箇条 5.1 によって"
+          annex_subclause: "{n} によって"       # B.1 によって — not "附属書 B の B.1 によって"
+          formula: "式({n})によって"             # 式(3)によって — ASCII parentheses
+          see_subclause: "（{n} 参照）"          # （6.1.2 参照）
+          see_annex: "附属書 {letter} 参照。"    # 附属書 B 参照。
+          see_figure: "（図 {n} 参照）"          # （図 10 参照）
+          see_note: "図 {n} の注 {marker}参照。" # 図 3 の注 a)参照。
+        page:
+          # ページ番号による引用・参照は，行わない。
+          allowed: false
+        bibliography:
+          number_brackets: ["[", "]"] # U+005B / U+005D ASCII — 参考文献[3], （参考文献[4]）
+          note: "参考文献一覧で付番した場合には，本文の該当箇所に，その番号を角括弧に入れて表記するのがよい。"
+        standard:
+          number_year_separator: ":" # U+003A ASCII COLON — JIS C 60068-2-2:2010 (10.3.1)
+
+      boundary_spacing:
+        rules:
+          - between: [numeral, unit_symbol]
+            gap: "space" # U+0020 — その他の全ての単位記号は，数値との間に半角スペースを入れる
+            authority: "9.2.7"
+            example: "25 mm"
+          - between: [numeral, plane_angle_symbol]
+            gap: "none" # 平面角の度，分及び秒の単位記号は，数値の後に半角スペースを入れない
+            authority: "9.2.7"
+          - between: [numeral, kanji_unit]
+            gap: "space" # 10 分以上放置した後 — 時間及び角度の単位は漢字で記入してもよい
+            authority: "9.5.2"
+          - between: [numeral, cjk_label]
+            gap: "aki" # 図 2, 箇条 9 — a typeset gap, never a baked separator string
+            evidence: "the standard's own text sets the numeral off (図 2, 箇条 9, 附属書 B)"
+          - between: [cjk, fullwidth_mark]
+            gap: "none" # no space beside a full-width mark
+            evidence: "attested throughout; both Japanese traditions agree"
+        numeral_group_separator:
+          mark: " " # U+0020 — 3 桁ごとにまとめ，間に半角スペースを入れて表記する
+          forbidden: "，" # U+FF0C — 半角スペースの代わりに，コンマなどで区切ってはならない
+          authority: "9.2.2"
+          note: "The grouping ALGORITHM (sizes, budgets) is the number renderer's; this is the locale's separator character only."
+
+      position:
+        # Neither Japanese source prescribes mark position or line-break
+        # prohibition: that is the typesetting standard's concern (JIS X 4051),
+        # not the punctuation of the document. Recorded so the inventory stays
+        # comparable across locales.
+        unused: true
+
+  koumbun:
+    label: "公用文作成の考え方（建議） — the government-document tradition"
+    provenance: prescribed
+    source: "文化審議会「公用文作成の考え方（建議）」令和4年1月7日, 第1 表記の原則, 及び 解説"
+
+    constructs:
+      sentence:
+        authority: "Ⅰ-5(1) ア"
+        marks:
+          # 句点には「。」（マル）を用いることを原則とする
+          declarative: "。" # U+3002 IDEOGRAPHIC FULL STOP
+        stacking:
+          # 解説・広報等においては，必要に応じて「？」「！」を用いてよい (Ⅰ-5(2) ア)
+          interrogative: "？" # U+FF1F FULLWIDTH QUESTION MARK — explanatory/publicity text only
+          exclamatory: "！" # U+FF01 FULLWIDTH EXCLAMATION MARK — explanatory/publicity text only
+          scope: explanatory_and_publicity_only
+
+      pause:
+        authority: "Ⅰ-5(1) ア, イ"
+        clause: "、" # U+3001 IDEOGRAPHIC COMMA — 読点には「、」（テン）を用いることを原則とする
+        horizontal_alternative: "，" # U+FF0C FULLWIDTH COMMA — 横書きでは，読点に「，」（コンマ）を用いてもよい
+        horizontal_alternative_rule: "ただし，一つの文書内でどちらかに統一する。"
+        word: "・" # U+30FB KATAKANA MIDDLE DOT — ナカテン
+        roles:
+          clause_boundary: clause
+          # 「・」は，並列する語，外来語や人名などの区切り，箇条書の冒頭等に用いる
+          word_boundary: word
+          list_item_open: word
+          foreign_name_separator: word
+
+      forbidden_marks: []
+
+      unused_marks:
+        - mark: "；" # U+FF1B FULLWIDTH SEMICOLON — not used
+          evidence: "census 0"
+        - mark: "［" # U+FF3B FULLWIDTH LEFT SQUARE BRACKET — the nesting bracket is reused （）
+          evidence: "census 0"
+        - mark: "］" # U+FF3D FULLWIDTH RIGHT SQUARE BRACKET
+          evidence: "census 0"
+        - mark: "〜" # U+301C WAVE DASH — the range mark is ～ U+FF5E
+          evidence: "census 0"
+
+      quote:
+        authority: "Ⅰ-5(1) ウ"
+        reuse_same_form: true
+        levels:
+          - open: "「" # U+300C LEFT CORNER BRACKET
+            close: "」" # U+300D RIGHT CORNER BRACKET
+            role: default
+          - open: "『" # U+300E LEFT WHITE CORNER BRACKET
+            close: "』" # U+300F RIGHT WHITE CORNER BRACKET
+            role: quote_within_quote
+            scope: explanatory_and_publicity_only # 解説・広報等では，「」の中で『』を使うこともある
+        nesting_example: "「「異字同訓」の漢字の使い分け例」"
+
+      parenthetical:
+        authority: "Ⅰ-5(1) ウ"
+        # （）や「」の中に，更に（）や「」を用いる場合にも，そのまま重ねて用いる
+        reuse_same_form: true
+        levels:
+          - open: "（" # U+FF08 FULLWIDTH LEFT PARENTHESIS
+            close: "）" # U+FF09 FULLWIDTH RIGHT PARENTHESIS
+            role: default
+        nesting_example: "（平成 26（2014）年）"
+        roles:
+          - open: "【" # U+3010 LEFT BLACK LENTICULAR BRACKET — 隅付き括弧
+            close: "】" # U+3011 RIGHT BLACK LENTICULAR BRACKET
+            role: item_and_emphasis # 項目を示したり，強調すべき点を目立たせたりする
+            example: "【会場】文部科学省講堂"
+        # そのほかの括弧等はむやみに用いず，必要な場合は用法を統一して使用する (キ)
+        others_restrained: true
+        terminator:
+          # 括弧の中で文が終わる場合には，句点（。）を打つ (エ)
+          sentence_ends_inside: inside
+          # 文末に括弧がある場合，それが部分的な注釈であれば閉じた括弧の後に句点を打つ (オ)
+          bracket_at_sentence_end:
+            partial_annotation: outside
+            whole_text_annotation: inside
+            multiple_sentences: inside
+          exceptions:
+            # ただし，引用部分や文以外（名詞，単語としての使用，強調表現，日付等）に用いる場合には
+            # 打たない。また，文が名詞で終わる場合にも打たない。
+            - quotation            # 「決める。」と発言した。 — the quote carries its own
+            - non_sentence_noun    # 国立科学博物館（上野）
+            - word_as_word         # 「わざ」を高度に体現する。
+            - emphasis
+            - date
+            - noun_ending_sentence
+
+      label:
+        authority: "Ⅰ-5(2) イ"
+        colon: "：" # U+FF1A FULLWIDTH COLON — 項目とその内容・説明等を区切る
+        examples: ["住所：東京都千代田区…", "電話：03‐5253‐****"]
+
+      range:
+        authority: "Ⅰ-5(2) イ"
+        mark: "～" # U+FF5E FULLWIDTH TILDE — 波形: 起点と終点を表す
+        inclusive: true
+        examples: ["10 時～12 時", "東京～京都", "価格：3,000 円～", "～10 月 4 日"]
+
+      ellipsis:
+        authority: "Ⅰ-5(2) イ"
+        mark: "…" # U+2026 HORIZONTAL ELLIPSIS — 3 点リーダー
+        doubled: optional # 又は二つ重ねる「……」
+
+      dash:
+        authority: "Ⅰ-5(2) イ"
+        mark: "―" # U+2015 HORIZONTAL BAR — ダッシュ: 文の流れを切り，間を置く
+        doubled: optional # 又は二つ重ねる「――」
+
+      repetition:
+        authority: "Ⅰ-6 イ"
+        mark: "々" # U+3005 IDEOGRAPHIC ITERATION MARK — 繰り返し符号は「々」のみを用いる
+        note: "２字以上の繰り返しはそのまま書く。"
+
+      separator:
+        authority: "Ⅰ-5(1) イ"
+        mark: "・" # U+30FB KATAKANA MIDDLE DOT — ナカテン
+
+      emphasis:
+        unused: true # 公用文 prescribes no positional emphasis mark
+
+      proper_name:
+        unused: true # 公用文 prescribes no positional proper-name mark
+
+      slash:
+        authority: "Ⅰ-5(2) イ"
+        mark: "／" # U+FF0F FULLWIDTH SOLIDUS (also written "/" U+002F)
+        alt: "/" # U+002F SOLIDUS
+        uses:
+          - quotation_line_break   # 引用文の改行位置を示す
+          - word_division          # 文節など文の区切りを示す
+          - contrast               # 対比する
+
+      title:
+        unused: true
+
+      list_marker:
+        authority: "Ⅰ-6 ウ"
+        note: "項目の細別と階層は，例えば次のような順序を用いる。数字や記号等は，必ずしもこれに従う必要はない。"
+        horizontal:
+          - pattern: "第{n}"  # 第1, 第2, 第3
+            depth: 1
+          - pattern: "{n}"    # 1, 2, 3
+            depth: 2
+          - pattern: "（{n}）" # （1）, （2）, （3） — fullwidth parentheses
+            depth: 3
+          - pattern: "{katakana}" # ア, イ, ウ
+            depth: 4
+          - pattern: "（{katakana}）" # （ア）, （イ）, （ウ）
+            depth: 5
+        vertical:
+          - pattern: "第{n:k}"  # 第一, 第二, 第三
+            depth: 1
+          - pattern: "{n:k}"    # 一, 二, 三
+            depth: 2
+          - pattern: "{n}"      # 1, 2, 3
+            depth: 3
+          - pattern: "（{n:k}）" # （一）, （二）, （三）
+            depth: 4
+          - pattern: "{katakana}" # ア, イ, ウ
+            depth: 5
+
+      reference:
+        authority: "Ⅰ 表記の原則 > 5. 告示・通知等"
+        page:
+          # The 建議 cites its own 解説 by page: 〔p.8～20 参照〕
+          allowed: true
+          form: "〔p.{first}～{last} 参照〕" # 六角括弧 + p. + number + ～ + space + 参照
+          single_page_form: "〔p.{n} 参照〕"
+          brackets: ["〔", "〕"] # U+3014 / U+3015
+          prefix: "p." # ASCII
+          range_mark: "～" # U+FF5E
+          separator: " " # U+0020 — between the page expression and 参照
+          word: "参照"
+        bibliography:
+          note: "not a bibliography standard; references are made in prose"
+
+      boundary_spacing:
+        rules:
+          - between: [numeral, fullwidth_unit_sign]
+            gap: "none" # 72％ — no space before ％ ℃ ￥ ＄
+            evidence: "解説 Ⅰ-4 ア: 72％; Ⅰ-5(2) エ lists ℃、％、￥、＄"
+            signs: ["％", "℃", "￥", "＄"] # U+FF05, U+2103, U+FFE5, U+FF04
+          - between: [numeral, kanji_unit]
+            gap: "space" # 2 時 37 分, 62,250 円, 平成 22 年
+            evidence: "解説 Ⅰ-4 ア, イ"
+          - between: [cjk, fullwidth_mark]
+            gap: "none" # no space after a full-width mark — both traditions agree
+            evidence: "attested throughout"
+          - between: [numeral, cjk_label]
+            gap: "aki" # a typeset gap, never a baked separator string
+            evidence: "attested in the 解説's own text"
+        numeral_group_separator:
+          mark: "," # U+002C ASCII COMMA — 大きな数は，三桁ごとにコンマで区切る
+          example: "62,250 円; 1,254,372 人"
+          authority: "Ⅰ-4 イ"
+          note: "The grouping ALGORITHM (sizes, budgets) is the number renderer's; this is the locale's separator character only."
+        hyphen:
+          mark: "‐" # U+2010 HYPHEN — 数字やローマ字による表記の区切りやつなぎ
+          examples: ["〒100‐8959", "03‐5253‐****"]
+          authority: "Ⅰ-5(2) イ"
+
+      position:
+        # 公用文 prescribes the one-cell paragraph indent (Ⅰ-6 ア), not mark
+        # position; line-break prohibition is the typesetting standard's
+        # concern (JIS X 4051), not the punctuation of the document.
+        unused: true

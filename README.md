@@ -199,6 +199,33 @@ and the publication conventions (ISO 80000-1, ISO 2533, ITU, SI
 Brochure) live there now — and rhoella keeps only the CLDR number
 config above. The `rhoella-dictionaries` package is deprecated.
 
+## Punctuation profiles (config, not glyphs)
+
+Punctuation is a set of **constructs** — quote, parenthetical, list
+item, label and value, clause terminal, range — each with its own marks,
+its own terminator placement and its own nesting behaviour, so it cannot
+be a glyph table and it cannot be a regex over CJK. `rhoella#90` adds the
+profiles as a new rhoella-owned artifact family: CLDR carries list
+patterns and no delimiters, quotes or typography artifacts, so these are
+authored, sealed and shipped here rather than baked.
+
+```ruby
+Rhoella.punctuation("ja")                     # JIS Z 8301:2019: ，U+FF0C, “ ”
+Rhoella.punctuation("ja", variant: :koumbun)  # 公用文: 、U+3001, 「」
+Rhoella.punctuation("zh-CN")                  # GB/T 15834—2011
+Rhoella::Punctuation.variants("ja")           # ["jis", "koumbun"]
+```
+
+A profile is l10n **config**: rhoella holds no punctuation algorithm, the
+renderer realizes the text and author prose is never rewritten. The
+grammar (span types, terminator placement, nesting by content,
+boundary-class spacing with the `aki` distinction, two-phase realization,
+the prescribed / current-flavour / authored-default provenance tiers) is
+specified in `docs/punctuation-profile.md`; the data lives in
+`profiles/punctuation/`, sealed by `manifest.json` and
+`tools/seal_punctuation.rb` (recomputed by hand after an intended edit —
+a render never generates data).
+
 ## Fluent semantics preserved
 
 - a missing variable renders as `{$name}`

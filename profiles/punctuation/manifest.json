@@ -1,0 +1,13 @@
+{
+  "schema": "rhoella.punctuation/v1",
+  "profiles": {
+    "ja": {
+      "file": "ja.yml",
+      "sha256": "b57e415a7804ba1990367c20f86001bca8c95d759657febd31c591290d9c4566"
+    },
+    "zh-CN": {
+      "file": "zh-CN.yml",
+      "sha256": "2253f01207207809fa4ba61e4af7474f51a7ad288a77ab60668c661bbd2ed073"
+    }
+  }
+}

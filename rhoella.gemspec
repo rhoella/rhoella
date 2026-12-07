@@ -39,7 +39,11 @@ Gem::Specification.new do |spec|
   # CODE ONLY (the owner's architecture decision, rhoella#24): the CLDR
   # data is the OPTIONAL rhoella-cldr gem, never this gem's payload —
   # the loader resolves it by explicit path, installed gem, or ENV.
+  # The punctuation profiles are the exception rhoella#90 introduces: CLDR
+  # carries no punctuation artifacts, so those profiles are authored here
+  # and ship with the code that reads them.
   spec.files = Dir["reference/ruby/**/*.rb", "ext/rhoella_native/**/*",
+                   "profiles/punctuation/**/*",
                    "README.md", "Rakefile", "rhoella.gemspec", "LICENSE",
                    "Cargo.toml", "Cargo.lock"]
                  .reject { |file| File.directory?(file) }
