@@ -24,12 +24,6 @@
 # guard is version-scoped, so once the platform gems of a version are up it
 # skips the source gem's push and reports success (0.3.4, first run of this
 # order). A cimas re-sync would restore the parent template; keep this.
-#
-# LOCAL MODIFICATION (rhoella#64) — a governed YANK lane: the dispatch-only
-# `yank_versions` input yanks every live platform variant of the named
-# versions on the same trusted-publishing credential (the account's MFA
-# makes a local `gem yank` cost one OTP per variant), and refuses the
-# version `main` declares. Keep with the release jobs above.
 
 name: release
 
@@ -42,20 +36,6 @@ on:
           source gem of the current version. Platform gems always publish first.
         required: true
         default: 'skip'
-      yank_versions:
-        description: |
-          Space-separated versions to YANK from rubygems.org, every live
-          platform variant of each (e.g. "0.3.0 0.3.1"). Leave empty for a
-          release. The version main declares is refused.
-        required: false
-        default: ''
-      yank_confirm:
-        description: |
-          Type the same version list again. The yank runs only when this
-          matches yank_versions exactly — a destructive lane reads its own
-          intent back before acting.
-        required: false
-        default: ''
   repository_dispatch:
     types: [ do-release ]
   push:
@@ -268,7 +248,7 @@ jobs:
       always() &&
       (
         (github.event_name == 'push' && needs.native-publish.result == 'success') ||
-        (github.event_name == 'workflow_dispatch' && github.event.inputs.next_version == 'skip' && github.event.inputs.yank_versions == '') ||
+        (github.event_name == 'workflow_dispatch' && github.event.inputs.next_version == 'skip') ||
         github.event_name == 'repository_dispatch'
       )
     runs-on: ubuntu-22.04
@@ -352,77 +332,3 @@ jobs:
             exit "$rc"
           fi
 
-  # Yanking is a governed action here, not a local one: the rubygems.org
-  # account has MFA on the API and rubygems.org refuses a reused one-time
-  # code, so yanking a version's platform variants one by one would cost one
-  # code per variant. The trusted-publishing credential this workflow already
-  # publishes with authenticates without one and leaves the action in the run
-  # log. Runs only on a dispatch that names versions; every live platform
-  # variant of each is yanked, then the index is read back to prove none is
-  # left. The version main declares is refused: a release in support must be
-  # superseded by a newer one before it is withdrawn.
-  yank:
-    name: Yank versions from rubygems.org
-    if: github.event_name == 'workflow_dispatch' && github.event.inputs.yank_versions != '' && github.event.inputs.yank_confirm == github.event.inputs.yank_versions
-    runs-on: ubuntu-22.04
-    env:
-      GEM_NAME: rhoella
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          sparse-checkout: reference/ruby/rhoella/version.rb
-      - uses: ruby/setup-ruby@7eaac3fe3108dfb746bef3a3c1a21344d57923c7 # v1
-        with:
-          ruby-version: "3.4"
-      - name: Configure RubyGems credentials (trusted publishing)
-        uses: rubygems/configure-rubygems-credentials@c6ca7f4bac0e29c9bde8eeae0a0a986b27efa05f # main
-      - name: Yank every live platform variant of the named versions
-        env:
-          VERSIONS: ${{ github.event.inputs.yank_versions }}
-        run: |
-          set -euo pipefail
-          versions='${{ github.event.inputs.yank_versions }}'
-          confirm='${{ github.event.inputs.yank_confirm }}'
-          if [ "$versions" != "$confirm" ]; then
-            echo "::error::yank_confirm must repeat yank_versions exactly ('$confirm' != '$versions') — nothing yanked"; exit 64
-          fi
-          current=$(sed -nE 's/^[[:space:]]*VERSION = "([0-9]+\.[0-9]+\.[0-9]+)"/\1/p' reference/ruby/rhoella/version.rb)
-          live() {
-            curl -fsSL "https://rubygems.org/api/v1/versions/$GEM_NAME.json" \
-              | jq -r --arg v "$1" '[.[] | select(.number == $v) | .platform] | unique | join(" ")'
-          }
-          for version in $VERSIONS; do
-            if [[ ! "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
-              echo "::error::'$version' is not x.y.z — nothing yanked"; exit 64
-            fi
-            if [ "$version" = "$current" ]; then
-              echo "::error::$GEM_NAME $version is the version main declares — release a newer one before yanking it"; exit 64
-            fi
-            platforms=$(live "$version")
-            if [ -z "$platforms" ]; then
-              echo "::notice::$GEM_NAME $version has no live variants"
-              continue
-            fi
-            for platform in $platforms; do
-              set +e
-              out=$(gem yank "$GEM_NAME" -v "$version" --platform "$platform" 2>&1)
-              rc=$?
-              set -e
-              printf '%s\n' "$out"
-              # the versions API is cached: a stale list can name a variant
-              # a previous run already yanked
-              if [ "$rc" -ne 0 ] && ! printf '%s' "$out" | grep -qiE 'already been yanked'; then
-                echo "::error::yank failed for $GEM_NAME $version ($platform)"; exit "$rc"
-              fi
-            done
-            left=""
-            for _ in $(seq 1 20); do
-              left=$(live "$version")
-              [ -z "$left" ] && break
-              sleep 15
-            done
-            if [ -n "$left" ]; then
-              echo "::error::$GEM_NAME $version is still live for:$left after 5 minutes"; exit 64
-            fi
-            echo "$GEM_NAME $version yanked:$platforms"
-          done
