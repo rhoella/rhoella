@@ -18,8 +18,8 @@ jobs:
       # data until the units-domain model lands.
       CLDR_PACKAGE_REF: "v0.2.4"
     steps:
-      - uses: actions/checkout@v7
-      - uses: ruby/setup-ruby@v1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: ruby/setup-ruby@7eaac3fe3108dfb746bef3a3c1a21344d57923c7 # v1
         with:
           ruby-version: "4.0"
       - name: The vendor/cldr fixture matches rhoella/rhoella-cldr at $CLDR_PACKAGE_REF
@@ -57,11 +57,11 @@ jobs:
     env:
       RHOELLA_ENGINE: "rust"
     steps:
-      - uses: actions/checkout@v7
-      - uses: ruby/setup-ruby@v1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: ruby/setup-ruby@7eaac3fe3108dfb746bef3a3c1a21344d57923c7 # v1
         with:
           ruby-version: "4.0"
-      - uses: dtolnay/rust-toolchain@stable
+      - uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca # stable
       - name: Build the magnus extension
         run: |
           (cd ext/rhoella_native && cargo build --release)
@@ -86,8 +86,8 @@ jobs:
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-22.04
     steps:
-      - uses: actions/checkout@v7
-      - uses: oxidize-rb/actions/setup-ruby-and-rust@v1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: oxidize-rb/actions/setup-ruby-and-rust@ec90b4aa48795518d79be3f5cc478d1d7ccd02a8 # v1
         with:
           ruby-version: "4.0"
           bundler-cache: true
@@ -95,7 +95,7 @@ jobs:
           cache-version: v1
       - name: Build the source gem
         run: bundle exec rake gem:native:any
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: source-gem
           path: pkg/*.gem
@@ -105,14 +105,14 @@ jobs:
     needs: source-gem
     runs-on: ubuntu-22.04
     steps:
-      - uses: actions/checkout@v7
-      - uses: oxidize-rb/actions/setup-ruby-and-rust@v1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: oxidize-rb/actions/setup-ruby-and-rust@ec90b4aa48795518d79be3f5cc478d1d7ccd02a8 # v1
         with:
           ruby-version: "4.0"
           bundler-cache: false
           cargo-cache: true
           cache-version: v1
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
         with:
           name: source-gem
           path: pkg/
@@ -140,8 +140,8 @@ jobs:
       contents: write
       pull-requests: write
     steps:
-      - uses: actions/checkout@v7
-      - uses: ruby/setup-ruby@v1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: ruby/setup-ruby@7eaac3fe3108dfb746bef3a3c1a21344d57923c7 # v1
         with:
           ruby-version: "4.0"
       - run: ruby tools/gen_vectors.rb
