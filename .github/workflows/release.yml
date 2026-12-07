@@ -4,10 +4,12 @@
 # notes by hand at release time and want to opt out of the auto-generated
 # notes floor introduced in metanorma/ci#354.
 #
-# The only difference from the parent `release.yml` template is the
-# `release_notes: manual` input passed to the reusable `rubygems-release.yml`
-# — that flag makes the reusable's Ensure-GitHub-Release step skip itself
-# entirely, leaving Release creation + notes authoring to the maintainer.
+# Beyond the parent `release.yml` template this file carries two local
+# changes: the `release_notes: manual` input passed to the reusable
+# `rubygems-release.yml` — that flag makes the reusable's
+# Ensure-GitHub-Release step skip itself entirely, leaving Release creation
+# + notes authoring to the maintainer — and the publish order (see LOCAL
+# MODIFICATION below, rhoella#74).
 #
 # Used by opoudjis-maintained gems (all `metanorma-*` except
 # `metanorma-plugin-*` and `metanorma-utils`, plus `isodoc`, `isodoc-i18n`,
@@ -24,6 +26,19 @@
 #
 # See metanorma/ci#354 for the rationale and metanorma/ci#PR-number for
 # the introduction of this variant.
+#
+# LOCAL MODIFICATION (rhoella#74) — the publish ORDER. A version must never
+# be resolvable ahead of its precompiled builds: the reusable workflow's
+# version mode pushed the source gem at tag time, minutes before the
+# platform variants (0.3.3: ruby 11:25:34Z, the platform set 11:32Z), and a
+# resolve inside the window built rhoella from source — a Rust compile
+# everywhere, a failed install on the Windows runners (metanorma-jis run
+# 47513032758). The order is now:
+#   dispatch x.y.z → bump (release/vX.Y.Z + the PR, authored as rhoella-ci)
+#                  → finalize (rebase-merge the PR, tag the merge commit)
+#                  → the tag push runs the native legs: platform gems first
+#                  → release (the reusable skip path) pushes the source gem
+# A cimas re-sync would restore the parent template's order; keep this.
 
 name: release
 
@@ -32,57 +47,137 @@ on:
     inputs:
       next_version:
         description: |
-          Next release version. Possible values: x.y.z, major, minor, patch (or pre|rc|etc).
-          Also, you can pass 'skip' to skip 'git tag' and do 'gem push' for the current version
+          Next release version: x.y.z (or `patch`), or `skip` to (re)push the
+          source gem of the current version. Platform gems always publish first.
         required: true
         default: 'skip'
   repository_dispatch:
     types: [ do-release ]
-  # The native leg: a release tag builds and publishes the platform gems
-  # in this same workflow (the source gem ships through the reusable
-  # rubygems-release leg above).
   push:
     tags: ["v*"]
-  # The publish leg: when the release PR (head branch `release/v*`) merges,
-  # the reusable tags the merge commit and publishes (ci#515). Ordinary PR
-  # closes are skipped inside the reusable — no noise on regular merges.
-  pull_request:
-    types:
-      - closed
 
 # Least-privilege ceiling for the called rubygems-release.yml: its release job
-# needs contents:write (git tag push), id-token:write (OIDC Trusted Publishing),
-# and pull-requests:write (the release-PR leg opens and auto-merges the release
-# PR — ci#515; reusable workflows are capped by the caller's permissions).
+# needs contents:write, id-token:write (OIDC Trusted Publishing), and
+# pull-requests:write (reusable workflows are capped by the caller's).
 permissions:
   contents: write
   id-token: write
   pull-requests: write
 
 jobs:
-  release:
-    # The tag push carries the native leg only; the reusable release
-    # runs from the dispatch and PR-close events.
-    if: github.event_name != 'push'
-    uses: metanorma/ci/.github/workflows/rubygems-release.yml@main
-    with:
-      next_version: ${{ github.event.inputs.next_version }}
-      # Opt out of the auto-generated GitHub Release notes floor added in
-      # metanorma/ci#354. Notes are written by hand at release time; the
-      # workflow skips the ensure-release step entirely and the maintainer
-      # creates the Release with their own notes.
-      release_notes: manual
-    secrets:
-      # Trusted Publishing (OIDC) is the only publish path: the org
-      # METANORMA_CI_RUBYGEMS_API_KEY secret was deleted (metanorma/ci#373),
-      # and rubygems-release.yml falls through to the OIDC/TP flow when the
-      # rubygems-api-key secret is absent (metanorma/ci#416).
-      pat_token: ${{ secrets.METANORMA_CI_PAT_TOKEN }}
+  bump:
+    name: Open the release PR
+    if: github.event_name == 'workflow_dispatch' && github.event.inputs.next_version != 'skip'
+    runs-on: ubuntu-22.04
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    env:
+      GH_TOKEN: ${{ secrets.RHOELLA_CI_PAT_TOKEN }}
+      RHOELLA_CI_EMAIL: ${{ vars.RHOELLA_CI_EMAIL }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          token: ${{ secrets.RHOELLA_CI_PAT_TOKEN }}
+      - name: Resolve the version
+        id: version
+        env:
+          NEXT_VERSION: ${{ github.event.inputs.next_version }}
+        run: |
+          set -euo pipefail
+          file=reference/ruby/rhoella/version.rb
+          current=$(sed -nE 's/^[[:space:]]*VERSION = "([0-9]+\.[0-9]+\.[0-9]+)"/\1/p' "$file")
+          if [ -z "$current" ]; then
+            echo "::error::no VERSION assignment in $file"; exit 64
+          fi
+          case "$NEXT_VERSION" in
+            patch)
+              IFS=. read -r major minor patch <<< "$current"
+              next="$major.$minor.$((patch + 1))" ;;
+            *[!0-9.]*|'')
+              echo "::error::next_version must be x.y.z or patch (got '$NEXT_VERSION')"; exit 64 ;;
+            *) next="$NEXT_VERSION" ;;
+          esac
+          if [[ ! "$next" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::next_version must be x.y.z or patch (got '$NEXT_VERSION')"; exit 64
+          fi
+          if [ "$current" = "$next" ] || [ "$(printf '%s\n' "$current" "$next" | sort -V | tail -1)" != "$next" ]; then
+            echo "::error::$next is not after the current $current"; exit 64
+          fi
+          sed -i -E "s/VERSION = \"[0-9.]+\"/VERSION = \"$next\"/" "$file"
+          if [ "$(git diff --numstat -- "$file" | awk '{print $1 + $2}')" != 2 ]; then
+            echo "::error::the bump did not rewrite exactly one VERSION line"; git diff -- "$file"; exit 64
+          fi
+          echo "version=$next" >> "$GITHUB_OUTPUT"
+          echo "bumping $current -> $next"
+      - name: Commit as rhoella-ci and open the release PR
+        run: |
+          set -euo pipefail
+          version="${{ steps.version.outputs.version }}"
+          # The rhoella-ci identity, never a fabricated bot author.
+          if [ -z "$RHOELLA_CI_EMAIL" ]; then
+            echo "::error::set the RHOELLA_CI_EMAIL repository variable (the rhoella-ci identity); no fabricated bot identity"
+            exit 64
+          fi
+          git config user.name "rhoella-ci"
+          git config user.email "$RHOELLA_CI_EMAIL"
+          branch="release/v$version"
+          git checkout -b "$branch"
+          git add reference/ruby/rhoella/version.rb
+          git commit -m "Bump version to $version"
+          # A fresh dispatch re-targets the branch (a re-run after a partial
+          # failure must not pile a second bump onto the old one).
+          git push --force origin "HEAD:refs/heads/$branch"
+          printf 'Release rhoella %s.\n' "$version" > /tmp/release-body.md
+          # A re-run after the PR was opened finds it and lets the
+          # force-push above re-target it.
+          if pr=$(gh pr list --head "$branch" --state open --json number --jq '.[0].number') && [ -n "$pr" ]; then
+            echo "::notice title=Release PR exists::#$pr already targets $branch; its head is the fresh bump."
+          else
+            gh pr create --base main --head "$branch" \
+              --title "Release rhoella $version" --body-file /tmp/release-body.md
+          fi
+
+  finalize:
+    name: Merge the release PR and tag
+    needs: bump
+    runs-on: ubuntu-22.04
+    env:
+      GH_TOKEN: ${{ secrets.RHOELLA_CI_PAT_TOKEN }}
+      RHOELLA_CI_EMAIL: ${{ vars.RHOELLA_CI_EMAIL }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          token: ${{ secrets.RHOELLA_CI_PAT_TOKEN }}
+          fetch-depth: 0
+      - name: Rebase-merge, then tag the merge
+        run: |
+          set -euo pipefail
+          version="${{ needs.bump.outputs.version }}"
+          branch="release/v$version"
+          if [ -z "$RHOELLA_CI_EMAIL" ]; then
+            echo "::error::set the RHOELLA_CI_EMAIL repository variable (the rhoella-ci identity)"; exit 64
+          fi
+          # Rebase keeps the bump a single commit on main; the tag names it.
+          # The plain call waits for the merge (the repository has
+          # auto-merge disabled).
+          gh pr merge "$branch" --rebase
+          if git ls-remote --exit-code --tags origin "refs/tags/v$version" > /dev/null 2>&1; then
+            echo "::error::tag v$version already exists; re-run that tag's push run instead of dispatching a new bump"; exit 64
+          fi
+          git fetch --quiet origin main
+          git checkout --quiet -B main origin/main
+          grep -q "VERSION = \"$version\"" reference/ruby/rhoella/version.rb
+          sha=$(git rev-parse HEAD)
+          git -c user.name="rhoella-ci" -c user.email="$RHOELLA_CI_EMAIL" \
+            tag -a "v$version" -m "Release v$version" "$sha"
+          # The PAT push fires the tag-push legs below (platform gems, then
+          # the source gem); a GITHUB_TOKEN push would be invisible to them.
+          git push origin "refs/tags/v$version"
 
   # The native leg: build the platform gems for the tag and push them
   # with RubyGems trusted publishing. One release workflow, one tag.
   native-ci-data:
-    if: github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && github.event.inputs.next_version == 'skip')
+    if: github.event_name == 'push'
     runs-on: ubuntu-22.04
     outputs:
       result: ${{ steps.fetch.outputs.result }}
@@ -102,7 +197,7 @@ jobs:
   native-build:
     name: Build native gems
     needs: native-ci-data
-    if: github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && github.event.inputs.next_version == 'skip')
+    if: github.event_name == 'push'
     runs-on: ubuntu-22.04
     strategy:
       fail-fast: false
@@ -127,7 +222,7 @@ jobs:
   native-publish:
     name: Publish platform gems
     needs: native-build
-    if: github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && github.event.inputs.next_version == 'skip')
+    if: github.event_name == 'push'
     runs-on: ubuntu-22.04
     steps:
       - uses: actions/checkout@v4
@@ -153,3 +248,30 @@ jobs:
             echo "pushing $gem"
             gem push "$gem"
           done
+
+  # The source gem goes LAST: the platform gems are already on rubygems.org
+  # when the tag push reaches this job, so no resolve can land on a version
+  # that lacks its precompiled builds (rhoella#74). A failed platform
+  # publish holds the source gem back. The `skip` dispatch stays as the
+  # recovery path for the current version's source gem.
+  release:
+    name: Publish the source gem
+    needs: [native-publish]
+    if: |
+      always() &&
+      (
+        (github.event_name == 'push' && needs.native-publish.result == 'success') ||
+        (github.event_name == 'workflow_dispatch' && github.event.inputs.next_version == 'skip') ||
+        github.event_name == 'repository_dispatch'
+      )
+    uses: metanorma/ci/.github/workflows/rubygems-release.yml@main
+    with:
+      next_version: skip
+      # Notes are written by hand at release time (metanorma/ci#354 opt-out):
+      # the reusable skips its ensure-release step; the maintainer creates
+      # the GitHub Release.
+      release_notes: manual
+    secrets:
+      # Trusted Publishing (OIDC) is the only publish path; the reusable
+      # falls through to the OIDC/TP flow when no rubygems-api-key is set.
+      pat_token: ${{ secrets.METANORMA_CI_PAT_TOKEN }}
