@@ -7,6 +7,7 @@
 ENV["RHOELLA_ENGINE"] = "ruby"
 
 require "json"
+require "yaml"
 $LOAD_PATH.unshift(File.expand_path("../reference/ruby", __dir__))
 require "rhoella"
 
@@ -109,4 +110,74 @@ errors = ERROR_CASES.to_h do |case_id, resource, message_id|
   [case_id, format_or_error(resource, message_id, {})]
 end
 File.write("testsuite/semantics/expected/errors.json", JSON.pretty_generate(errors))
+
+# ---- The punctuation family (rhoella#93) --------------------------------
+# Two artifacts, both generated from the sealed profiles (the arbiter is
+# the AUTHORED YAML; the loader is the reference reader):
+#
+#   testsuite/semantics/resources/punctuation/<locale>.json + manifest.json
+#     the profiles as canonical JSON (keys sorted, 2-space indent) — the
+#     ports bundle these and verify the family manifest's sha256 on load;
+#   testsuite/semantics/expected/punctuation.json
+#     the lookup vectors: (locale, variant) → the digest of the RESOLVED
+#     profile's canonical JSON (compact, keys sorted) or a named reason.
+#     A port reproduces the digest from its own loaded profile, so the
+#     alias ladder and the deep-frozen data are both exercised.
+def deep_sort(obj)
+  case obj
+  when Hash then obj.keys.sort.to_h { |k| [k, deep_sort(obj[k])] }
+  when Array then obj.map { |v| deep_sort(v) }
+  else obj
+  end
+end
+
+def canonical_digest(obj)
+  require "digest"
+  Digest::SHA256.hexdigest(JSON.generate(deep_sort(obj)))
+end
+
+PUNCT_DIR = "testsuite/semantics/resources/punctuation"
+Dir.mkdir(PUNCT_DIR) unless Dir.exist?(PUNCT_DIR)
+family = { "schema" => "rhoella.punctuation/v1", "profiles" => {} }
+Dir.glob("profiles/punctuation/*.yml").sort.each do |path|
+  data = YAML.safe_load(File.binread(path))
+  locale = data["locale"]
+  file = "#{locale}.json"
+  File.write(File.join(PUNCT_DIR, file),
+             JSON.pretty_generate(deep_sort(data)) + "\n")
+  family["profiles"][locale] = {
+    "file" => file,
+    "sha256" => Digest::SHA256.hexdigest(File.binread(File.join(PUNCT_DIR, file))),
+  }
+end
+File.write(File.join(PUNCT_DIR, "manifest.json"), JSON.pretty_generate(family) + "\n")
+
+# The lookup cases: every alias spelling, the subtag ladder, both variants,
+# and the two miss classes. `variant` nil spells the default.
+PUNCT_LOOKUPS = {
+  "ja-default" => ["ja", nil], "ja-jp-alias" => ["ja-JP", nil],
+  "ja-jis" => ["ja", "jis"], "ja-koumbun" => ["ja", "koumbun"],
+  "ja-u-extension" => ["ja-JP-u-ca-japanese", nil],
+  "zh-default" => ["zh-CN", nil], "zh-alias" => ["zh", nil],
+  "zh-hans-ladder" => ["zh-Hans-CN", nil], "zh-underscore" => ["zh_CN", nil],
+  "unknown-locale" => ["en", nil], "unknown-locale-us" => ["en-US", nil],
+  "unknown-variant" => ["ja", "bogus"], "variant-on-zh" => ["zh-CN", "koumbun"],
+}.freeze
+
+lookups = PUNCT_LOOKUPS.to_h do |case_id, (locale, variant)|
+  begin
+    data = Rhoella::Punctuation.profile(locale, variant: variant)
+    [case_id, { "locale" => locale, "variant" => variant, "profile" => canonical_digest(data) }]
+  rescue Rhoella::Punctuation::Error => e
+    reason = e.message.start_with?("no punctuation variant") ? "unknown-variant" : "unknown-locale"
+    [case_id, { "locale" => locale, "variant" => variant, "error" => reason }]
+  end
+end
+
+profiles = Rhoella::Punctuation.locales.to_h do |locale|
+  [locale, { "variants" => Rhoella::Punctuation.variants(locale) }]
+end
+File.write("testsuite/semantics/expected/punctuation.json",
+           JSON.pretty_generate("profiles" => profiles, "lookups" => lookups) + "\n")
+
 warn "vectors written"

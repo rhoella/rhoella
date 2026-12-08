@@ -3,7 +3,7 @@
   "profiles": {
     "ja": {
       "file": "ja.yml",
-      "sha256": "b57e415a7804ba1990367c20f86001bca8c95d759657febd31c591290d9c4566"
+      "sha256": "586f8b1623821757fde971d58695c0565f40186d6dd22c2bfbdc71adb0de6e75"
     },
     "zh-CN": {
       "file": "zh-CN.yml",
