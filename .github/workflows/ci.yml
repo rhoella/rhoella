@@ -33,7 +33,7 @@ jobs:
       - name: Regenerate the vectors and require them byte-identical
         run: |
           ruby tools/gen_vectors.rb
-          git diff --exit-code testsuite/semantics/expected
+          git diff --exit-code testsuite/semantics/expected testsuite/semantics/resources/punctuation
       - run: ruby tools/gen_vectors.rb
       - name: Upstream conformance against the manifest
         run: ruby tools/run_conformance.rb
@@ -73,7 +73,7 @@ jobs:
       - name: The vectors still regenerate from the Ruby arbiter
         run: |
           ruby tools/gen_vectors.rb
-          git diff --exit-code testsuite/semantics/expected
+          git diff --exit-code testsuite/semantics/expected testsuite/semantics/resources/punctuation
       - name: Upstream conformance and behavior on the Rust engine
         run: |
           ruby tools/run_conformance.rb
@@ -150,7 +150,7 @@ jobs:
           GH_TOKEN: ${{ secrets.RHOELLA_CI_PAT_TOKEN }}
           RHOELLA_CI_EMAIL: ${{ vars.RHOELLA_CI_EMAIL }}
         run: |
-          if git diff --quiet testsuite/semantics/expected; then
+          if git diff --quiet testsuite/semantics/expected testsuite/semantics/resources/punctuation; then
             echo "vectors already current"
             exit 0
           fi
@@ -162,7 +162,7 @@ jobs:
           git config user.name "rhoella-ci"
           git config user.email "$RHOELLA_CI_EMAIL"
           git checkout -b "$branch"
-          git add testsuite/semantics/expected
+          git add testsuite/semantics/expected testsuite/semantics/resources/punctuation
           git commit -m "Refresh the conformance vectors"
           git push origin "$branch"
           printf '%s\n' "Regenerated from the Ruby arbiter by tools/gen_vectors.rb." > /tmp/refresh-body.md

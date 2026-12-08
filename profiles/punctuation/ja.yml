@@ -206,7 +206,9 @@ variants:
             authority: "9.5.2"
           - between: [numeral, cjk_label]
             gap: "aki" # 図 2, 箇条 9 — a typeset gap, never a baked separator string
-            evidence: "the standard's own text sets the numeral off (図 2, 箇条 9, 附属書 B)"
+            evidence: "the standard's own text sets the numeral off (図 2, 箇条 9, 附属書 B); no clause
+              prescribes the gap — the numbering clauses prescribe the form only, and the explicit
+              space rules cover unit symbols (rhoella#93 ruled negative)"
           - between: [cjk, fullwidth_mark]
             gap: "none" # no space beside a full-width mark
             evidence: "attested throughout; both Japanese traditions agree"
