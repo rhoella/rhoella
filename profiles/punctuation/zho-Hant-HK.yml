@@ -1,0 +1,425 @@
+# The Traditional Chinese (Hong Kong) punctuation profile — one
+# written-language code, TWO living styles.
+#
+#   chinese_traditional  the Traditional corner-quote style — 「」 outer
+#                        (單引號), 『』 inner (雙引號), the same nesting as
+#                        Taiwan; the government press corpus and general
+#                        Chinese writing in Hong Kong
+#   english_influenced   the style the CSB manual's own prose runs in —
+#                        curly quotes “”‘’, reinforced by its GB/T
+#                        reference; attested throughout that manual
+#
+# Hong Kong carries both styles because it is bilingual: the manual states
+# the PRC standard《標點符號用法》(GB/T) as its REFERENCE（總論 para 14:
+# 「標點符號的用法，可參考……」— advisory, not adoption）and its own bytes
+# depart from it where the census shows. The styles are NAMED variants, the
+# quote forms NAMED alternatives — never positional.
+#
+# Identity follows the ISO 24229 spelling-system shape: language
+# (ISO 639-2/3) + script (ISO 15924), both required; country refines.
+#
+# This file is DATA — the l10n config a renderer reads (see
+# docs/punctuation-profile.md). rhoella holds no punctuation algorithm.
+# Every mark is byte-exact and annotated with its code point.
+#
+# Census (counted in the sources, 2026-12-08; archived in
+# rhoella/punctuation-sources):
+#   CSB《政府公文寫作手冊》第三版總論 (2019-05), 19,163 chars — its own
+#   prose: 。213  ，447  、182  ；8  ：91  “”101 pairs  ‘’2 pairs  「」1
+#   『』1  《》52 pairs  〈〉2  ？2  …15（7 doubled）  ──20 U+2500 (9
+#   pairs)  ︰ U+FE30 ×20 (a house artifact in labels)  •86 (list bullets);
+#   no ！, no ～, no —, no ．,.  The manual states 破折號的形式為「──」.
+#   Government press releases (info.gov.hk, 2026-12-07/08, 7,789 chars):
+#   。69  ，116  、53  ；5  ：2  「」14 pairs  《》3  （）20  ！3  ？1
+#   ‧ U+2027 ×3; no “” pairs at all — the corner style is the prose norm.
+schema: rhoella.punctuation/v1
+locale: zho-Hant-HK
+languageCode: zho
+scriptCode: Hant
+countryCode: HK
+aliases: [zh-Hant-HK, zh-HK]
+default_variant: chinese_traditional
+
+variants:
+  chinese_traditional:
+    label: "香港中文繁體引號式 — 「」『』，單引號在外"
+    provenance: prescribed
+    source: "公務員事務局法定語文事務部《政府公文寫作手冊》(第三版) 總論 (2019-05)，附錄一；引號系統承繁體中文通例，政府新聞公報全用「」"
+
+    constructs:
+      sentence:
+        authority: "GB/T 15834—2011 4.1–4.3, 5.1.1–5.1.2 (by reference); CSB para 14 line rules"
+        marks:
+          declarative: "。" # U+3002
+          interrogative: "？" # U+FF1F
+          exclamatory: "！" # U+FF01
+        line_rules: "有些標點符號不應置於行首（例如逗號和句號）" # CSB para 14
+        position: "by the referenced GB/T clause 5.1 — the CSB does not restate cell placement"
+
+      pause:
+        authority: "CSB 附錄一 §2；GB/T 15834 4.4–4.6 (by reference)"
+        clause: "，" # U+FF0C 逗號
+        word: "、" # U+3001 頓號
+        clause_separator: "；" # U+FF1B 分號
+        roles:
+          clause_boundary: clause
+          word_boundary: word
+          parallel_clauses: clause_separator
+          enumerated_items: clause_separator # 分條說明時每條末尾用分號，以及 before the last
+        word_mark_omitted_between:
+          - bound_compound # 聯繫十分緊密、讀時無須停頓：漁農業、父母、兩三年
+        long_phrases_upgrade: "如並列的詞組較長，則改用逗號"
+        layered_parallelism: "如並列詞語內再有並列詞語，某些用頓號的地方可改用逗號，分清層次"
+        connective_takes_no_mark: "並列詞語之間如有「和」、「及」、「與」等連詞，連詞之前不能再用標點符號" # 延伸閱讀
+        word_mark_omitted_between:
+          - quoted_item # “日”“月”構成“明”字 (GB/T 4.5.3.5, by reference)
+          - titled_item
+
+      forbidden_marks: [] # the manual prohibits no mark outright
+
+      unused_marks: [] # every form the manual lists is attested in it
+
+      quote:
+        authority: "CSB 附錄一 §4 — four forms; corner is the Traditional style (owner ruling 2026-12-08)"
+        default_form: corner
+        forms:
+          corner:
+            levels:
+              - open: "「" # U+300C — 「」 outer, 單引號
+                close: "」" # U+300D
+                role: outer
+              - open: "『" # U+300E — 『』 inner, 雙引號
+                close: "』" # U+300F
+                role: inner
+            nesting_rule: "單引號在外，雙引號在內 — the Traditional nesting, as Taiwan"
+            corpus: "press releases 2026-12-07/08: 14 pairs, no curly pair; event names 「陝港攜手‧揚帆啟航」"
+            note: "the manual notes 直角引號多用於直書文字 — the vertical-writing habit; the prose corpus keeps them in horizontal titles and speech"
+          curly:
+            label: english_influenced
+            provenance: current_flavour # the CSB manual's own prose
+            levels:
+              - open: "“" # U+201C — the manual's prose style
+                close: "”" # U+201D
+                role: outer
+              - open: "‘" # U+2018
+                close: "’" # U+2019
+                role: inner
+            nesting_rule: "外面一層用雙引號，裏面一層用單引號 (GB/T 4.8.3.4, by reference)"
+            corpus: "the CSB manual itself: 101 “” pairs against one 「」 pair"
+        uses: [quotation, emphasis, special_terms, nickname_or_colloquialism]
+
+      parenthetical:
+        authority: "GB/T 15834 4.9 (by reference)"
+        default_form: parens
+        forms:
+          parens:
+            levels:
+              - open: "（" # U+FF08
+                close: "）" # U+FF09
+                role: default
+            uses: [annotation_or_supplement, correction_or_insertion, ordinal, quotation_source]
+        corpus: "（附圖） in press release headlines"
+
+      label:
+        authority: "CSB 附錄一 §7–8"
+        colon: "：" # U+FF1A
+        uses: [introducing, summarizing, direct_quotation, salutation, labelled_fields] # 日期：時間：地點：
+        no_two_in_one_sentence: "避免一句之內有兩個冒號 — the first gives way to a comma" # §8
+        scope_to_sentence_end: "冒號的提示範圍不能過寬或過窄，一般應包括至句末" # §8
+        house_artifact: "the manual's own labels write ︰ U+FE30 twenty times beside ： — attested, not prescribed"
+
+      range:
+        authority: "GB/T 15834 4.13 (by reference)"
+        default_form: wave
+        forms:
+          short:
+            label: 短橫線
+            mark: "-" # U+002D — compounds, numbers, dates
+          one_char:
+            label: 一字線
+            mark: "—" # U+2014 — related-item spans
+          wave:
+            label: 浪紋線
+            mark: "～" # U+FF5E — numeric ranges
+        roles:
+          numeric_range: wave
+          related_item_span: one_char
+          compound_or_number: short
+
+      ellipsis:
+        authority: "CSB 附錄一 §9–12"
+        mark: "……" # U+2026 ×2 — 六個圓點
+        cells: 2
+        unbreakable: true # CSB para 14: 佔兩個中文字位的標點符號必須相連
+        english_form: "…" # U+2026 ×1 — the English ellipsis, one cell
+        same_role_as_deng: "表示列舉未盡與「等」相同 — the ellipsis and 等 must not be used together"
+        deng_as_generalizer_not_replaceable: "用「等」來總括一類事物時，省略號不能取代「等」"
+
+      dash:
+        authority: "CSB 附錄一 §5–6 — the form is stated, not referenced"
+        mark: "──" # U+2500 ×2 BOX DRAWINGS LIGHT HORIZONTAL — the manual's own bytes, 9 pairs
+        cells: 2
+        unbreakable: true # CSB para 14
+        uses: [annotation_before_or_around, subtitle, attribution_after_quotation] # ── 諸葛亮《誡子書》
+        not_brackets: "破折號帶出的註釋較重要，是正文的一部分；括號內的資料則是補充說明，可刪" # §6
+        census: "the manual: 20 U+2500, 0 U+2014 — GB/T's —— is not the house form"
+
+      title:
+        authority: "CSB 附錄一 §3"
+        default_form: angle_brackets
+        forms:
+          angle_brackets:
+            levels:
+              - open: "《" # U+300A — 雙書名號
+                close: "》" # U+300B
+                role: book_or_document_or_ordinance
+              - open: "〈" # U+3008 — 單書名號
+                close: "〉" # U+3009
+                role: article
+            nesting_rule: "《〈長遠房屋策略〉2017年周年進度報告》 — the single form nests inside the double"
+        uses: [book, document, newspaper, article, ordinance, artwork]
+
+      emphasis:
+        authority: "GB/T 15834 4.14 (by reference)"
+        mark: "．" # U+FF0E — 著重號, set UNDER the text
+        positional: true
+
+      proper_name:
+        authority: "GB/T 15834 4.16 (by reference)"
+        mark: "_" # a rule drawn under the text; positional
+        positional: true
+
+      repetition:
+        unused: true # GB/T has no iteration mark
+
+      separator:
+        authority: "GB/T 15834 4.12 (by reference)"
+        mark: "·" # U+00B7 MIDDLE DOT — 間隔號
+        uses: [foreign_name_internal, title_and_chapter, heading_parallel_words, month_day_event]
+        corpus: "official titles write ‧ U+2027 — attested in the press corpus, not prescribed"
+
+      slash:
+        authority: "GB/T 15834 4.17 (by reference)"
+        mark: "/" # U+002F
+
+      list_marker:
+        authority: "GB/T 15834 4.5.3.3, 4.9.3.1 c, 4.6.3.3 (by reference)"
+        levels:
+          - pattern: "{hanzi_numeral}、" # 一、
+            depth: 1
+          - pattern: "（{hanzi_numeral}）" # （一）
+            depth: 2
+          - pattern: "{digit}、" # 1、
+            depth: 3
+          - pattern: "（{digit}）" # （1）
+            depth: 4
+        stem_branch_ordinal: "{stem}、" # 甲、乙、丙、丁
+        item_separator: "；" # 分項列舉
+        latin_letter_items: "(a) …；(b) …；以及 (d)" # the manual's own enumeration style
+
+      reference:
+        note: "the manual prescribes marks, not citation grammar; ordinance citations follow 律政司《電子版香港法例》 forms"
+
+      boundary_spacing:
+        rules:
+          - between: [cjk, fullwidth_mark]
+            gap: none # a mark occupies its own cell
+        numeral_group_separator:
+          note: "not prescribed — the number renderer owns it"
+
+      position:
+        marks_may_not_open_line: [clause, declarative] # 逗號和句號 (CSB para 14)
+        opening_may_not_end_line: [quote, parenthetical] # 前引號和前括號
+        two_cell_marks_unbreakable: [ellipsis, dash] # 省略號、破折號必須相連
+        line_end_compression: "by the referenced GB/T 5.1.10 — the CSB does not restate it"
+
+  english_influenced:
+    label: "香港政府公文英文式引號 — “”‘’，the CSB manual's own prose"
+    provenance: current_flavour
+    source: "公務員事務局法定語文事務部《政府公文寫作手冊》(第三版) 總論 (2019-05) — the manual's prose style (101 “” pairs)"
+    # Identical to chinese_traditional in every construct except quote:
+    # the EN-influenced style differs in Hong Kong only in the quotation
+    # marks (curly, double outer). Duplicated wholesale because the sealed
+    # inventory is per-variant and a renderer reads one variant at a time.
+    constructs:
+      sentence:
+        authority: "GB/T 15834—2011 4.1–4.3, 5.1.1–5.1.2 (by reference); CSB para 14 line rules"
+        marks:
+          declarative: "。" # U+3002
+          interrogative: "？" # U+FF1F
+          exclamatory: "！" # U+FF01
+        line_rules: "有些標點符號不應置於行首（例如逗號和句號）"
+        position: "by the referenced GB/T clause 5.1"
+
+      pause:
+        authority: "CSB 附錄一 §2；GB/T 15834 4.4–4.6 (by reference)"
+        clause: "，" # U+FF0C
+        word: "、" # U+3001
+        clause_separator: "；" # U+FF1B
+        roles:
+          clause_boundary: clause
+          word_boundary: word
+          parallel_clauses: clause_separator
+          enumerated_items: clause_separator
+        word_mark_omitted_between:
+          - bound_compound
+          - quoted_item
+          - titled_item
+        long_phrases_upgrade: "如並列的詞組較長，則改用逗號"
+        layered_parallelism: "如並列詞語內再有並列詞語，某些用頓號的地方可改用逗號，分清層次"
+        connective_takes_no_mark: "並列詞語之間如有「和」、「及」、「與」等連詞，連詞之前不能再用標點符號"
+
+      forbidden_marks: []
+
+      unused_marks: []
+
+      quote:
+        authority: "CSB 附錄一 §4 — the manual's prose style"
+        default_form: curly
+        forms:
+          curly:
+            levels:
+              - open: "“" # U+201C — the outer layer
+                close: "”" # U+201D
+                role: outer
+              - open: "‘" # U+2018 — the inner layer
+                close: "’" # U+2019
+                role: inner
+            nesting_rule: "外面一層用雙引號，裏面一層用單引號"
+            corpus: "the CSB manual: 孔子說：“學而時習之，不亦說乎？”；nested ‘學然後知不足’ inside “…”"
+          corner:
+            label: chinese_traditional
+            provenance: prescribed
+            levels:
+              - open: "「" # U+300C
+                close: "」" # U+300D
+                role: outer
+              - open: "『" # U+300E
+                close: "』" # U+300F
+                role: inner
+            nesting_rule: "單引號在外，雙引號在內 — the Traditional nesting"
+            corpus: "press releases 2026-12-07/08: 14 pairs"
+        uses: [quotation, emphasis, special_terms, nickname_or_colloquialism]
+
+      parenthetical:
+        authority: "GB/T 15834 4.9 (by reference)"
+        default_form: parens
+        forms:
+          parens:
+            levels:
+              - open: "（" # U+FF08
+                close: "）" # U+FF09
+                role: default
+            uses: [annotation_or_supplement, correction_or_insertion, ordinal, quotation_source]
+
+      label:
+        authority: "CSB 附錄一 §7–8"
+        colon: "：" # U+FF1A
+        uses: [introducing, summarizing, direct_quotation, salutation, labelled_fields]
+        no_two_in_one_sentence: "避免一句之內有兩個冒號"
+        scope_to_sentence_end: "冒號的提示範圍一般應包括至句末"
+        house_artifact: "the manual's own labels write ︰ U+FE30 — attested, not prescribed"
+
+      range:
+        authority: "GB/T 15834 4.13 (by reference)"
+        default_form: wave
+        forms:
+          short:
+            label: 短橫線
+            mark: "-" # U+002D
+          one_char:
+            label: 一字線
+            mark: "—" # U+2014
+          wave:
+            label: 浪紋線
+            mark: "～" # U+FF5E
+        roles:
+          numeric_range: wave
+          related_item_span: one_char
+          compound_or_number: short
+
+      ellipsis:
+        authority: "CSB 附錄一 §9–12"
+        mark: "……" # U+2026 ×2
+        cells: 2
+        unbreakable: true
+        english_form: "…"
+        same_role_as_deng: "表示列舉未盡與「等」相同 — not used together"
+        deng_as_generalizer_not_replaceable: "用「等」來總括一類事物時，省略號不能取代「等」"
+
+      dash:
+        authority: "CSB 附錄一 §5–6"
+        mark: "──" # U+2500 ×2
+        cells: 2
+        unbreakable: true
+        uses: [annotation_before_or_around, subtitle, attribution_after_quotation]
+        not_brackets: "破折號帶出的註釋是正文的一部分；括號內是可刪的補充說明"
+
+      title:
+        authority: "CSB 附錄一 §3"
+        default_form: angle_brackets
+        forms:
+          angle_brackets:
+            levels:
+              - open: "《" # U+300A
+                close: "》" # U+300B
+                role: book_or_document_or_ordinance
+              - open: "〈" # U+3008
+                close: "〉" # U+3009
+                role: article
+            nesting_rule: "《〈長遠房屋策略〉2017年周年進度報告》"
+        uses: [book, document, newspaper, article, ordinance, artwork]
+
+      emphasis:
+        authority: "GB/T 15834 4.14 (by reference)"
+        mark: "．" # U+FF0E, under the text
+        positional: true
+
+      proper_name:
+        authority: "GB/T 15834 4.16 (by reference)"
+        mark: "_"
+        positional: true
+
+      repetition:
+        unused: true
+
+      separator:
+        authority: "GB/T 15834 4.12 (by reference)"
+        mark: "·" # U+00B7
+        uses: [foreign_name_internal, title_and_chapter, heading_parallel_words, month_day_event]
+        corpus: "official titles write ‧ U+2027 — attested, not prescribed"
+
+      slash:
+        authority: "GB/T 15834 4.17 (by reference)"
+        mark: "/" # U+002F
+
+      list_marker:
+        authority: "GB/T 15834 4.5.3.3, 4.9.3.1 c, 4.6.3.3 (by reference)"
+        levels:
+          - pattern: "{hanzi_numeral}、"
+            depth: 1
+          - pattern: "（{hanzi_numeral}）"
+            depth: 2
+          - pattern: "{digit}、"
+            depth: 3
+          - pattern: "（{digit}）"
+            depth: 4
+        stem_branch_ordinal: "{stem}、"
+        item_separator: "；"
+        latin_letter_items: "(a) …；(b) …；以及 (d)"
+
+      reference:
+        note: "the manual prescribes marks, not citation grammar"
+
+      boundary_spacing:
+        rules:
+          - between: [cjk, fullwidth_mark]
+            gap: none
+        numeral_group_separator:
+          note: "not prescribed — the number renderer owns it"
+
+      position:
+        marks_may_not_open_line: [clause, declarative]
+        opening_may_not_end_line: [quote, parenthetical]
+        two_cell_marks_unbreakable: [ellipsis, dash]
+        line_end_compression: "by the referenced GB/T 5.1.10"

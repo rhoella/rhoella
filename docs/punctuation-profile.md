@@ -174,11 +174,14 @@ YAML, one file per locale, under `profiles/punctuation/`:
 
 ```yaml
 schema: rhoella.punctuation/v1
-locale: ja
-aliases: [ja-JP]          # additional tags that resolve to this profile
-default_variant: jis      # the variant a bare request returns
+locale: zho-Hant-TW
+languageCode: zho        # ISO 639-2/3 — REQUIRED; a bare language is not a profile
+scriptCode: Hant         # ISO 15924 — REQUIRED; a bare script is not a profile
+countryCode: TW          # ISO 3166-1 — present when the tradition is region-bound
+aliases: [zh-Hant-TW, zh-TW] # additional tags that resolve to this profile
+default_variant: moe     # the variant a bare request returns
 variants:
-  jis:
+  moe:
     label: …
     provenance: prescribed
     source: …
@@ -190,13 +193,31 @@ variants:
       …
 ```
 
-`aliases` exists because a locale tag is not a tradition: `zh` in the GB
-flavour means Simplified Chinese, and the subtag ladder alone would not
-reach `zh-CN` from `zh-Hans-CN`.
+The identity follows the ISO 24229 spelling-system shape: language and
+script are separate REQUIRED components of the code, and a region-bound
+tradition is its own code (`zho-Hant-TW`, `zho-Hant-HK`) — every written
+language-script(-region) is a different code, never a variant of a bare
+locale. Resolution matches the components: language exactly (or through a
+language-level alias), script exactly — a script-crossing match is a
+refusal by construction, so a Hant document can never receive the
+Simplified profile. The pre-code keys (`ja`, `zh-CN`) remain as a sealed
+legacy conversion until the consumers move.
+
+`aliases` exists because a locale tag is not a tradition.
 
 A locale with more than one tradition carries them all as variants — the
 Japanese profile carries `jis` and `koumbun` because an engine needs
-both, and because they disagree about the reading comma itself.
+both, and because they disagree about the reading comma itself; Hong
+Kong carries `chinese_traditional` and `english_influenced` because both
+styles live in its government prose.
+
+A construct whose authority offers alternative forms carries a `forms:`
+map keyed by explicit names and a `default_form:` — the Taiwan
+夾注號 is `{parens: 甲式, dash_pair: 乙式}` and its 連接號
+`{em_dash: 甲式, welle: 乙式}` (the handbook: 「有甲、乙式者，可自由選
+用」); the Hong Kong quote carries `{corner: …, curly: …}`. Alternatives
+are never positional lists: a renderer, and a document style, NAME the
+choice, and the census and provenance tier attach to the name.
 
 ## Loader surface
 
@@ -207,8 +228,9 @@ recomputes it), deep-frozen, read-only:
 ```ruby
 Rhoella.punctuation("ja")                      # the default variant (jis)
 Rhoella.punctuation("ja", variant: :koumbun)   # the government-document tradition
+Rhoella.punctuation("zho-Hant-HK", variant: :english_influenced)
 Rhoella::Punctuation.variants("ja")            # ["jis", "koumbun"]
-Rhoella::Punctuation.locales                   # ["ja", "zh-CN"]
+Rhoella::Punctuation.locales                   # ["ja", "zh-CN", "zho-Hant-HK", "zho-Hant-TW"]
 Rhoella::Punctuation.verify!                   # the seal (spec-run in CI)
 ```
 
@@ -222,7 +244,7 @@ silent fallback to another locale's punctuation.
 The surface is Ruby-reference-only today; the sibling runtimes close to it
 in their own repositories.
 
-## The two profiles, byte-exactly
+## The profiles, byte-exactly
 
 ### `ja` — two traditions
 
@@ -268,6 +290,45 @@ opening half may not end a line, the closing half may not begin one;
 full-width mark at a line end may be compressed to half width. The
 profile records these as `position` data — typesetting hints the
 typesetter consumes, never characters rhoella inserts.
+
+### `zho-Hant-TW` — 教育部《重訂標點符號手冊》修訂版（民國97年12月）
+
+| Construct | Mark |
+|---|---|
+| 句號 / 問號 / 驚嘆號 | `。` U+3002 / `？` U+FF1F / `！` U+FF01 — single-cell marks sit 居正中 |
+| 逗號 / 頓號 / 分號 / 冒號 | `，` U+FF0C / `、` U+3001 / `；` U+FF1B / `：` U+FF1A |
+| 引號 | `「」` U+300C/U+300D outer（單引號）, `『』` U+300E/U+300F inner（雙引號）— single OUTER, double INNER |
+| 夾注號 | `forms: {parens: 甲式, dash_pair: 乙式}` — `（）` U+FF08/U+FF09 / `──` U+2500 ×2 per half |
+| 破折號 | `──` U+2500 ×2, two cells — never U+2014 |
+| 刪節號 | `……` U+2026 ×2, two cells |
+| 書名號 | `forms: {positional: 甲式, angle_brackets: 乙式}` — `《》` book, `〈〉` article |
+| 專名號 | positional (underline), 直行左旁/橫行之下 |
+| 間隔號 | `．` U+FF0E — not U+00B7, not U+2027 |
+| 連接號 | `forms: {em_dash: 甲式, welle: 乙式}` — `—` U+2014 / `～` U+FF5E |
+| 省略 | 頓號 alternative: the small dot beside the ordinal (1. 2. 3.), zero cells |
+
+Census (the handbook's own text, 7,290 chars): 「」 41 pairs, 『』 4,
+“” 0; ．23; ── 20 pairs, —— 0; …… 27 pairs.
+
+### `zho-Hant-HK` — 公務員事務局《政府公文寫作手冊》第三版總論（2019-05）
+
+| Construct | `chinese_traditional` (default) | `english_influenced` |
+|---|---|---|
+| quotes | `「」` outer, `『』` inner — the Traditional style | `“”` outer, `‘’` inner — the manual's prose style |
+| 破折號 | `──` U+2500 ×2, two cells, unbreakable — the manual states the form | same |
+| 省略號 | `……` U+2026 ×2; same role as「等」, never with it | same |
+| 逗號 / 頓號 / 分號 | CSB 附錄一 §2; enumeration items end with ；(以及 before the last) | same |
+| 冒號 | no two in one sentence; scope reaches the sentence end (§8) | same |
+| 書名號 | `《》` outer, `〈〉` inner, nested《〈…〉…》 | same |
+| 間隔號 | `·` U+00B7 (GB/T by reference; official titles attest ‧ U+2027) | same |
+| 連接號 | `-` / `—` / `～` by role (GB/T by reference) | same |
+| line rules | 逗號和句號 not at line start; opening quotes/brackets not at line end (para 14) | same |
+
+Census: the manual's prose — 101 “” pairs against one 「」 pair, ── 9
+pairs, —— 0; the government press releases — 14 「」 pairs, no curly
+pair. GB/T is the manual's stated REFERENCE (para 14 可參考), not an
+adoption; the profile carries the manual's own bytes where they depart
+from it.
 
 ## Acceptance
 
