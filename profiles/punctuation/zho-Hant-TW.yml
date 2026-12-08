@@ -1,0 +1,230 @@
+# The Traditional Chinese (Taiwan) punctuation profile — one written-language
+# code, one authority.
+#
+#   moe  教育部國語推行委員會《重訂標點符號手冊》修訂版
+#        中華民國97年12月（2008-12）— the Taiwan tradition
+#
+# Identity follows the ISO 24229 spelling-system shape: language (ISO 639-2/3)
+# + script (ISO 15924), both required; country refines. The handbook carries
+# fifteen marks, each entry giving 名稱、符號、位置、說明、用法舉例，with
+# 甲、乙式 pairs it declares freely selectable（「有甲、乙式者，可自由選用」）.
+# Those pairs are NAMED alternatives — never positional — keyed by the
+# authority's own labels (甲式/乙式) or by a semantic name where it offers none.
+#
+# This file is DATA — the l10n config a renderer reads (see
+# docs/punctuation-profile.md). rhoella holds no punctuation algorithm.
+# Every mark is byte-exact and annotated with its code point.
+#
+# Census (counted in the handbook's own text, 2026-12-08, 7,290 chars;
+# archived in rhoella/punctuation-sources):
+#   。150  ，183  、232  ；11  ：129  「」41 pairs  『』4 pairs  （）233 pairs
+#   《》48 pairs  〈〉19 pairs  ！14  ？15  …54（27 doubled）  —7  －1
+#   ～5  ．23  ─40（20 pairs）  “”‘’ 0  ﹁﹂﹃﹄ 0.
+schema: rhoella.punctuation/v1
+locale: zho-Hant-TW
+languageCode: zho
+scriptCode: Hant
+countryCode: TW
+aliases: [zh-Hant-TW, zh-TW]
+default_variant: moe
+
+variants:
+  moe:
+    label: "教育部《重訂標點符號手冊》修訂版（民國97年12月）"
+    provenance: prescribed
+    source: "教育部國語推行委員會《重訂標點符號手冊》修訂版，中華民國97年12月"
+
+    constructs:
+      sentence:
+        authority: "句號、問號、驚嘆號"
+        marks:
+          declarative: "。" # U+3002 IDEOGRAPHIC FULL STOP — 居正中，占一個字的位置
+          interrogative: "？" # U+FF1F FULLWIDTH QUESTION MARK
+          exclamatory: "！" # U+FF01 FULLWIDTH EXCLAMATION MARK
+        uses:
+          declarative: [complete_sentence_end] # 不用於疑問句、感嘆句
+          interrogative: [question, unknown_date] # 生死或事件始末之時間不詳：531—？
+          exclamatory: [interjection, exclamation, command, strong_request, strong_rhetorical, emphasis]
+        lone_period_never_a_line: "原則上單一句號不成行。" # 附注
+
+      pause:
+        authority: "逗號、頓號、分號"
+        clause: "，" # U+FF0C FULLWIDTH COMMA — 逗號，居正中
+        word: "、" # U+3001 IDEOGRAPHIC COMMA — 頓號
+        clause_separator: "；" # U+FF1B FULLWIDTH SEMICOLON — 分號
+        roles:
+          clause_boundary: clause # 隔開複句內各分句，或標示句子內語氣的停頓
+          word_boundary: word # 並列連用的詞、語之間
+          parallel_clauses: clause_separator # 分開複句中平列的句子
+          ordinal_after: word # 標示條列次序的文字之後：一、二、三、甲、乙、丙、１、２、３、
+        quoted_items_take_word_mark: true # 「閉月羞花」、「明眸皓齒」和「國色天香」
+        word_mark_alternative:
+          # 附注二：亦可在數字旁用小圓點標示，不占格 — 1. 2. 3.
+          name: beside_ordinal_dot
+          mark: "."
+          cells: 0
+
+      forbidden_marks: [] # the handbook prohibits no mark outright; it scopes them
+
+      unused_marks:
+        - mark: "［" # U+FF3B FULLWIDTH LEFT SQUARE BRACKET — census 0
+          evidence: "not among the fifteen marks; census 0 in the handbook"
+        - mark: "］" # U+FF3D — census 0
+          evidence: "not among the fifteen marks; census 0 in the handbook"
+        - mark: "“" # U+201C — census 0
+          evidence: "the handbook's quotes are 「」『』 only; Western text follows Western usage"
+        - mark: "”" # U+201D — census 0
+          evidence: "the handbook's quotes are 「」『』 only"
+        - mark: "﹁" # U+FE41 — census 0
+          evidence: "vertical forms are not part of the handbook's horizontal inventory"
+
+      quote:
+        authority: "引號"
+        default_form: corner
+        forms:
+          corner: # the handbook's only form
+            levels:
+              - open: "「" # U+300C LEFT CORNER BRACKET — 單引號, the outer layer
+                close: "」" # U+300D — 居左上、右下角，各占一個字的位置
+                role: outer
+              - open: "『" # U+300E — 雙引號, the inner layer
+                close: "』" # U+300F
+                role: inner
+            nesting_rule: "通常先用單引號，如果有需要，單引號內再用雙引號" # 說明 二 — single OUTER, double INNER
+        uses: [speech, quotation, special_designation, emphasis]
+        terminal_inside_quotes: "一般引文的句尾符號標在引號之內" # 說明 三
+        no_mark_before_closing_quote: "引文用作全句結構中的一部分，其下引號之前，通常不加標點符號" # 說明 四
+        western_text: "引用西文時，依照西文標點符號用法" # 附注二
+
+      parenthetical:
+        authority: "夾注號 — 甲、乙式可自由選用"
+        default_form: parens
+        forms:
+          parens: # 甲式 — 純屬注釋上文
+            label: 甲式
+            levels:
+              - open: "（" # U+FF08 FULLWIDTH LEFT PARENTHESIS
+                close: "）" # U+FF09
+                role: default
+            cells_per_half: 1
+          dash_pair: # 乙式 — 為補充說明而文氣可以連貫
+            label: 乙式
+            levels:
+              - open: "──" # U+2500 ×2 BOX DRAWINGS LIGHT HORIZONTAL
+                close: "──" # U+2500 ×2
+                role: default
+            cells_per_half: 2
+        position: "前半不出現在一行之末，後半不出現在一行之首"
+        evidence_bytes: "census ─ 40（20 pairs）— the 乙式 halves are U+2500, never U+2014"
+
+      label:
+        authority: "冒號"
+        colon: "：" # U+FF1A FULLWIDTH COLON — 居正中
+        uses: [introducing_list_or_quotation, examples_after, title_prefix, salutation] # 總起下文、舉例說明上文、標題（主旨：）、稱呼
+
+      range:
+        authority: "連接號（修訂版新增）— 甲、乙式可自由選用"
+        default_form: em_dash
+        forms:
+          em_dash: # 甲式
+            label: 甲式
+            mark: "—" # U+2014 EM DASH
+          welle: # 乙式
+            label: 乙式
+            mark: "～" # U+FF5E FULLWIDTH TILDE
+        cells: 1
+        position: "居正中"
+        uses: [time_or_place_span, quantity_range, page_range] # 西元 1811—1872 年；臺北—左營；81—93；1～1.6
+        census: "—7（連接號甲式及 531—？）／～5／－1（一例作 1－1.6，U+FF0D）"
+
+      ellipsis:
+        authority: "刪節號"
+        mark: "……" # U+2026 ×2 — six dots
+        cells: 2
+        position: "占行中二格"
+        uses: [omission, unfinished_sentence, intermittent_speech]
+
+      dash:
+        authority: "破折號"
+        mark: "──" # U+2500 ×2 — census 20 pairs, never U+2014
+        cells: 2
+        position: "占行中二格"
+        uses: [meaning_turn, sound_continuation, supplementary_after_pause]
+
+      title:
+        authority: "書名號 — 甲、乙式可自由選用"
+        default_form: angle_brackets
+        forms:
+          positional: # 甲式 — 直行標在書名左旁，橫行標在書名之下
+            label: 甲式
+            form: underline_or_wavy_line
+            positional: true
+          angle_brackets: # 乙式
+            label: 乙式
+            levels:
+              - open: "《" # U+300A — 《 》多用於書名
+                close: "》" # U+300B
+                role: book
+              - open: "〈" # U+3008 — 〈 〉多用於篇名
+                close: "〉" # U+3009
+                role: article
+            cells_per_half: 1
+            position: "前半不出現在一行之末，後半不出現在一行之首"
+        uses: [book, article, song, film_or_play, document_or_file, painting, newspaper_or_magazine, chart]
+        book_and_article_join: "．" # 間隔號：《莊子．逍遙遊》
+        cover_and_heading_exempt: "書刊的題簽、文章的標題、報刊雜誌的刊頭或宣傳海報等，不必用書名號" # 附注
+
+      emphasis:
+        unused: true # the fifteen marks carry no 著重號
+
+      proper_name:
+        authority: "專名號"
+        form: "直行標在專名左旁，橫行標在專名之下" # positional underline
+        positional: true
+        uses: [person, tribe, country, place, route, institution, school_of_thought, building, era, mountain_river_lake]
+
+      repetition:
+        unused: true # not one of the fifteen marks
+
+      separator:
+        authority: "間隔號（原「音界號」之改稱）"
+        mark: "．" # U+FF0E FULLWIDTH FULL STOP — census 23, not U+00B7 and not U+2027
+        cells: 1
+        position: "居正中"
+        uses: [book_and_chapter, set_and_volume, indigenous_name, foreign_given_and_surname]
+        also_integer_fraction_boundary: "國字整數與小數分界處也可使用間隔號，如：「三．五公里」。" # 附注
+
+      slash:
+        unused: true # not one of the fifteen marks
+
+      list_marker:
+        authority: "頓號 — 標示條列次序的文字之後"
+        levels:
+          - pattern: "{hanzi_numeral}、" # 一、二、三、
+            depth: 1
+          - pattern: "{stem}、" # 甲、乙、丙、
+            depth: 1
+          - pattern: "{fullwidth_digit}、" # １、２、３、
+            depth: 1
+        alternative:
+          name: beside_ordinal_dot # 附注二
+          pattern: "{digit}."
+          cells: 0
+
+      reference:
+        note: "the handbook prescribes marks, not citation grammar; a citation style owns the reference forms and reads the marks from this profile"
+
+      boundary_spacing:
+        rules:
+          - between: [cjk, fullwidth_mark]
+            gap: none # a mark occupies its own cell; no space is written beside it
+            authority: "占一個字的位置"
+        numeral_group_separator:
+          note: "not prescribed by the handbook — the number renderer owns it"
+
+      position:
+        single_cell_marks: "居正中（centered in the cell）— GB/T's lower-left placement does not apply"
+        quote_halves: "居左上、右下角"
+        opening_not_at_line_end: true # 前半不出現在一行之末
+        closing_not_at_line_start: true # 後半不出現在一行之首
+        lone_sentence_period_never_a_line: "原則上單一句號不成行"

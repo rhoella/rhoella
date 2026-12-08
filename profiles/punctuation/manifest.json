@@ -8,6 +8,14 @@
     "zh-CN": {
       "file": "zh-CN.yml",
       "sha256": "2253f01207207809fa4ba61e4af7474f51a7ad288a77ab60668c661bbd2ed073"
+    },
+    "zho-Hant-HK": {
+      "file": "zho-Hant-HK.yml",
+      "sha256": "b7258b8f0be605f625c81f1f73491d10c87ac34e69a613129a5d964d9b1cce1b"
+    },
+    "zho-Hant-TW": {
+      "file": "zho-Hant-TW.yml",
+      "sha256": "54199f569352f02518dcfbb9e9960660ad79bd16b90457f14ca4169ab93d02e2"
     }
   }
 }

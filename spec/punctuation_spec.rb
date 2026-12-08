@@ -24,7 +24,7 @@ RSpec.describe Rhoella::Punctuation do
 
   it "verifies every profile against the seal" do
     expect(described_class.verify!).to be(true)
-    expect(described_class.locales).to eq(["ja", "zh-CN"])
+    expect(described_class.locales).to eq(["ja", "zh-CN", "zho-Hant-HK", "zho-Hant-TW"])
   end
 
   it "carries the full construct inventory in every variant" do
@@ -217,6 +217,67 @@ RSpec.describe Rhoella::Punctuation do
       expect(reference["form"]).to eq("〔p.{first}～{last} 参照〕")
       expect(reference["prefix"]).to eq("p.")
       expect(reference["word"]).to eq("参照")
+    end
+  end
+
+  describe "the Traditional Chinese profiles — Taiwan and Hong Kong" do
+    let(:tw) { Rhoella.punctuation("zho-Hant-TW") }
+    let(:hk_trad) { Rhoella.punctuation("zho-Hant-HK") }
+    let(:hk_en) { Rhoella.punctuation("zho-Hant-HK", variant: :english_influenced) }
+
+    it "carries the census: Taiwan quotes are corner brackets, single outer — the reverse of GB/T" do
+      forms = tw.dig("constructs", "quote", "forms")
+      corner = forms["corner"]["levels"]
+      expect(corner.map { |l| [l["open"], l["close"]] })
+        .to eq([["\u{300C}", "\u{300D}"], ["\u{300E}", "\u{300F}"]])
+      expect(corner[0]["role"]).to eq("outer")
+      expect(forms.keys).to eq(["corner"]) # the handbook carries one form
+    end
+
+    it "carries the census: Hong Kong Traditional is corner single-outer; the English-influenced variant is curly double-outer" do
+      trad = hk_trad.dig("constructs", "quote", "forms")["corner"]["levels"]
+      expect(trad.map { |l| [l["open"], l["close"]] })
+        .to eq([["\u{300C}", "\u{300D}"], ["\u{300E}", "\u{300F}"]])
+      expect(trad[0]["role"]).to eq("outer")
+      curly = hk_en.dig("constructs", "quote", "forms")["curly"]["levels"]
+      expect(curly.map { |l| [l["open"], l["close"]] })
+        .to eq([["\u{201C}", "\u{201D}"], ["\u{2018}", "\u{2019}"]])
+      expect(curly[0]["role"]).to eq("outer")
+      expect(hk_trad.dig("constructs", "quote", "default_form")).to eq("corner")
+      expect(hk_en.dig("constructs", "quote", "default_form")).to eq("curly")
+    end
+
+    it "carries the census: the dash is the bar pair U+2500 in every variant, never the em dash" do
+      expect(tw.dig("constructs", "dash", "mark")).to eq("\u{2500}" * 2)
+      expect(hk_trad.dig("constructs", "dash", "mark")).to eq("\u{2500}" * 2)
+      expect(hk_en.dig("constructs", "dash", "mark")).to eq("\u{2500}" * 2)
+    end
+
+    it "carries the census: Taiwan's interpunct is FULLWIDTH FULL STOP U+FF0E, Hong Kong's the GB/T middle dot" do
+      expect(tw.dig("constructs", "separator", "mark")).to eq("\u{FF0E}")
+      expect(hk_trad.dig("constructs", "separator", "mark")).to eq("\u{00B7}")
+    end
+
+    it "carries the census: Taiwan names its 甲式/乙式 alternatives, and the 乙式 dash halves are U+2500" do
+      forms = tw.dig("constructs", "parenthetical", "forms")
+      expect(forms.keys).to eq(%w[parens dash_pair])
+      expect(forms["parens"]["label"]).to eq("甲式")
+      expect(forms["dash_pair"]["label"]).to eq("乙式")
+      expect(forms["dash_pair"]["levels"][0]["open"]).to eq("\u{2500}" * 2)
+      range = tw.dig("constructs", "range", "forms")
+      expect(range["em_dash"]["label"]).to eq("甲式")
+      expect(range["em_dash"]["mark"]).to eq("\u{2014}")
+      expect(range["welle"]["label"]).to eq("乙式")
+      expect(range["welle"]["mark"]).to eq("\u{FF5E}")
+    end
+
+    it "resolves the aliases and carries the variants" do
+      expect(Rhoella.punctuation("zh-Hant-TW")).to eq(tw)
+      expect(Rhoella.punctuation("zh-TW")).to eq(tw)
+      expect(Rhoella.punctuation("zh-Hant-HK")).to eq(hk_trad)
+      expect(Rhoella.punctuation("zh-HK")).to eq(hk_trad)
+      expect(described_class.variants("zho-Hant-TW")).to eq(["moe"])
+      expect(described_class.variants("zho-Hant-HK")).to eq(["chinese_traditional", "english_influenced"])
     end
   end
 
