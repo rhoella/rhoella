@@ -81,7 +81,6 @@ SUITE_DEFAULTS = YAML.safe_load(
 # * context — bundle API surface (hasMessage/getMessage, `missing:`
 #   asserts, Overriding construction errors)
 SKIPPED_SUITES = {
-  "transform" => "case-transform option not implemented",
   "bomb" => "partial render + TooManyPlaceables shape (rhoella raises)",
   "context" => "bundle API surface (hasMessage, Overriding, missing asserts)",
 }.freeze
@@ -107,6 +106,16 @@ HARNESS_FUNCTIONS = {
 
     args.first.to_s
   end,
+}.freeze
+
+# fluent-rs's test harness maps a bundle config's named transform to a
+# probe: the suite's "example" transform replaces every lowercase 'a'
+# with 'A' — detectable in the expected values without touching
+# anything else. The transform applies to text elements only (never to
+# string literals, number literals, variables, function results or
+# variant keys) — the exact contract the Formatter implements.
+TRANSFORM_PROBES = {
+  "example" => ->(text) { text.gsub("a", "A") },
 }.freeze
 
 SKIP_CLASSES = %i[builtins plural isolation null_value whole_suite upstream].freeze
@@ -143,9 +152,11 @@ end
 # NUMBER, or the harness implementation); the locale list drives the
 # CLDR plural-category lookup.
 def build_bundle(config)
+  named_transform = config["transform"]
   bundle = Rhoella::Bundle.new(
     locales: config.fetch("locales", Rhoella::Bundle::DEFAULT_LOCALES),
     use_isolating: config.fetch("useIsolating", true),
+    transform: named_transform && TRANSFORM_PROBES.fetch(named_transform, nil),
   )
   config.fetch("functions", []).each do |name|
     impl = Rhoella::Functions::DEFAULT[name] || HARNESS_FUNCTIONS[name]

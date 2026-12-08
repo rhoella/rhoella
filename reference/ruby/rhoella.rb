@@ -326,7 +326,8 @@ module Rhoella
     end
     Formatter.new(table, vars, functions: Functions::DEFAULT.dup,
                   locale: options.fetch(:locale, "en-US"),
-                  use_isolating: options.fetch(:use_isolating, false)).format_pattern(
+                  use_isolating: options.fetch(:use_isolating, false),
+                  transform: options[:transform]).format_pattern(
       Parser.new(pattern).parse_elements(stop: nil), [])
   end
 
@@ -361,12 +362,19 @@ module Rhoella
     # shipped default-on and broke the downstream kaleidl golden
     # vectors; hosts that want fluent's bidi isolation pass true.
     def initialize(locales: DEFAULT_LOCALES.dup, functions: Functions::DEFAULT.dup,
-                   use_isolating: false)
+                   use_isolating: false, transform: nil)
       @messages = {}
       @locales = locales
       @functions = functions
       @use_isolating = use_isolating
+      @transform = transform
     end
+
+    # The bundle-level transform (fluent-rs's transform option): a
+    # callable applied to the pattern's TEXT elements at format time —
+    # never to string literals, number literals, variables, function
+    # results or variant keys. Hosts use it for languages whose display
+    # casing differs from the stored form.
 
     # Register a function callable. Registered functions participate in
     # call expressions `{ FN($x, opt: "v") }`: the callable receives the
@@ -400,7 +408,7 @@ module Rhoella
 
       stack = attribute ? [] : [id]
       Formatter.new(@messages, vars, functions: @functions, locale: @locales.first,
-                                    use_isolating: @use_isolating)
+                                    use_isolating: @use_isolating, transform: @transform)
                 .format_pattern(pattern, stack)
     end
 
@@ -610,22 +618,76 @@ module Rhoella
     def merge_adjacent_text(elements)
       merged = []
       units = nil
+      spans = nil
+      flush_run = lambda do
+        return unless units
+        decoded, map = decode_with_map(units)
+        if spans.nil? || spans.length == 1 && !spans[0][2]
+          merged << [:text, decoded]                      # pure text: untagged
+        elsif spans.length == 1 && spans[0][2]
+          merged << [:text, decoded, [[0, decoded.length, true]]]  # pure literal
+        else
+          char_spans = spans.map do |(u_start, u_len, literal)|
+            d_start = map[u_start]
+            d_end = map[u_start + u_len - 1] + 1
+            [d_start, d_end - d_start, literal]
+          end
+          merged << [:text, decoded, char_spans]          # mixed run
+        end
+        units = nil
+        spans = nil
+      end
       elements.each do |element|
         case element[0]
         when :text
           units ||= []
+          spans ||= []
+          start = units.length
           element[1].each_char { |c| units << c.ord }
+          spans << [start, units.length - start, false]
         when :units
           units ||= []
+          spans ||= []
+          start = units.length
           units.concat(element[1])
+          spans << [start, element[1].length, true]       # a string-literal segment
         else
-          merged << [:text, decode_units(units)] if units
-          units = nil
+          flush_run.call
           merged << element
         end
       end
-      merged << [:text, decode_units(units)] if units
+      flush_run.call
       merged
+    end
+
+    # The decode discipline with a unit→char index map: the merged text
+    # run's literal spans are recorded in unit space, and the transform
+    # needs them in decoded-char space (a surrogate pair may recombine
+    # across a text↔literal boundary — the pair belongs to the span it
+    # starts in).
+    def decode_with_map(units)
+      out = +""
+      map = []
+      i = 0
+      while i < units.length
+        code = units[i]
+        if code.between?(0xD800, 0xDBFF) && units[i + 1] &&
+           units[i + 1].between?(0xDC00, 0xDFFF)
+          out << (0x10000 + ((code - 0xD800) << 10) +
+                  (units[i + 1] - 0xDC00)).chr(Encoding::UTF_8)
+          map[i] = map[i + 1] = out.length - 1
+          i += 2
+        elsif code.between?(0xD800, 0xDFFF) || code > 0x10FFFF
+          out << "\u{FFFD}"
+          map[i] = out.length - 1
+          i += 1
+        else
+          out << code.chr(Encoding::UTF_8)
+          map[i] = out.length - 1
+          i += 1
+        end
+      end
+      [out, map]
     end
 
     def decode_units(units)
@@ -955,13 +1017,34 @@ module Rhoella
     attr_reader :budget
 
     def initialize(messages, vars, budget = nil, functions: {}, locale: "en-US",
-                   use_isolating: false)
+                   use_isolating: false, transform: nil)
       @messages = messages
       @vars = vars || {}
       @budget = budget || Budget.new
       @functions = functions
       @locale = locale
       @use_isolating = use_isolating
+      @transform = transform
+    end
+
+    # The bundle's transform (fluent-rs's transform option): a callable
+    # applied to the pattern's TEXT — never to string literals, numbers,
+    # variables, function results or variant keys. A merged text run that
+    # carries string-literal segments transforms only its text spans.
+    def apply_transform(text, spans = nil)
+      return @transform.call(text) if @transform && spans.nil?
+      return text unless @transform
+
+      out = +""
+      pos = 0
+      spans.each do |(start, length, literal)|
+        out << text[pos...start] if start > pos
+        slice = text[start, length]
+        out << (literal ? slice : @transform.call(slice))
+        pos = start + length
+      end
+      out << text[pos..] if pos < text.length
+      out
     end
 
     def format_pattern(elements, stack)
@@ -978,7 +1061,7 @@ module Rhoella
 
     def render_element(element, stack)
       case element[0]
-      when :text then element[1]
+      when :text then apply_transform(element[1], element[2])
       when :units then decode_units(element[1])
       when :var then format_var(element[1])
       when :message_ref then format_ref(element[1], stack)
@@ -1052,7 +1135,7 @@ module Rhoella
       named = args ? args[:named] : {}
       bound = named.transform_values { |element| render_arg(element, stack) }
       Formatter.new(@messages, bound, @budget, functions: @functions, locale: @locale,
-                    use_isolating: @use_isolating)
+                    use_isolating: @use_isolating, transform: @transform)
         .format_pattern(entry_pattern(entry), stack + [id])
     end
 
@@ -1071,7 +1154,7 @@ module Rhoella
       named = args ? args[:named] : {}
       bound = named.transform_values { |element| render_arg(element, stack) }
       Formatter.new(@messages, bound, @budget, functions: @functions, locale: @locale,
-                    use_isolating: @use_isolating)
+                    use_isolating: @use_isolating, transform: @transform)
         .format_pattern(elements, stack + [cycle_key])
     end
 
