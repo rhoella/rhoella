@@ -143,7 +143,8 @@ Dir.mkdir(PUNCT_DIR) unless Dir.exist?(PUNCT_DIR)
 Dir.children(PUNCT_DIR).grep_v(/\Amanifest\.json\z/).each do |stale|
   File.delete(File.join(PUNCT_DIR, stale))
 end
-family = { "schema" => "rhoella.punctuation/v1", "profiles" => {} }
+family = { "schema" => "rhoella.punctuation/v1", "profiles" => {},
+           "legacy" => JSON.parse(File.read("profiles/punctuation/manifest.json"))["legacy"] || {} }
 Dir.glob("profiles/punctuation/*.yml").sort.each do |path|
   data = YAML.safe_load(File.binread(path))
   locale = data["locale"]
