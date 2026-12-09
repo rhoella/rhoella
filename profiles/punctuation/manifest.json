@@ -1,13 +1,17 @@
 {
   "schema": "rhoella.punctuation/v1",
   "profiles": {
-    "ja": {
-      "file": "ja.yml",
-      "sha256": "586f8b1623821757fde971d58695c0565f40186d6dd22c2bfbdc71adb0de6e75"
+    "eng-Latn": {
+      "file": "eng-Latn.yml",
+      "sha256": "114bf70a8733aa0c00ea658f5d221949da441ece3641ac87feeb1ce75d5dc71e"
     },
-    "zh-CN": {
-      "file": "zh-CN.yml",
-      "sha256": "2253f01207207809fa4ba61e4af7474f51a7ad288a77ab60668c661bbd2ed073"
+    "jpn-Jpan": {
+      "file": "jpn-Jpan.yml",
+      "sha256": "93b54bfa59833385a94c38ce856dd76a5852d7395a5b7960592f2ae0571aa4db"
+    },
+    "zho-Hans": {
+      "file": "zho-Hans.yml",
+      "sha256": "124d24c75a1b1e600f9bf3817795ed5f0336a279fa4b68058640a73622db28f2"
     },
     "zho-Hant-HK": {
       "file": "zho-Hant-HK.yml",
@@ -17,5 +21,14 @@
       "file": "zho-Hant-TW.yml",
       "sha256": "54199f569352f02518dcfbb9e9960660ad79bd16b90457f14ca4169ab93d02e2"
     }
+  },
+  "legacy": {
+    "ja": "jpn-Jpan",
+    "zh": "zho-Hans",
+    "zh-CN": "zho-Hans",
+    "zh-Hans": "zho-Hans",
+    "zh-Hans-CN": "zho-Hans",
+    "zh-Hans-SG": "zho-Hans",
+    "zh-SG": "zho-Hans"
   }
 }

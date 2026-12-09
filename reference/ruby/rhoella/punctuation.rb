@@ -75,7 +75,7 @@ module Rhoella
       # variant the profiles lack, naming what is available (never a silent
       # fallback to another locale's punctuation: the traditions disagree
       # about the comma itself).
-      def profile(locale, variant: nil)
+      def profile(locale, variant: nil, overrides: nil)
         key = resolve(locale) || miss(locale)
         data = load_profile(key)
 
@@ -83,7 +83,75 @@ module Rhoella
         found = data["variants"][name]
         miss_variant(key, name) unless found
 
-        found
+        return found unless overrides
+
+        # The document override tier (rhoella#103 — the FOURTH provenance
+        # tier, above authored_default/current_flavour/prescribed): the
+        # caller's explicit choices sit on top of the profile, but they
+        # can only SELECT among the choices the profile's own data admits —
+        # an unknown construct or an unnameable choice is the same loud
+        # miss as an unknown variant. The profile never hard-locks a
+        # choice; it also never invents one.
+        resolved = resolve_overrides(found, overrides, key, name)
+        deep_freeze(deep_merge(found, { "constructs" => resolved }))
+      end
+
+      # Overrides normalize to their merged values:
+      #   - a String naming a form in the construct's `forms:` map selects
+      #     that WHOLE form (the construct renders the selected shape; the
+      #     selected name is recorded under `selected_form`);
+      #   - a Hash deep-merges structurally (the construct's own bytes
+      #     overridden in place — e.g. one mark's byte choice);
+      #   - anything else, or a String no forms map names, is the loud
+      #     miss: the profile admits choices, it does not accept prose.
+      def resolve_overrides(variant, overrides, key, name)
+        overrides.to_h { |k, v| [k.to_s, v] }.each_with_object({}) do |(construct, value), out|
+          unless CONSTRUCTS.include?(construct)
+            raise Error, "override #{construct.inspect} for #{key}/#{name} names no construct " \
+                         "(the inventory carries: #{CONSTRUCTS.join(', ')})"
+          end
+
+          construct_data = variant.dig("constructs", construct) || {}
+          forms = construct_data["forms"]
+
+          if value.is_a?(String)
+            unless forms.is_a?(Hash) && forms.key?(value)
+              raise Error, "override #{construct.inspect} for #{key}/#{name} names no form the " \
+                           "profile carries (forms: #{forms ? forms.keys.join(', ') : 'none'})"
+            end
+
+            merged = deep_merge(construct_data.reject { |k,| k == "forms" }, forms[value])
+            merged["selected_form"] = value
+            merged["forms"] = construct_data["forms"]
+            out[construct] = merged
+          elsif value.is_a?(Hash)
+            out[construct] = deep_merge(construct_data, deep_stringify(value))
+          else
+            raise Error, "override #{construct.inspect} for #{key}/#{name} is #{value.inspect} — " \
+                         "name a form the profile carries or merge a structure; the profile " \
+                         "does not accept prose"
+          end
+        end
+      end
+
+      def deep_merge(base, override)
+        base.merge(override) do |_key, old, new|
+          if old.is_a?(Hash) && new.is_a?(Hash)
+            deep_merge(old, new)
+          else
+            new
+          end
+        end
+      end
+
+      # Override structures carry symbol keys at the call site; the profile
+      # data is all-String — the merge must see one key space.
+      def deep_stringify(value)
+        case value
+        when Hash then value.each_with_object({}) { |(k, v), out| out[k.to_s] = deep_stringify(v) }
+        when Array then value.map { |v| deep_stringify(v) }
+        else value
+        end
       end
 
       # Verify every profile against the seal (CI gate — no network, no
@@ -153,8 +221,36 @@ module Rhoella
                          "re-run tools/seal_punctuation.rb"
           end
           raw.force_encoding(Encoding::UTF_8)
-          deep_freeze(validate(YAML.safe_load(raw), key))
+          deep_freeze(materialize(validate(YAML.safe_load(raw), key)))
         end
+      end
+
+      # A construct that declares named alternatives (default_form + forms,
+      # the 甲式/乙式 shape) materializes its DEFAULT form onto the
+      # construct itself: the renderer contract stays uniform — every
+      # construct carries its active shape directly — and `selected_form`
+      # records the choice for the override tier (rhoella#103). The forms
+      # map survives beside it: the nameable choices stay introspectable,
+      # and an override validates against them.
+      def materialize(data)
+        data["variants"].each_value do |variant|
+          variant["constructs"].each do |name, construct|
+            next unless construct.is_a?(Hash) # forbidden_marks/unused_marks
+                                              # are plain lists
+            forms = construct["forms"]
+            default = construct["default_form"]
+            next unless forms.is_a?(Hash) && default
+
+            selected = forms[default] or
+              raise Error, "construct #{name.inspect} names default form #{default.inspect}, " \
+                           "which its forms do not carry"
+            merged = deep_merge(construct.reject { |k,| k == "forms" }, selected)
+            merged["selected_form"] = default
+            merged["forms"] = forms
+            variant["constructs"][name] = merged
+          end
+        end
+        data
       end
 
       # A profile is read through fixed paths, so its shape is part of the
@@ -164,6 +260,12 @@ module Rhoella
       def validate(data, key)
         raise Error, "profile #{key.inspect} does not carry schema #{SCHEMA}" unless data["schema"] == SCHEMA
         raise Error, "profile #{key.inspect} carries no locale" unless data["locale"] == key
+        raise Error, "profile #{key.inspect} carries no languageCode" unless data["languageCode"].is_a?(String) &&
+          !data["languageCode"].empty?
+        raise Error, "profile #{key.inspect} carries no scriptCode" unless data["scriptCode"].is_a?(String) &&
+          !data["scriptCode"].empty?
+        identity = "#{data['languageCode']}-#{data['scriptCode']}"
+        raise Error, "profile #{key.inspect} does not start with its own identity #{identity}" unless key.start_with?(identity)
         raise Error, "profile #{key.inspect} carries no variants" unless data["variants"].is_a?(Hash) &&
           !data["variants"].empty?
 
@@ -183,22 +285,103 @@ module Rhoella
         data
       end
 
-      # Locale resolution: the exact key, then the profile aliases, then
-      # subtags stripped from the right with both checked at each rung
-      # ("zh-Hans-CN" → "zh-Hans" → "zh"). Aliases exist because a locale
-      # tag is not a tradition: `zh` in the GB flavour means Simplified
-      # Chinese and the ladder alone would never reach "zh-CN" from
-      # "zh-Hans-CN".
+      # Resolution (rhoella#102): written-language codes, matched by
+      # COMPONENTS — never by stripping subtags off a string. In order:
+      #
+      #   1. the exact profile key;
+      #   2. the seal's legacy map (whole conversion — `ja` → `jpn-Jpan` —
+      #      with a loud warning; no subtag-stripping ever runs on a legacy
+      #      key, so a Hant tag can never inherit the Simplified mapping);
+      #   3. structured matching: the request parses into (language, script,
+      #      country); candidates are profiles whose languageCode matches the
+      #      request's language exactly or through a language-level alias,
+      #      whose scriptCode matches the request's script EXACTLY, and the
+      #      country refines before any fallthrough. A script-crossing match
+      #      is a refusal by construction (`zh-Hant-*` can never reach
+      #      `zho-Hans`); a bare language or bare script alone is a named
+      #      miss; an unresolvable country ambiguity is a named miss too.
       def resolve(locale)
-        tags = locale.to_s.tr("_", "-").split("-")
-        until tags.empty?
-          candidate = tags.join("-")
-          return candidate if manifest["profiles"].key?(candidate)
-          return aliases[candidate] if aliases[candidate]
+        key = locale.to_s.tr("_", "-")
+        return key if manifest["profiles"].key?(key)
 
-          tags.pop
+        if (legacy = legacy_map[key])
+          warn "rhoella: the punctuation profile #{key.inspect} is legacy — " \
+               "resolve #{legacy.inspect} instead (the seal's legacy map)"
+          return legacy
         end
-        nil
+
+        structured_match(key)
+      end
+
+      # The seal's legacy map: {legacy tag => profile key}, part of the
+      # sealed data (a retirement is a re-seal, never a code change).
+      def legacy_map
+        (@legacy_map ||= {})[data_dir] ||= manifest["legacy"] || {}
+      end
+
+      # The language-level alias: a BCP-47 primary tag (ja, zh, en) to the
+      # profile's ISO 639-2/3 languageCode (jpn, zho, eng), read off the
+      # verified profiles' own aliases.
+      def language_aliases
+        (@language_aliases ||= {})[data_dir] ||= locales.each_with_object({}) do |key, map|
+          profile = load_profile(key)
+          profile["aliases"].to_a.each do |tag|
+            primary = tag.tr("_", "-").split("-").first
+            map[primary] ||= profile["languageCode"]
+          end
+          primary = key.split("-").first
+          map[primary] ||= profile["languageCode"]
+        end
+      end
+
+      # The structured component match. Returns the profile key or nil.
+      #
+      # The lanes: an explicit script filters EXACTLY (a script-crossing
+      # request refuses by construction); the country refines first (a
+      # region identifies its tradition — and its script, when the request
+      # names none); a script-less, country-less request resolves only
+      # when the language's candidates agree on one script and one code
+      # (jpn → Jpan; zho alone is ambiguous between Hans and Hant and
+      # stays a named miss).
+      def structured_match(request)
+        tags = request.split("-")
+        language = tags.shift
+        return nil unless language
+
+        script = tags.find { |t| t.length == 4 } # ISO 15924 alphabetic
+        country = tags.find { |t| t.length == 2 || t =~ /\A\d{3}\z/ }
+
+        wanted_language = language_aliases[language]
+        return nil unless wanted_language
+
+        candidates = locales.select { |key| load_profile(key)["languageCode"] == wanted_language }
+        candidates = candidates.select { |key| load_profile(key)["scriptCode"] == script } if script
+        return nil if candidates.empty?
+
+        if country
+          by_country = candidates.find { |key| load_profile(key)["countryCode"] == country }
+          return by_country if by_country
+        end
+
+        if script.nil?
+          scripts = candidates.map { |key| load_profile(key)["scriptCode"] }.uniq
+          return candidates.first if scripts.length == 1 && candidates.length == 1
+        end
+
+        nil # ambiguous: the script or the region is undecidable — named miss
+      end
+
+      def aliases
+        (@aliases ||= {})[data_dir] ||= locales.each_with_object({}) do |key, map|
+          # Read off the VERIFIED profile: an alias list is part of the sealed
+          # data, never a second parse outside the checksum.
+          load_profile(key)["aliases"].to_a.each { |tag| map[tag] = key }
+        end
+      end
+
+      def miss(locale)
+        raise Error, "no punctuation profile for locale #{locale.inspect} (profiles carry: " \
+                     "#{locales.join(', ')})"
       end
 
       def aliases

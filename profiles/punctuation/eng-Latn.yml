@@ -1,0 +1,198 @@
+# The English punctuation profile — one written-language code, the
+# engines' current bytes as the census baseline.
+#
+#   eng-Latn  ISO 24229 spelling-system identity: languageCode eng
+#             (ISO 639-2), scriptCode Latn (ISO 15924).
+#
+# The census sources (rhoella/punctuation-sources method: counted in the
+# sources):
+#   1. the engines' current English bytes — isodoc lib/isodoc-yaml/
+#      i18n-en.yaml (metanorma/isodoc), the baseline this profile
+#      reproduces;
+#   2. the ISO House Style — the editorial guide's punctuation usage;
+#   3. ISO/IEC Directives Part 2:2021 — its own English text as running
+#      corpus (metanorma renders it in full); one published ISO
+#      standard's English text as the cross-check.
+#
+# BOUNDARY (the owner's ruling, 2026-12-09): generic English conventions
+# only. The ISO drafting conventions — notably Directives Part 2:2021's
+# decimal-comma rule — are DOCUMENT STYLE data (standoc-models's en-iso
+# style), never profile data: decimal marks are the number renderer's
+# domain (docs/punctuation-profile.md boundary), and the comma/point
+# choice stays overridable at the document level (the override tier).
+#
+# The quotes' basis is the sealed package: rhoella-cldr >= 0.2.7
+# data/delimiters/eng.json? — no: CLDR delimiters key by locale (en), the
+# profile cites the same bytes from data/delimiters/en.json.
+#
+# This file is DATA — the l10n config a renderer reads (see
+# docs/punctuation-profile.md). rhoella holds no punctuation algorithm.
+# Every mark is byte-exact and annotated with its code point; every
+# construct names its authority or its evidence.
+schema: rhoella.punctuation/v1
+locale: eng-Latn
+languageCode: eng
+scriptCode: Latn
+aliases: [en, en-US, en-GB, en-150, en-001, eng]
+default_variant: default
+
+variants:
+  default:
+    label: "English — the engines' current bytes and the ISO House Style"
+    provenance: current_flavour
+    source: "isodoc lib/isodoc-yaml/i18n-en.yaml (the engines' current en bytes)
+      and the ISO House Style; the quotes' basis is the sealed package
+      (rhoella-cldr >= 0.2.7 data/delimiters/en.json — CLDR 49)"
+
+    constructs:
+      sentence:
+        authority: "the engines' current en bytes; ISO House Style"
+        marks:
+          declarative: "." # U+002E FULL STOP
+          interrogative: "?" # U+003F QUESTION MARK
+          exclamatory: "!" # U+0021 EXCLAMATION MARK
+        position: baseline
+        spacing: after # one space after a sentence mark; none before
+      pause:
+        authority: "the engines' current en bytes; ISO House Style"
+        clause: ";" # U+003B SEMICOLON
+        word: "," # U+002C COMMA
+        roles:
+          clause_boundary: clause
+          parallel_clauses: clause
+          enumerated_items: word
+          word_boundary: word
+        spacing: after
+      forbidden_marks: [] # English forbids nothing outright; the unused CJK
+                           # marks live in unused_marks
+      unused_marks:
+        # the CJK/fullwidth inventory — never emitted by this tradition
+        - "。" # U+3002 IDEOGRAPHIC FULL STOP
+        - "，" # U+FF0C FULLWIDTH COMMA
+        - "、" # U+3001 IDEOGRAPHIC COMMA
+        - "；" # U+FF1B FULLWIDTH SEMICOLON
+        - "：" # U+FF1A FULLWIDTH COLON
+        - "？" # U+FF1F FULLWIDTH QUESTION MARK
+        - "！" # U+FF01 FULLWIDTH EXCLAMATION MARK
+        - "（" # U+FF08 FULLWIDTH LEFT PARENTHESIS
+        - "）" # U+FF09 FULLWIDTH RIGHT PARENTHESIS
+        - "「" # U+300C LEFT CORNER BRACKET
+        - "」" # U+300D RIGHT CORNER BRACKET
+        - "『" # U+300E
+        - "』" # U+300F
+        - "【" # U+3010 LEFT BLACK LENTICULAR BRACKET
+        - "】" # U+3011
+        - "〔" # U+3014 LEFT TORTOISE SHELL BRACKET
+        - "〕" # U+3015
+        - "～" # U+FF5E FULLWIDTH TILDE
+        - "・" # U+30FB KATAKANA MIDDLE DOT
+        - "《" # U+300A LEFT DOUBLE ANGLE BRACKET
+        - "》" # U+300B
+        - "＿" # U+FF3F FULLWIDTH LOW LINE
+      quote:
+        authority: "CLDR 49 delimiters (rhoella-cldr >= 0.2.7 data/delimiters/en.json);
+          the engines' current en bytes agree"
+        levels:
+          - open: "“" # U+201C LEFT DOUBLE QUOTATION MARK
+            close: "”" # U+201D RIGHT DOUBLE QUOTATION MARK
+            role: default
+          - open: "‘" # U+2018 LEFT SINGLE QUOTATION MARK
+            close: "’" # U+2019 RIGHT SINGLE QUOTATION MARK
+            role: nested
+        nesting_rule: "double outside, single inside (CLDR alternate quotations)"
+      parenthetical:
+        authority: "the engines' current en bytes (i18n-en.yaml brackets)"
+        levels:
+          - open: "(" # U+0028 LEFT PARENTHESIS
+            close: ")" # U+0029 RIGHT PARENTHESIS
+            role: default
+          - open: "[" # U+005B LEFT SQUARE BRACKET
+            close: "]" # U+005D RIGHT SQUARE BRACKET
+            role: editorial_insertion # square brackets mark editorial
+                                      # insertions inside quoted matter
+        nesting_avoided: false
+      label:
+        authority: "ISO House Style (cross-references: 'Clause 3', 'Table 3')"
+        colon: ":" # U+003A COLON
+        uses: (introducing, summarizing, salutation)
+      range:
+        authority: "ISO House Style: ranges take the en dash with NO spaces"
+        mark: "–" # U+2013 EN DASH
+        roles:
+          numeric_range: en_dash_no_spaces
+          word_internal_join: hyphen
+          compound_name: hyphen
+          related_item_span: en_dash_no_spaces
+        forms:
+          one_char: "–" # U+2013 EN DASH
+          short: "-" # U+002D HYPHEN-MINUS
+          wave: "~" # U+007E TILDE (informal only)
+      ellipsis:
+        authority: "the engines' current en bytes"
+        mark: "…" # U+2026 HORIZONTAL ELLIPSIS
+        three_periods: "..." # the typewritten alternative
+      repetition:
+        unused: true # English has no ditto mark convention in print
+      dash:
+        authority: "ISO House Style: the em dash unspaced in running text"
+        mark: "—" # U+2014 EM DASH
+        doubled_is_standard: false
+        unbreakable: false
+      emphasis:
+        unused: true # typographic styling (italics) owns emphasis; no mark
+      proper_name:
+        unused: true # no underline convention in modern English print
+      separator:
+        authority: "ISO House Style: the interpunct separates compound
+          standard identifiers' parts in running text"
+        mark: "·" # U+00B7 MIDDLE DOT
+        uses: (compound_standard_identifier, title_and_chapter)
+      slash:
+        authority: "conventional English"
+        mark: "/" # U+002F SOLIDUS
+        position:
+          not_at_line_start: true
+          not_at_line_end: true
+      title:
+        unused: true # English titles take italics or quotation marks, not
+                     # title brackets
+      list_marker:
+        authority: "ISO/IEC Directives Part 2:2021 lists: lower-case Latin
+          letters a), b); arabic numerals 1), 2); lower-case roman i), ii)"
+        levels:
+          - depth: 1
+            pattern: "{n})" # 1)
+          - depth: 2
+            pattern: "{letter_lower})" # a)
+          - depth: 3
+            pattern: "{roman_lower})" # i)
+        item_separator: "," # U+002C COMMA
+      reference:
+        authority: "not a citation standard"
+        note: "ISO/IEC Directives Part 2 prescribes citation grammar; a citation
+          style owns the reference forms and reads the marks from this profile."
+      boundary_spacing:
+        authority: "the engines' current en bytes; ISO House Style (the census
+          pending — the values here are the current-flavour baseline)"
+        rules:
+          - between: [sentence_mark, next_sentence]
+            gap: space
+            example: "ends. Next"
+          - between: [numeral, unit_symbol]
+            gap: space
+            example: "25 mm"
+          - inside: [parenthetical, quote]
+            gap: none
+            example: "(text) “quoted”"
+        numeral_group_separator:
+          mark: "," # U+002C COMMA — 62,250 items; 1,254,372 people
+          forbidden: "，"
+          note: "The grouping ALGORITHM (sizes, budgets) is the number renderer's; this is
+            the locale's separator character only. The DECIMAL MARK IS NOT THIS
+            PROFILE'S — Directives Part 2:2021's decimal-comma rule is document
+            style data (standoc-models en-iso), and the choice stays overridable
+            at the document level."
+      position:
+        authority: "conventional English typography"
+        opening_may_not_end_line: (quote, parenthetical)
+        closing_may_not_open_line: (quote, parenthetical)
