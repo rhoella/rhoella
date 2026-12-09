@@ -24,7 +24,8 @@ RSpec.describe Rhoella::Punctuation do
 
   it "verifies every profile against the seal" do
     expect(described_class.verify!).to be(true)
-    expect(described_class.locales).to eq(["ja", "zh-CN", "zho-Hant-HK", "zho-Hant-TW"])
+    expect(described_class.locales).to eq(["eng-Latn", "jpn-Jpan", "zho-Hans",
+                                           "zho-Hant-HK", "zho-Hant-TW"])
   end
 
   it "carries the full construct inventory in every variant" do
@@ -305,21 +306,64 @@ RSpec.describe Rhoella::Punctuation do
 
     it "raises the named error for a locale the profiles lack" do
       expect { Rhoella.punctuation("fr") }.to raise_error(
-        Rhoella::Punctuation::Error, /no punctuation profile for locale "fr" .*ja, zh-CN/
+        Rhoella::Punctuation::Error, /no punctuation profile for locale "fr" .*eng-Latn, jpn-Jpan/
       )
     end
 
     it "raises the named error for a variant the locale lacks" do
-      expect { Rhoella.punctuation("zh-CN", variant: :jis) }.to raise_error(
-        Rhoella::Punctuation::Error, /no punctuation variant "jis" for "zh-CN" .*gbt15834/
+      expect { Rhoella.punctuation("zho-Hans", variant: :jis) }.to raise_error(
+        Rhoella::Punctuation::Error, /no punctuation variant "jis" for "zho-Hans" .*gbt15834/
+      )
+    end
+
+    it "resolves the legacy tags through the seal's map — whole, with a warning" do
+      expect { Rhoella.punctuation("ja") }.to output(/legacy/).to_stderr
+      expect(Rhoella.punctuation("ja")).to eq(Rhoella.punctuation("jpn-Jpan"))
+      expect(Rhoella.punctuation("zh")).to eq(Rhoella.punctuation("zho-Hans"))
+      expect(Rhoella.punctuation("zh-Hans-SG")).to eq(Rhoella.punctuation("zho-Hans"))
+      # a Hant request can never inherit the Simplified mapping
+      expect { Rhoella.punctuation("zh-Hant") }.to raise_error(
+        Rhoella::Punctuation::Error, /no punctuation profile for locale "zh-Hant"/
+      )
+    end
+
+    it "resolves the structured components: script exact, country refines" do
+      expect(Rhoella.punctuation("zh-TW")).to eq(Rhoella.punctuation("zho-Hant-TW"))
+      expect(Rhoella.punctuation("zh-HK")).to eq(Rhoella.punctuation("zho-Hant-HK"))
+      # a bare language or bare script alone is the named miss
+      expect { Rhoella.punctuation("zho") }.to raise_error(
+        Rhoella::Punctuation::Error, /no punctuation profile for locale "zho"/
+      )
+      # a script-crossing request never reaches the wrong script's profile
+      expect(Rhoella.punctuation("zh-Hant-TW")).to eq(Rhoella.punctuation("zho-Hant-TW"))
+    end
+
+    it "applies the document override tier and freezes the result" do
+      plain = Rhoella.punctuation("zho-Hant-TW")
+      overridden = Rhoella.punctuation("zho-Hant-TW", overrides: {parenthetical: "dash_pair"})
+      expect(overridden.dig("constructs", "parenthetical", "selected_form")).to eq("dash_pair")
+      expect(overridden.dig("constructs", "parenthetical", "levels", 0, "open")).to eq("──")
+      expect(overridden).to be_frozen
+      expect(plain.dig("constructs", "parenthetical", "selected_form")).to eq("parens")
+
+      merged = Rhoella.punctuation("zho-Hant-TW",
+                                   overrides: {dash: {mark: "／"}})
+      expect(merged.dig("constructs", "dash", "mark")).to eq("／")
+
+      expect { Rhoella.punctuation("zho-Hant-TW", overrides: {bogus: "x"}) }.to raise_error(
+        Rhoella::Punctuation::Error, /names no construct/
+      )
+      expect { Rhoella.punctuation("zho-Hant-TW",
+                                   overrides: {parenthetical: "prose"}) }.to raise_error(
+        Rhoella::Punctuation::Error, /names no form the profile carries/
       )
     end
 
     it "fails loudly on an existing directory that carries no seal" do
       Dir.mktmpdir("rhoella-punct-broken") do |dir|
-        FileUtils.cp(File.join(SHIPPED, "ja.yml"), dir)
+        FileUtils.cp(File.join(SHIPPED, "jpn-Jpan.yml"), dir)
         described_class.data_path = dir
-        expect { Rhoella.punctuation("ja") }.to raise_error(
+        expect { Rhoella.punctuation("jpn-Jpan") }.to raise_error(
           Rhoella::Punctuation::Error, %r{carries no manifest\.json — not a sealed profile set}
         )
       end
@@ -328,11 +372,11 @@ RSpec.describe Rhoella::Punctuation do
     it "fails loudly when a sealed profile is modified" do
       Dir.mktmpdir("rhoella-punct-tampered") do |dir|
         FileUtils.cp_r(Dir.glob(File.join(SHIPPED, "*")), dir)
-        path = File.join(dir, "ja.yml")
+        path = File.join(dir, "jpn-Jpan.yml")
         File.write(path, File.read(path).sub("\u{FF0C}", "\u{3001}"))
         described_class.data_path = dir
-        expect { Rhoella.punctuation("ja") }.to raise_error(
-          Rhoella::Punctuation::Error, /checksum mismatch for "ja\.yml"/
+        expect { Rhoella.punctuation("jpn-Jpan") }.to raise_error(
+          Rhoella::Punctuation::Error, /checksum mismatch for "jpn-Jpan\.yml"/
         )
       end
     end
@@ -340,16 +384,16 @@ RSpec.describe Rhoella::Punctuation do
     it "rejects a profile that drops a construct from the inventory" do
       Dir.mktmpdir("rhoella-punct-shape") do |dir|
         FileUtils.cp_r(Dir.glob(File.join(SHIPPED, "*")), dir)
-        path = File.join(dir, "ja.yml")
+        path = File.join(dir, "jpn-Jpan.yml")
         File.write(path, File.read(path).sub(/^      dash:\n/, "      # dash:\n"))
         # Re-hash the edited copy so the checksum passes and the SHAPE check
         # is the one that speaks — a broken profile is loud at load, never a
         # nil deep inside a renderer.
         manifest = JSON.parse(File.read(File.join(dir, "manifest.json")))
-        manifest["profiles"]["ja"]["sha256"] = Digest::SHA256.hexdigest(File.binread(path))
+        manifest["profiles"]["jpn-Jpan"]["sha256"] = Digest::SHA256.hexdigest(File.binread(path))
         File.write(File.join(dir, "manifest.json"), "#{JSON.generate(manifest)}\n")
         described_class.data_path = dir
-        expect { Rhoella.punctuation("ja") }.to raise_error(
+        expect { Rhoella.punctuation("jpn-Jpan") }.to raise_error(
           Rhoella::Punctuation::Error, /must carry exactly the construct inventory .*dash/
         )
       end

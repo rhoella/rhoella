@@ -274,8 +274,8 @@ module Rhoella
   # the default is the profile's own default variant. Raises
   # Rhoella::Punctuation::Error for a locale or variant the profiles lack,
   # naming what is available. Config only: the renderer realizes the text.
-  def self.punctuation(locale, variant: nil)
-    Punctuation.profile(locale, variant: variant)
+  def self.punctuation(locale, variant: nil, overrides: nil)
+    Punctuation.profile(locale, variant: variant, overrides: overrides)
   end
 
   # Rhoella — a minimal Fluent (FTL) engine for Metanorma (Greek rhoia: the flow).

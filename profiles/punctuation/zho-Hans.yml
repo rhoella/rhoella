@@ -19,8 +19,10 @@
 # ［唐］杜甫著 (方括号), which the transcription also renders with 六角括号.
 # Both are flagged on rhoella#90 for the corpus to correct.
 schema: rhoella.punctuation/v1
-locale: zh-CN
-aliases: [zh, zh-Hans, zh-Hans-CN, zh-SG]
+locale: zho-Hans
+languageCode: zho
+scriptCode: Hans
+aliases: [zh, zh-CN, zh-Hans, zh-Hans-CN, zh-SG]
 default_variant: gbt15834
 
 variants:

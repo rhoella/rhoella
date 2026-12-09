@@ -138,6 +138,11 @@ end
 
 PUNCT_DIR = "testsuite/semantics/resources/punctuation"
 Dir.mkdir(PUNCT_DIR) unless Dir.exist?(PUNCT_DIR)
+# The family is the profiles' own projection: sweep the stale locale files
+# first (a renamed profile must not linger as an unsealed orphan).
+Dir.children(PUNCT_DIR).grep_v(/\Amanifest\.json\z/).each do |stale|
+  File.delete(File.join(PUNCT_DIR, stale))
+end
 family = { "schema" => "rhoella.punctuation/v1", "profiles" => {} }
 Dir.glob("profiles/punctuation/*.yml").sort.each do |path|
   data = YAML.safe_load(File.binread(path))
@@ -152,16 +157,29 @@ Dir.glob("profiles/punctuation/*.yml").sort.each do |path|
 end
 File.write(File.join(PUNCT_DIR, "manifest.json"), JSON.pretty_generate(family) + "\n")
 
-# The lookup cases: every alias spelling, the subtag ladder, both variants,
-# and the two miss classes. `variant` nil spells the default.
+# The lookup cases exercise every resolution lane (rhoella#102): exact
+# written-language codes, the seal's legacy conversions, the structured
+# component match (language alias + script EXACT + country refinement),
+# and the named misses (a bare language, a bare script, a
+# script-crossing request, an ambiguous region). `variant` nil spells
+# the default.
 PUNCT_LOOKUPS = {
-  "ja-default" => ["ja", nil], "ja-jp-alias" => ["ja-JP", nil],
-  "ja-jis" => ["ja", "jis"], "ja-koumbun" => ["ja", "koumbun"],
+  "jpn-exact" => ["jpn-Jpan", nil], "jpn-jis" => ["jpn-Jpan", "jis"],
+  "jpn-koumbun" => ["jpn-Jpan", "koumbun"],
+  "ja-legacy" => ["ja", nil], "ja-jp-legacy" => ["ja-JP", nil],
   "ja-u-extension" => ["ja-JP-u-ca-japanese", nil],
-  "zh-default" => ["zh-CN", nil], "zh-alias" => ["zh", nil],
-  "zh-hans-ladder" => ["zh-Hans-CN", nil], "zh-underscore" => ["zh_CN", nil],
-  "unknown-locale" => ["en", nil], "unknown-locale-us" => ["en-US", nil],
-  "unknown-variant" => ["ja", "bogus"], "variant-on-zh" => ["zh-CN", "koumbun"],
+  "zho-hans-exact" => ["zho-Hans", nil],
+  "zh-legacy" => ["zh", nil], "zh-cn-legacy" => ["zh-CN", nil],
+  "zh-hans-cn-legacy" => ["zh-Hans-CN", nil], "zh-underscore-legacy" => ["zh_CN", nil],
+  "zh-hans-sg-legacy" => ["zh-SG", nil],
+  "zho-hant-tw-exact" => ["zho-Hant-TW", nil], "zh-tw-structured" => ["zh-TW", nil],
+  "zho-hant-hk-exact" => ["zho-Hant-HK", nil], "zh-hk-structured" => ["zh-HK", nil],
+  "bare-language" => ["zho", nil], "bare-script" => ["Hant", nil],
+  "script-crossing" => ["zh-Hant-TW", "koumbun"],
+  "ambiguous-region" => ["zho-Hant", nil],
+  "unknown-locale" => ["fr", nil], "unknown-locale-us" => ["fr-CA", nil],
+  "unknown-variant" => ["jpn-Jpan", "bogus"],
+  "variant-on-zho-hans" => ["zho-Hans", "koumbun"],
 }.freeze
 
 lookups = PUNCT_LOOKUPS.to_h do |case_id, (locale, variant)|

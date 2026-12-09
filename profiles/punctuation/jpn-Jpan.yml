@@ -25,8 +25,10 @@
 #     【】 93 pairs; 〔〕 13 pairs; ［］ 0; ～U+FF5E 60; 〜U+301C 0;
 #     ；U+FF1B 0.
 schema: rhoella.punctuation/v1
-locale: ja
-aliases: [ja-JP]
+locale: jpn-Jpan
+languageCode: jpn
+scriptCode: Jpan
+aliases: [ja, ja-JP]
 default_variant: jis
 
 variants:
