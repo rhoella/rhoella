@@ -17,6 +17,7 @@ RSpec.describe Rhoella::Punctuation do
   let(:jis) { Rhoella.punctuation("ja") }
   let(:koumbun) { Rhoella.punctuation("ja", variant: :koumbun) }
   let(:gbt) { Rhoella.punctuation("zh-CN") }
+  let(:cldr) { Rhoella.punctuation("en") }
 
   def marks(profile, construct)
     profile.dig("constructs", construct, "levels").map { |level| [level["open"], level["close"]] }
@@ -24,11 +25,11 @@ RSpec.describe Rhoella::Punctuation do
 
   it "verifies every profile against the seal" do
     expect(described_class.verify!).to be(true)
-    expect(described_class.locales).to eq(["ja", "zh-CN", "zho-Hant-HK", "zho-Hant-TW"])
+    expect(described_class.locales).to eq(["en", "ja", "zh-CN", "zho-Hant-HK", "zho-Hant-TW"])
   end
 
   it "carries the full construct inventory in every variant" do
-    [jis, koumbun, gbt].each do |variant|
+    [jis, koumbun, gbt, cldr].each do |variant|
       expect(variant["constructs"].keys).to contain_exactly(*described_class::CONSTRUCTS)
     end
   end
@@ -37,8 +38,33 @@ RSpec.describe Rhoella::Punctuation do
     expect(Rhoella.punctuation("ja-JP")).to eq(jis)
     expect(Rhoella.punctuation("zh")).to eq(gbt)
     expect(Rhoella.punctuation("zh-Hans-CN")).to eq(gbt)
+    expect(Rhoella.punctuation("en-US")).to eq(cldr)
+    expect(Rhoella.punctuation("en-150")).to eq(cldr)
     expect(described_class.variants("ja")).to eq(["jis", "koumbun"])
     expect(described_class.variants("zh")).to eq(["gbt15834"])
+    expect(described_class.variants("en")).to eq(["cldr"])
+  end
+
+  describe "the en profile — the CLDR delimiters basis" do
+    it "carries the CLDR 49 quotes: curly double outer, single nested" do
+      expect(marks(cldr, "quote")).to eq([["\u201C", "\u201D"], ["\u2018", "\u2019"]])
+    end
+
+    it "cites the sealed package, not cldr-json" do
+      expect(cldr.dig("constructs", "quote", "authority"))
+        .to include("rhoella-cldr >= 0.2.7 data/delimiters/en.json")
+    end
+
+    it "marks the CJK inventory unused" do
+      unused = cldr.dig("constructs", "unused_marks")
+      expect(unused).to include("。", "，", "「", "』")
+    end
+
+    it "keeps the group separator ASCII, the algorithm the renderer's" do
+      separator = cldr.dig("constructs", "boundary_spacing", "numeral_group_separator")
+      expect(separator["mark"]).to eq(",")
+      expect(separator["forbidden"]).to eq("，")
+    end
   end
 
   it "returns deep-frozen data a renderer cannot mutate" do

@@ -219,6 +219,15 @@ module Rhoella
     Cldr.calendar_symbols(locale)
   end
 
+  # The per-locale CLDR delimiters (rhoella#93): quotation_start/end and
+  # alternate_quotation_start/end — the punctuation profiles' quotes
+  # basis. nil for locales the package lacks.
+  def self.delimiters(locale)
+    return Native.delimiters(locale) if Native.active?
+
+    Cldr.delimiters(locale)
+  end
+
   # The display name for a code (language, script or territory) in a
   # locale (rhoella#39): Rhoella.display_name("de", locale: "fr") →
   # "allemand"; kind: :language / :script / :territory. nil for a code

@@ -84,6 +84,22 @@ module Rhoella
         load_artifact("list-patterns.json")["locales"]
       end
 
+      # The per-locale CLDR delimiters (rhoella#93): quotation_start/end
+      # and alternate_quotation_start/end — the punctuation profiles'
+      # quotes basis. nil for locales the package lacks (the fallback
+      # law, like plurals and number symbols).
+      def delimiters(locale)
+        key = resolve(locale, delimiter_locales)
+        return unless key
+
+        load_artifact("delimiters/#{key}.json")["delimiters"]
+      end
+
+      def delimiter_locales
+        @delimiter_locales ||= manifest["artifacts"].keys
+                                   .grep(/\Adelimiters\/(.+)\.json\z/) { Regexp.last_match(1) }
+      end
+
       # The number-symbol record for a locale (rhoella-cldr#1): the
       # decimal/group/plus/minus/percent signs, the minimumGroupingDigits
       # and the decimal pattern — the per-locale symbol set number

@@ -1,6 +1,10 @@
 {
   "schema": "rhoella.punctuation/v1",
   "profiles": {
+    "en": {
+      "file": "en.yml",
+      "sha256": "a96be22f75b674bbc83a52bf6b64e823bfe89eaa560e97235e407479e3ca648e"
+    },
     "ja": {
       "file": "ja.yml",
       "sha256": "586f8b1623821757fde971d58695c0565f40186d6dd22c2bfbdc71adb0de6e75"

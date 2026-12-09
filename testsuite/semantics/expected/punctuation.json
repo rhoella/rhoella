@@ -1,5 +1,10 @@
 {
   "profiles": {
+    "en": {
+      "variants": [
+        "cldr"
+      ]
+    },
     "ja": {
       "variants": [
         "jis",
@@ -24,6 +29,21 @@
     }
   },
   "lookups": {
+    "en-default": {
+      "locale": "en",
+      "variant": null,
+      "profile": "6cfc7d0e66dc0d429b328b3a1de3da7e2840b00275c65cf470ae1078a3a155e9"
+    },
+    "en-us-ladder": {
+      "locale": "en-US",
+      "variant": null,
+      "profile": "6cfc7d0e66dc0d429b328b3a1de3da7e2840b00275c65cf470ae1078a3a155e9"
+    },
+    "en-150-ladder": {
+      "locale": "en-150",
+      "variant": null,
+      "profile": "6cfc7d0e66dc0d429b328b3a1de3da7e2840b00275c65cf470ae1078a3a155e9"
+    },
     "ja-default": {
       "locale": "ja",
       "variant": null,
@@ -69,13 +89,23 @@
       "variant": null,
       "profile": "99198882b6b4e11ae6a838999d431c9ed0cf67f15dc78aa3c2f9fca3ed28333d"
     },
+    "zho-hant-tw-alias": {
+      "locale": "zh-TW",
+      "variant": null,
+      "profile": "01330ce73799ced345cdd12afbec474bb307070ae221ff577828383148d8ded7"
+    },
+    "zho-hant-hk-alias": {
+      "locale": "zh-HK",
+      "variant": null,
+      "profile": "6cf39360489a5b98d115e40cec78bac9b00673210c91959576deedb2359c7d27"
+    },
     "unknown-locale": {
-      "locale": "en",
+      "locale": "fr",
       "variant": null,
       "error": "unknown-locale"
     },
     "unknown-locale-us": {
-      "locale": "en-US",
+      "locale": "fr-CA",
       "variant": null,
       "error": "unknown-locale"
     },

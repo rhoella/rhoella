@@ -155,12 +155,15 @@ File.write(File.join(PUNCT_DIR, "manifest.json"), JSON.pretty_generate(family) +
 # The lookup cases: every alias spelling, the subtag ladder, both variants,
 # and the two miss classes. `variant` nil spells the default.
 PUNCT_LOOKUPS = {
+  "en-default" => ["en", nil], "en-us-ladder" => ["en-US", nil],
+  "en-150-ladder" => ["en-150", nil],
   "ja-default" => ["ja", nil], "ja-jp-alias" => ["ja-JP", nil],
   "ja-jis" => ["ja", "jis"], "ja-koumbun" => ["ja", "koumbun"],
   "ja-u-extension" => ["ja-JP-u-ca-japanese", nil],
   "zh-default" => ["zh-CN", nil], "zh-alias" => ["zh", nil],
   "zh-hans-ladder" => ["zh-Hans-CN", nil], "zh-underscore" => ["zh_CN", nil],
-  "unknown-locale" => ["en", nil], "unknown-locale-us" => ["en-US", nil],
+  "zho-hant-tw-alias" => ["zh-TW", nil], "zho-hant-hk-alias" => ["zh-HK", nil],
+  "unknown-locale" => ["fr", nil], "unknown-locale-us" => ["fr-CA", nil],
   "unknown-variant" => ["ja", "bogus"], "variant-on-zh" => ["zh-CN", "koumbun"],
 }.freeze
 
