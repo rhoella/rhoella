@@ -54,7 +54,6 @@ module Rhoella
         @data_dir = nil
         @profiles = nil
         @manifests = nil
-        @aliases = nil
         nil
       end
 
@@ -369,27 +368,6 @@ module Rhoella
         end
 
         nil # ambiguous: the script or the region is undecidable — named miss
-      end
-
-      def aliases
-        (@aliases ||= {})[data_dir] ||= locales.each_with_object({}) do |key, map|
-          # Read off the VERIFIED profile: an alias list is part of the sealed
-          # data, never a second parse outside the checksum.
-          load_profile(key)["aliases"].to_a.each { |tag| map[tag] = key }
-        end
-      end
-
-      def miss(locale)
-        raise Error, "no punctuation profile for locale #{locale.inspect} (profiles carry: " \
-                     "#{locales.join(', ')})"
-      end
-
-      def aliases
-        (@aliases ||= {})[data_dir] ||= locales.each_with_object({}) do |key, map|
-          # Read off the VERIFIED profile: an alias list is part of the sealed
-          # data, never a second parse outside the checksum.
-          load_profile(key)["aliases"].to_a.each { |tag| map[tag] = key }
-        end
       end
 
       def miss(locale)
