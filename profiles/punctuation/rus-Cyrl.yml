@@ -23,7 +23,9 @@
 #
 # The quotes' basis is the sealed package: rhoella-cldr >= 0.2.7
 # data/delimiters/ru.json (CLDR 49: « … » primary, „ … “ alternate),
-# which agrees with the tradition (ёлочки primary, лапки nested).
+# which agrees with the tradition. Nuance (Rules § 193, audited
+# 2026-12-11): ёлочки are the printed-text marks; лапки are, as a rule,
+# the HANDWRITTEN convention — in print they serve the nested level.
 #
 # This file is DATA — the l10n config a renderer reads (see
 # docs/punctuation-profile.md). rhoella holds no punctuation algorithm.
@@ -91,9 +93,11 @@ variants:
         - "》" # U+300B
         - "＿" # U+FF3F FULLWIDTH LOW LINE
       quote:
-        authority: "the Rules (§ quotes); CLDR 49 delimiters
-          (rhoella-cldr >= 0.2.7 data/delimiters/ru.json) agree —
-          ёлочки primary, лапки nested"
+        authority: "the Rules § 193 (orthographia.ru / gramota.ru):
+          the mostly-used marks are «ёлочки» in printed texts, „лапки“
+          as a rule in handwritten texts; CLDR 49 delimiters
+          (rhoella-cldr >= 0.2.7 data/delimiters/ru.json) carry the
+          pair inventory"
         levels:
           - open: "«" # U+00AB LEFT-POINTING DOUBLE ANGLE QUOTATION MARK
             close: "»" # U+00BB RIGHT-POINTING DOUBLE ANGLE QUOTATION MARK
@@ -101,8 +105,10 @@ variants:
           - open: "„" # U+201E DOUBLE LOW-9 QUOTATION MARK
             close: "“" # U+201C LEFT DOUBLE QUOTATION MARK
             role: nested
-        nesting_rule: "outer ёлочки (« … »), inner лапки („ … “); inside
-          лапки the ёлочки return — the ranks alternate outward-in"
+        nesting_rule: "printed texts: outer ёлочки (« … »), inner лапки
+          („ … “); inside лапки the ёлочки return — the ranks alternate
+          outward-in. Per the Rules, лапки are the handwritten-text
+          convention, recorded as the alternate form"
       parenthetical:
         authority: "the Rules; the engines' current ru bytes"
         levels:

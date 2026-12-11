@@ -7,7 +7,7 @@
     },
     "deu-Latn": {
       "file": "deu-Latn.yml",
-      "sha256": "2c14e7e2ef7fbaed296e1277d2f210e30d725f4901dd4bc5244c32cfb326e155"
+      "sha256": "73d1eba1a16d22901a5687637e1b4e2881e15d7e800e9c411cfec5ce92c8be9b"
     },
     "eng-Latn": {
       "file": "eng-Latn.yml",
@@ -15,7 +15,7 @@
     },
     "est-Latn": {
       "file": "est-Latn.yml",
-      "sha256": "9e56f9edd847920f2eedef26b378a74c2edc08ff00e79a6ae1f210eeecedf29c"
+      "sha256": "38f43549db56c15a8ad66861dfa93163351c35e66cd505ac711ecd608a73bd88"
     },
     "fra-Latn": {
       "file": "fra-Latn.yml",
@@ -27,7 +27,7 @@
     },
     "rus-Cyrl": {
       "file": "rus-Cyrl.yml",
-      "sha256": "810fd0ed74cf79c9eac0598afe7476b0d77732b858c9da8cdb0b290a8c736a6e"
+      "sha256": "3f79682e8fb00e29edd1e1810bf60ed3545cebc1cb4100e92c6b4324ddbc185e"
     },
     "spa-Latn": {
       "file": "spa-Latn.yml",
