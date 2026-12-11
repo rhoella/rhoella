@@ -46,6 +46,20 @@ jobs:
           test "${skips:-999}" -le 7
       - name: The sealed CLDR package verifies against its manifest seal
         run: ruby tools/verify_cldr.rb
+      - name: The release workflow keeps its local invariants
+        run: |
+          # The release workflow's bump/merge/tag legs and the
+          # platforms-first publish order are LOCAL modifications of the
+          # reusable cimas template — a re-sync would restore the old
+          # order, so both invariants are asserted here, loudly.
+          ruby -e '
+            text = File.read(".github/workflows/release.yml")
+            block = text.split("source-publish:", 2)[1] or abort("release.yml: no source-publish job")
+            needs = block[/^\s+needs:(.*)$/, 1] or abort("release.yml: source-publish declares no needs")
+            abort("release.yml: source-publish must need native-publish (rhoella#74 — a version never resolves ahead of its platform builds)") unless needs.include?("native-publish")
+            abort("release.yml: the bump must commit the re-locked Gemfile.lock (the frozen main-push bundle check)") unless text.include?("version.rb Gemfile.lock")
+            puts "release invariants: platforms-first OK, re-lock OK"
+          '
 
   # The Rust core is the engine (the owner ruling 2026-12-05): the Ruby
   # leg is a runtime over it, built with magnus. The extension is built
