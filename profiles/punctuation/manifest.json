@@ -1,6 +1,10 @@
 {
   "schema": "rhoella.punctuation/v1",
   "profiles": {
+    "ara-Arab": {
+      "file": "ara-Arab.yml",
+      "sha256": "d2b9c78137ed19e5d0e51439e9a6c5f6f13c4f24eb7acaf15fbedb94a809d2e4"
+    },
     "deu-Latn": {
       "file": "deu-Latn.yml",
       "sha256": "2c14e7e2ef7fbaed296e1277d2f210e30d725f4901dd4bc5244c32cfb326e155"
@@ -9,9 +13,25 @@
       "file": "eng-Latn.yml",
       "sha256": "114bf70a8733aa0c00ea658f5d221949da441ece3641ac87feeb1ce75d5dc71e"
     },
+    "est-Latn": {
+      "file": "est-Latn.yml",
+      "sha256": "9e56f9edd847920f2eedef26b378a74c2edc08ff00e79a6ae1f210eeecedf29c"
+    },
+    "fra-Latn": {
+      "file": "fra-Latn.yml",
+      "sha256": "4b15473aaa4b4760241c90bbd34bb3e797148cb6ed7642d0a0842fc7615567b1"
+    },
     "jpn-Jpan": {
       "file": "jpn-Jpan.yml",
       "sha256": "93b54bfa59833385a94c38ce856dd76a5852d7395a5b7960592f2ae0571aa4db"
+    },
+    "rus-Cyrl": {
+      "file": "rus-Cyrl.yml",
+      "sha256": "810fd0ed74cf79c9eac0598afe7476b0d77732b858c9da8cdb0b290a8c736a6e"
+    },
+    "spa-Latn": {
+      "file": "spa-Latn.yml",
+      "sha256": "b14bf309e8cd46f6d921811cbf97c29492c940e0f9c2ad00556b99f618c63bcd"
     },
     "zho-Hans": {
       "file": "zho-Hans.yml",

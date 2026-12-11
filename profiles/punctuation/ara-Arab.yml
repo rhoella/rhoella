@@ -1,0 +1,220 @@
+# The Arabic punctuation profile — one written-language code, the
+# engines' current bytes and the Arabic typographic tradition. The
+# fleet's first RTL tradition.
+#
+#   ara-Arab  ISO 24229 spelling-system identity: languageCode ara
+#             (ISO 639-2), scriptCode Arab (ISO 15924).
+#
+# The census sources:
+#   1. the engines' current Arabic bytes — the Arabic i18n overlays of
+#      the metanorma flavours (isodoc i18n-ar.yaml and the flavour
+#      overlays), the baseline this profile reproduces;
+#   2. Arabic typographic practice — the Arabic comma (الفاصلة العربية),
+#      the Arabic question mark (علامة الاستفهام), the Arabic semicolon
+#      (الفاصلة المنقوطة) — per the Arabic Language Academy (مجمع اللغة
+#      العربية) punctuation guidance;
+#   3. the ITU-T editing corpus (T-REC-A.8, the editing guidelines) as
+#      the standards-publishing context — Arabic is an ITU official
+#      language.
+#
+# DIRECTION: this is an RTL tradition. The position rules are logical
+# (line-start/line-end by reading direction, never by byte side); the
+# mirrored glyphs (guillemets, parentheses) render in their bidi context.
+#
+# BOUNDARY (the owner's ruling, 2026-12-09): generic Arabic conventions
+# only. The decimal separator and the digit set (Arabic-Indic vs
+# Western) are the number renderer's — the CLDR number symbols and
+# DOCUMENT STYLE data — never profile data.
+#
+# The quotes' basis is the sealed package: rhoella-cldr >= 0.2.7
+# data/delimiters/ar.json (CLDR 49: ” … “ primary — the RTL-rendered
+# double ranks — and ’ … ‘ alternate); « … » is the common alternative
+# in Arabic print and is documented as such.
+#
+# This file is DATA — the l10n config a renderer reads (see
+# docs/punctuation-profile.md). rhoella holds no punctuation algorithm.
+# Every mark is byte-exact and annotated with its code point; every
+# construct names its authority or its evidence.
+schema: rhoella.punctuation/v1
+locale: ara-Arab
+languageCode: ara
+scriptCode: Arab
+direction: rtl
+aliases: [ar, ar-EG, ar-SA, ar-AE, ara]
+default_variant: default
+
+variants:
+  default:
+    label: "Arabic — Arabic Language Academy practice and the engines' current ar bytes"
+    provenance: current_flavour
+    source: "Arabic punctuation practice (the Arabic Language Academy
+      guidance), the Arabic flavour i18n overlays, and the ITU-T
+      editing corpus (an ITU official language); the quotes' basis is
+      the sealed package (rhoella-cldr >= 0.2.7 data/delimiters/ar.json
+      — CLDR 49)"
+
+    constructs:
+      sentence:
+        authority: "Arabic Language Academy practice; the engines'
+          current ar bytes"
+        marks:
+          declarative: "." # U+002E FULL STOP
+          interrogative: "؟" # U+061F ARABIC QUESTION MARK
+          exclamatory: "!" # U+0021 EXCLAMATION MARK
+        position: baseline
+        spacing: after
+      pause:
+        authority: "Arabic Language Academy practice; the engines'
+          current ar bytes"
+        clause: "؛" # U+061B ARABIC SEMICOLON
+        word: "،" # U+060C ARABIC COMMA
+        roles:
+          clause_boundary: clause
+          parallel_clauses: clause
+          enumerated_items: word
+          word_boundary: word
+        spacing: after # no space before ، ؛ ؟ — the marks attach
+      forbidden_marks: []
+      unused_marks:
+        # the CJK/fullwidth inventory — never emitted by this tradition
+        - "。" # U+3002 IDEOGRAPHIC FULL STOP
+        - "，" # U+FF0C FULLWIDTH COMMA
+        - "、" # U+3001 IDEOGRAPHIC COMMA
+        - "；" # U+FF1B FULLWIDTH SEMICOLON
+        - "：" # U+FF1A FULLWIDTH COLON
+        - "？" # U+FF1F FULLWIDTH QUESTION MARK
+        - "！" # U+FF01 FULLWIDTH EXCLAMATION MARK
+        - "（" # U+FF08 FULLWIDTH LEFT PARENTHESIS
+        - "）" # U+FF09 FULLWIDTH RIGHT PARENTHESIS
+        - "「" # U+300C LEFT CORNER BRACKET
+        - "」" # U+300D RIGHT CORNER BRACKET
+        - "『" # U+300E
+        - "』" # U+300F
+        - "【" # U+3010 LEFT BLACK LENTICULAR BRACKET
+        - "】" # U+3011
+        - "〔" # U+3014 LEFT TORTOISE SHELL BRACKET
+        - "〕" # U+3015
+        - "～" # U+FF5E FULLWIDTH TILDE
+        - "・" # U+30FB KATAKANA MIDDLE DOT
+        - "《" # U+300A LEFT DOUBLE ANGLE BRACKET
+        - "》" # U+300B
+        - "＿" # U+FF3F FULLWIDTH LOW LINE
+      quote:
+        authority: "Arabic typographic practice; CLDR 49 delimiters
+          (rhoella-cldr >= 0.2.7 data/delimiters/ar.json) carry the
+          RTL-rendered double ranks; « … » is the common Arabic print
+          alternative"
+        levels:
+          - open: "”" # U+201D RIGHT DOUBLE QUOTATION MARK (opens in RTL)
+            close: "“" # U+201C LEFT DOUBLE QUOTATION MARK (closes in RTL)
+            role: default
+          - open: "’" # U+2019 RIGHT SINGLE QUOTATION MARK
+            close: "‘" # U+2018 LEFT SINGLE QUOTATION MARK
+            role: nested
+        nesting_rule: "outer the double ranks (” … “ rendered
+          right-to-left), inner the single ranks; « … » is the
+          permitted alternative form in Arabic print"
+      parenthetical:
+        authority: "Arabic typographic practice; the engines' current ar
+          bytes"
+        levels:
+          - open: "(" # U+0028 LEFT PARENTHESIS
+            close: ")" # U+0029 RIGHT PARENTHESIS
+            role: default
+          - open: "[" # U+005B LEFT SQUARE BRACKET
+            close: "]" # U+005D RIGHT SQUARE BRACKET
+            role: editorial_insertion
+        nesting_avoided: false
+      label:
+        authority: "Arabic typographic practice (the colon introduces
+          enumerations and explanations)"
+        colon: ":" # U+003A COLON
+        uses: (introducing, summarizing, salutation)
+      range:
+        authority: "Arabic practice: ranges take the en dash without
+          spaces (10–20) or « من … إلى … » in running text"
+        mark: "–" # U+2013 EN DASH
+        roles:
+          numeric_range: en_dash_no_spaces
+          word_internal_join: hyphen
+          compound_name: hyphen
+          related_item_span: en_dash_no_spaces
+        forms:
+          one_char: "–" # U+2013 EN DASH
+          short: "-" # U+002D HYPHEN-MINUS
+          wave: "~" # U+007E TILDE (informal only)
+      ellipsis:
+        authority: "Arabic typographic practice (علامة الحذف)"
+        mark: "…" # U+2026 HORIZONTAL ELLIPSIS
+        three_periods: "..." # the typewritten alternative
+      repetition:
+        unused: true # no ditto mark convention in Arabic print
+      dash:
+        authority: "Arabic typographic practice: the em dash marks the
+          parenthetic incise, spaced on both logical sides"
+        mark: "—" # U+2014 EM DASH
+        doubled_is_standard: false
+        unbreakable: false
+        spacing: both
+      emphasis:
+        unused: true # typographic styling owns emphasis; no mark
+      proper_name:
+        unused: true # no underline convention in modern Arabic print
+      separator:
+        authority: "Arabic standards practice in running text: the
+          Arabic comma (،) separates compound identifiers' parts and
+          enumerations"
+        mark: "،" # U+060C ARABIC COMMA
+        uses: (compound_standard_identifier, title_and_chapter)
+      slash:
+        authority: "Arabic practice: no spaces around the solidus in
+          abbreviations and word joins"
+        mark: "/" # U+002F SOLIDUS
+        position:
+          not_at_line_start: true
+          not_at_line_end: true
+      title:
+        unused: true # Arabic titles take quotation marks or italics
+      list_marker:
+        authority: "Arabic practice; the ITU-T editing corpus'
+          structured enumerations"
+        levels:
+          - depth: 1
+            pattern: "{n}." # 1.
+          - depth: 2
+            pattern: "{letter_lower_arabic})" # أ)
+          - depth: 3
+            pattern: "{roman_lower})" # i)
+        item_separator: "،" # U+060C ARABIC COMMA
+        note: "The unnumbered dash list (—) is the ListHierarchy's
+          unnumbered kind — DocumentStyle data, not a punctuation mark."
+      reference:
+        authority: "not a citation standard"
+        note: "Arabic citation grammar is owned by the citation style,
+          which reads the marks from this profile."
+      boundary_spacing:
+        authority: "Arabic typographic practice; the engines' current
+          ar bytes"
+        rules:
+          - between: [sentence_mark, next_sentence]
+            gap: space
+            example: "انتهى. ثم"
+          - between: [numeral, unit_symbol]
+            gap: space
+            example: "25 مم"
+          - inside: [parenthetical, quote]
+            gap: none
+            example: "(نص) ”اقتباس“"
+        numeral_group_separator:
+          mark: "٬" # U+066C ARABIC THOUSANDS SEPARATOR
+          forbidden: ","
+          note: "The grouping ALGORITHM (sizes, budgets) and the digit
+            set are the number renderer's (the CLDR number symbols);
+            this is the locale's separator character only. The DECIMAL
+            MARK IS NOT THIS PROFILE'S — it is document style data,
+            and the choice stays overridable at the document level."
+      position:
+        authority: "conventional Arabic typography (logical sides — the
+          rules read by direction, never by byte side)"
+        opening_may_not_end_line: (quote, parenthetical)
+        closing_may_not_open_line: (quote, parenthetical)

@@ -1,0 +1,219 @@
+# The Spanish punctuation profile — one written-language code, the
+# engines' current bytes and the Spanish normative authority.
+#
+#   spa-Latn  ISO 24229 spelling-system identity: languageCode spa
+#             (ISO 639-2), scriptCode Latn (ISO 15924).
+#
+# The census sources:
+#   1. the engines' current Spanish bytes — the Spanish i18n overlays of
+#      the metanorma flavours (isodoc i18n-es.yaml and the flavour
+#      overlays), the baseline this profile reproduces;
+#   2. the RAE Ortografía (Real Academia Española, the normative
+#      edition) — the comillas ranks, the opening ¿ ¡, enumeration;
+#   3. the ITU-T editing corpus (T-REC-A.8, the editing guidelines) as
+#      the standards-publishing context — Spanish is an ITU official
+#      language.
+#
+# DIVERGENCE NOTE: the sealed package's data/delimiters/es.json (CLDR
+# 49) carries “ … ” as the Spanish primary — it diverges from the RAE
+# print tradition, whose primary comillas are « … » (the angular
+# comillas, the highest rank). The profile follows the AUTHORITY and
+# documents the divergence: the profiles are authored data; where CLDR
+# and the print authority differ, the authority wins and this note says
+# so.
+#
+# BOUNDARY (the owner's ruling, 2026-12-09): generic Spanish conventions
+# only. The decimal sign is DOCUMENT STYLE data (standoc-models
+# `numbers:` slot — the Spanish decimal comma is declared there), never
+# profile data: the comma/point choice stays overridable at the document
+# level.
+#
+# This file is DATA — the l10n config a renderer reads (see
+# docs/punctuation-profile.md). rhoella holds no punctuation algorithm.
+# Every mark is byte-exact and annotated with its code point; every
+# construct names its authority or its evidence.
+schema: rhoella.punctuation/v1
+locale: spa-Latn
+languageCode: spa
+scriptCode: Latn
+aliases: [es, es-ES, es-MX, es-AR, spa]
+default_variant: default
+
+variants:
+  default:
+    label: "Spanish — the RAE Ortografía and the engines' current es bytes"
+    provenance: current_flavour
+    source: "the RAE Ortografía (the normative edition), the Spanish
+      flavour i18n overlays, and the ITU-T editing corpus (an ITU
+      official language); the quotes follow the RAE ranks and DOCUMENT
+      the divergence from CLDR 49's es.json (see the divergence note
+      above)"
+
+    constructs:
+      sentence:
+        authority: "the RAE Ortografía; the engines' current es bytes"
+        marks:
+          declarative: "." # U+002E FULL STOP
+          interrogative: "?" # U+003F QUESTION MARK
+          exclamatory: "!" # U+0021 EXCLAMATION MARK
+        opening_marks:
+          interrogative: "¿" # U+00BF INVERTED QUESTION MARK
+          exclamatory: "¡" # U+00A1 INVERTED EXCLAMATION MARK
+        opening_note: "Spanish opens interrogative and exclamatory
+          sentences with the inverted marks — the only Latin-script
+          tradition that does"
+        position: baseline
+        spacing: after
+      pause:
+        authority: "the RAE Ortografía; the engines' current es bytes"
+        clause: ";" # U+003B SEMICOLON
+        word: "," # U+002C COMMA
+        roles:
+          clause_boundary: clause
+          parallel_clauses: clause
+          enumerated_items: word
+          word_boundary: word
+        spacing: after
+      forbidden_marks: []
+      unused_marks:
+        # the CJK/fullwidth inventory — never emitted by this tradition
+        - "。" # U+3002 IDEOGRAPHIC FULL STOP
+        - "，" # U+FF0C FULLWIDTH COMMA
+        - "、" # U+3001 IDEOGRAPHIC COMMA
+        - "；" # U+FF1B FULLWIDTH SEMICOLON
+        - "：" # U+FF1A FULLWIDTH COLON
+        - "？" # U+FF1F FULLWIDTH QUESTION MARK
+        - "！" # U+FF01 FULLWIDTH EXCLAMATION MARK
+        - "（" # U+FF08 FULLWIDTH LEFT PARENTHESIS
+        - "）" # U+FF09 FULLWIDTH RIGHT PARENTHESIS
+        - "「" # U+300C LEFT CORNER BRACKET
+        - "」" # U+300D RIGHT CORNER BRACKET
+        - "『" # U+300E
+        - "』" # U+300F
+        - "【" # U+3010 LEFT BLACK LENTICULAR BRACKET
+        - "】" # U+3011
+        - "〔" # U+3014 LEFT TORTOISE SHELL BRACKET
+        - "〕" # U+3015
+        - "～" # U+FF5E FULLWIDTH TILDE
+        - "・" # U+30FB KATAKANA MIDDLE DOT
+        - "《" # U+300A LEFT DOUBLE ANGLE BRACKET
+        - "》" # U+300B
+        - "＿" # U+FF3F FULLWIDTH LOW LINE
+      quote:
+        authority: "the RAE Ortografía: « comillas angulares » are the
+          primary rank, « “ … ” » the second, « ' … ' » the third; NOTE
+          the divergence from CLDR 49's es.json (which carries “ … ” as
+          primary) — the authority wins, and this note documents it"
+        levels:
+          - open: "«" # U+00AB LEFT-POINTING DOUBLE ANGLE QUOTATION MARK
+            close: "»" # U+00BB RIGHT-POINTING DOUBLE ANGLE QUOTATION MARK
+            role: default
+          - open: "“" # U+201C LEFT DOUBLE QUOTATION MARK
+            close: "”" # U+201D RIGHT DOUBLE QUOTATION MARK
+            role: nested
+          - open: "'" # U+0027 APOSTROPHE
+            close: "'" # U+0027 APOSTROPHE
+            role: third_rank
+        nesting_rule: "the RAE ranks alternate outward-in: « … “ … ' … '
+          … ” … »"
+      parenthetical:
+        authority: "the RAE Ortografía; the engines' current es bytes"
+        levels:
+          - open: "(" # U+0028 LEFT PARENTHESIS
+            close: ")" # U+0029 RIGHT PARENTHESIS
+            role: default
+          - open: "[" # U+005B LEFT SQUARE BRACKET
+            close: "]" # U+005D RIGHT SQUARE BRACKET
+            role: editorial_insertion
+        nesting_avoided: false
+      label:
+        authority: "the RAE Ortografía (the colon, no space before)"
+        colon: ":" # U+003A COLON
+        uses: (introducing, summarizing, salutation)
+      range:
+        authority: "Spanish practice: ranges take the en dash without
+          spaces (10–20) or « de … a … » in running text"
+        mark: "–" # U+2013 EN DASH
+        roles:
+          numeric_range: en_dash_no_spaces
+          word_internal_join: hyphen
+          compound_name: hyphen
+          related_item_span: en_dash_no_spaces
+        forms:
+          one_char: "–" # U+2013 EN DASH
+          short: "-" # U+002D HYPHEN-MINUS
+          wave: "~" # U+007E TILDE (informal only)
+      ellipsis:
+        authority: "the RAE Ortografía (puntos suspensivos)"
+        mark: "…" # U+2026 HORIZONTAL ELLIPSIS
+        three_periods: "..." # the typewritten alternative
+      repetition:
+        unused: true # no ditto mark convention in Spanish print
+      dash:
+        authority: "the RAE Ortografía: the raya (U+2014) opens
+          dialogue and marks the incise, spaced on both sides"
+        mark: "—" # U+2014 EM DASH
+        doubled_is_standard: false
+        unbreakable: false
+        spacing: both
+      emphasis:
+        unused: true # typographic styling owns emphasis; no mark
+      proper_name:
+        unused: true # no underline convention in modern Spanish print
+      separator:
+        authority: "Spanish standards practice in running text: the
+          comma separates compound identifiers' parts (UNE, partes);
+          the comma is the enumeration mark"
+        mark: "," # U+002C COMMA
+        uses: (compound_standard_identifier, title_and_chapter)
+      slash:
+        authority: "the RAE Ortografía (barra): no spaces around the
+          solidus in abbreviations and word joins"
+        mark: "/" # U+002F SOLIDUS
+        position:
+          not_at_line_start: true
+          not_at_line_end: true
+      title:
+        unused: true # Spanish titles take italics or comillas, not
+                     # title brackets
+      list_marker:
+        authority: "the RAE Ortografía; the ITU-T editing corpus'
+          structured enumerations"
+        levels:
+          - depth: 1
+            pattern: "{n}." # 1.
+          - depth: 2
+            pattern: "{letter_lower})" # a)
+          - depth: 3
+            pattern: "{roman_lower})" # i)
+        item_separator: ";" # U+003B SEMICOLON
+        note: "The unnumbered dash list (raya) is the ListHierarchy's
+          unnumbered kind — DocumentStyle data, not a punctuation mark."
+      reference:
+        authority: "not a citation standard"
+        note: "Spanish citation grammar (ISO 690 practice) is owned by
+          the citation style, which reads the marks from this profile."
+      boundary_spacing:
+        authority: "the RAE Ortografía; the engines' current es bytes"
+        rules:
+          - between: [sentence_mark, next_sentence]
+            gap: space
+            example: "fin. Después"
+          - between: [numeral, unit_symbol]
+            gap: space
+            example: "25 mm"
+          - inside: [parenthetical, quote]
+            gap: none
+            example: "(texto) «cita»"
+        numeral_group_separator:
+          mark: "." # U+002E FULL STOP — 62.250 unidades; 1.254.372
+          forbidden: ","
+          note: "The grouping ALGORITHM (sizes, budgets) is the number
+            renderer's; this is the locale's separator character only.
+            The DECIMAL MARK IS NOT THIS PROFILE'S — the Spanish decimal
+            comma is document style data (standoc-models `numbers:`),
+            and the choice stays overridable at the document level."
+      position:
+        authority: "conventional Spanish typography"
+        opening_may_not_end_line: (quote, parenthetical)
+        closing_may_not_open_line: (quote, parenthetical)
