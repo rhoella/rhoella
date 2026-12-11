@@ -75,14 +75,11 @@ SUITE_DEFAULTS = YAML.safe_load(
 
 # Suites deliberately outside the minimal subset, with the named reason
 # each carries:
-# * transform — the case-transform bundle option is not implemented
 # * bomb — partial render + TooManyPlaceables error shape (rhoella
-#   bounds placeables by raising)
-# * context — bundle API surface (hasMessage/getMessage, `missing:`
-#   asserts, Overriding construction errors)
+#   bounds placeables by raising; the null-value and context rulings
+#   are recorded in RUNTIME-CONTRACT.md)
 SKIPPED_SUITES = {
   "bomb" => "partial render + TooManyPlaceables shape (rhoella raises)",
-  "context" => "bundle API surface (hasMessage, Overriding, missing asserts)",
 }.freeze
 
 # The runtime-specific functions the fixtures declare in their bundle
@@ -159,6 +156,11 @@ def build_bundle(config)
     transform: named_transform && TRANSFORM_PROBES.fetch(named_transform, nil),
   )
   config.fetch("functions", []).each do |name|
+    # A function the engine already carries (NUMBER ships in the
+    # default registry) is declared, not registered — re-registering
+    # would record an Overriding error the fixture does not expect.
+    next if bundle.functions.key?(name)
+
     impl = Rhoella::Functions::DEFAULT[name] || HARNESS_FUNCTIONS[name]
     raise "no implementation for fixture function #{name}" unless impl
 
@@ -179,14 +181,42 @@ Dir[File.join(BEHAVIOR_DIR, "*.yaml")].sort.each do |file|
         # (literals, select_expression) carry resources per test and none
         # at the suite level, so the bundle must not depend on the
         # suite-level list being non-empty.
-        bundle = build_bundle(config)
-        ((leaf["resources"] || []) + (test["resources"] || [])).each do |resource|
-          bundle = bundle.add_resource(resource["source"])
+        test_config = config.merge(test["bundles"]&.first || {})
+        bundle = build_bundle(test_config)
+        resources = (leaf["resources"] || []) + (test["resources"] || [])
+        resources.each { |resource| bundle = bundle.add_resource(resource["source"]) }
+
+        # The construction-error list (fluent-rs's bundle errors): the
+        # resource- and bundle-level `errors:` expectations, compared as
+        # a multiset of types. A checked construction is not an assert;
+        # an upstream-skipped test is not validated at all.
+        unless test["skip"]
+          expected_errors = (resources.flat_map { |r| r["errors"] || [] } +
+                             (test_config["errors"] || [])).map { |e| e["type"] }.sort
+          actual_errors = bundle.errors.map(&:type).sort
+          unless actual_errors == expected_errors
+            failures << "#{path}/#{test["name"]}: expected construction errors " \
+                        "#{expected_errors.inspect}, got #{actual_errors.inspect}"
+          end
         end
+
         (test["asserts"] || []).each do |assert|
           assert_path = "#{path}/#{test["name"]}"
           klass, note = skip_class(assert_path, test, assert)
           unless klass
+            # A `missing:` assert checks message presence through
+            # has_message? — terms and junk are never present.
+            unless assert["missing"].nil?
+              actual_missing = !bundle.has_message?(assert["id"])
+              if actual_missing == assert["missing"]
+                passed += 1
+              else
+                failures << "#{assert_path}: expected missing=#{assert["missing"]}, " \
+                             "got #{actual_missing}"
+              end
+              next
+            end
+
             # Run the assert.
             vars = assert["args"] || {}
             expected = assert["value"]
