@@ -8,3 +8,7 @@ require "rhoella"
 # the loader at the fixture explicitly, exactly as the shipped loader
 # requires its consumers to.
 Rhoella::Cldr.data_path = File.expand_path("../vendor/cldr", __dir__)
+# The reference collation reads its own seam (Collation.data_path=);
+# point it at the same fixture so the native parity examples compare
+# the core against a reference that has data.
+Rhoella::Collation.data_path = File.expand_path("../vendor/cldr", __dir__)
