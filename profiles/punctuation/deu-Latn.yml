@@ -146,6 +146,13 @@ variants:
         unused: true # typographic styling owns emphasis; no mark
       proper_name:
         unused: true # no underline convention in modern German print
+      separator:
+        authority: "German standards practice in running text: the
+          Beistrich separates compound identifiers' parts („DIN 5008,
+          Teil 1“); the enumeration comma is DIN 5008:2020 §5.2's
+          Komma in Aufzählungen"
+        mark: "," # U+002C COMMA
+        uses: (compound_standard_identifier, title_and_chapter)
       slash:
         authority: "conventional German (DIN 5008: no space around the
           Schrägstrich in word joins; spaces around it in place/date
