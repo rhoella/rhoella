@@ -1,0 +1,222 @@
+# Changelog
+
+Every notable change is documented here, newest first. The GitHub
+Release objects are the canonical record — this file mirrors them
+(rhoella/rhoella).
+
+## [v0.3.11](https://github.com/rhoella/rhoella/releases/tag/v0.3.11) — 2026-12-11
+
+The `context` suite closes — the last bundle-API gap in the behavior conformance. `Bundle#has_message?` answers public-message presence (terms, junk and the degenerate no-value shapes never count; a message whose broken attribute was dropped still does). The Overriding ruling lands: a duplicate message id or function registration records an error and the FIRST definition wins (fluent-rs's allowOverrides=false default). Parser junk, broken values, broken attributes and the degenerate shapes record `Parser` errors on `Bundle#errors` — a broken attribute now drops just that attribute, the entry keeping its recoverable parts (upstream's partial-message handling).
+
+The reference runner counts **172 asserts passing, 7 skipped** (the ruled `bomb` divergence plus the upstream fixture flags) — the roadmap's single-digit target, with the CI skip budget tightened from 30 to 7. The contract carries the new API rows at the rhoella-testsuite v0.1.9 snapshot; rhoella-rs 0.3.9, rhoella-ts 0.3.9 and rhoella-py 0.3.8 count the same in the same wave.
+
+## [v0.3.10](https://github.com/rhoella/rhoella/releases/tag/v0.3.10) — 2026-12-10
+
+The reference loader drops what never served resolution: the exact-tag `aliases` cache (defined twice, the second definition silently shadowing the first) had no callers — resolution goes through the seal's legacy map and the structured component match, whose language aliases are read off the verified profiles directly. The duplicated `miss` folds to a single definition. No behavior change; the vectors are untouched.
+
+## [v0.3.9](https://github.com/rhoella/rhoella/releases/tag/v0.3.9) — 2026-12-09
+
+The punctuation profiles re-key to **written-language codes** (ISO 24229): `jpn-Jpan`, `zho-Hans`, `zho-Hant-TW`, `zho-Hant-HK` (rhoella#102) and the new **`eng-Latn`** (#101) join the seal. The loader resolves by **components** — the language exactly or through a language-level alias, the script EXACTLY, the country refining first; a script-crossing request refuses by construction (`zh-Hant-*` can never receive the Simplified GB/T marks), and a bare language, a bare script, or an unresolvable region ambiguity is the named miss. The seal carries the legacy map (`ja`, `zh-CN`, `zh`, `zh-Hans*`, `zh-SG` convert whole, with a loud warning; retiring a row is a re-seal, never a code change).
+
+- **The document override tier** (#103): `Rhoella.punctuation(code, variant:, overrides:)` — the FOURTH provenance tier. A String override names a whole form from the construct's own `forms:` map (the 甲式/乙式 example selects), a Hash deep-merges structurally, and anything else is the loud miss: the profile admits choices, it does not accept prose.
+- **eng-Latn**: the census baseline is the engines' current English bytes (isodoc `i18n-en.yaml`) and the ISO House Style; the quotes' basis is the sealed package (rhoella-cldr ≥ 0.2.7 `data/delimiters/en.json` — CLDR 49). **No decimal-mark choice** — Directives Part 2:2021's decimal-comma rule is document style data.
+- The sibling runtimes (rs 0.3.6, ts 0.3.5, py 0.3.4) bundle the renamed family and port the resolution and the override tier in the same wave, against rhoella-testsuite v0.1.8.
+
+No runtime dependencies were added; the vectors regenerate byte-identically across the new identity.
+
+## [v0.3.8](https://github.com/rhoella/rhoella/releases/tag/v0.3.8) — 2026-12-08
+
+The last behavior-suite skip class closes (rhoella#93's conformance wave): the bundle-level **transform** option — fluent-rs's transform, implemented on the reference and every sibling runtime in the same wave.
+
+- `Bundle.new(transform:)` — a callable applied to the pattern's TEXT elements at format time, **never** to string literals, number literals, variables, function results or variant keys. The adjacent-text merge records the run's string-literal segments as spans (unit space, mapped through the surrogate-pair decode into decoded-char space — a pair straddling a text↔literal boundary belongs to the span it starts in), so the straddle discipline is unchanged while the transform touches only the text spans. Default nil: no behavior change.
+- The behavior suite's runner maps the upstream named probe ("example": a→A) and drops the case-transform skip: **154 pass / 25 skipped** (bomb, context and the upstream fixture flags remain, by contract). The sibling runtimes report their matching counts: rhoella-rs 0.3.5, rhoella-ts 0.3.4, rhoella-py 0.3.3 — all released in this wave against rhoella-testsuite v0.1.7.
+- The `RUNTIME-CONTRACT` documents the option and the span-tagged AST runs.
+
+No runtime dependencies were added; the resolution vectors regenerate byte-identically.
+
+## [v0.3.7](https://github.com/rhoella/rhoella/releases/tag/v0.3.7) — 2026-12-08
+
+The construct-typed punctuation profiles ship with the engine (rhoella#90/#91/#93): l10n **config** a renderer reads — marks, terminator placement by scope, nesting by content, boundary-class spacing — authored from JIS Z 8301:2019 (附属書 H), 公用文作成の考え方 (建議) and GB/T 15834—2011, never derived from glyph tables.
+
+- `Rhoella.punctuation(locale, variant:)` (and `Rhoella::Punctuation.{locales, variants, profile, verify!}`) — lazy, checksum-verified against the profiles' own seal, deep-frozen, resolved through the alias ladder (`ja-JP`→`ja`, `zh`→`zh-CN`); a miss is the named error, never a silent fallback to another locale's punctuation. The ja profile carries both traditions as variants (`jis`, `koumbun`).
+- **zho-Hant-TW and zho-Hant-HK** join (#94): the Traditional Chinese profiles alongside the GB/T simplified line.
+- The `aki` ruling (#93 question 2): the numeral↔label gap in `図 2`/`箇条 9` stays `aki` — the JIS numbering clauses prescribe the form only, and the explicit space rules cover unit symbols alone (evidence recorded in the profile).
+- The testsuite contract now enumerates the surface and carries the lookup vectors (rhoella-testsuite v0.1.5/v0.1.6): every (locale, variant) resolves to the canonical-JSON digest the sibling runtimes reproduce — rhoella-rs 0.3.4, rhoella-ts 0.3.3 and rhoella-py 0.3.2 bundle the family and release in the same wave.
+
+No runtime dependencies were added. The profiles ship with the gem; the loader also resolves `RHOELLA_PUNCTUATION_DATA` and `Rhoella::Punctuation.data_path =`.
+
+## [v0.3.6](https://github.com/rhoella/rhoella/releases/tag/v0.3.6) — 2026-12-07
+
+Punctuation profiles as data: construct-typed grammar, and the ja and zh-CN profiles (#91, closes #90).
+
+## What changed
+
+- A new punctuation artifact family, separate from the CLDR package, which carries no delimiters or quotes: `profiles/punctuation/ja.yml` with the JIS and 公用文 traditions as selectable variants, and `profiles/punctuation/zh-CN.yml` from GB/T 15834—2011.
+- `docs/punctuation-profile.md` specifies punctuation as grammar over constructs rather than glyph tables: quote kinds, terminator placement, nesting by content, boundary-class spacing, two-phase realization and provenance tiers.
+- A sealed manifest (`profiles/punctuation/manifest.json`, `tools/seal_punctuation.rb`) and a loader surface (`Rhoella.punctuation`) with byte-exact specs against both censuses.
+
+rhoella stays configuration only: renderers realize the text; no number or rendering algorithms live here.
+
+Published: source gem and ten platform gems (aarch64-linux, aarch64-linux-musl, aarch64-mingw-ucrt, arm-linux, arm-linux-musl, arm64-darwin, x64-mingw-ucrt, x86_64-darwin, x86_64-linux, x86_64-linux-musl).
+
+## [v0.3.5](https://github.com/rhoella/rhoella/releases/tag/v0.3.5) — 2026-12-07
+
+Metadata only. The gemspec declares its source, changelog, documentation and bug-tracker URIs and sets `rubygems_mfa_required` — key-based pushes and yanks on rubygems.org now demand a one-time code, while the OIDC trusted-publishing releases (the only publish path this fleet uses) are unaffected.
+
+No code change. This is also the first release published entirely through workflows whose actions are pinned to commit SHAs, with dependabot watching the workflow actions, the bundler deps and the extension's crates.
+
+**Full Changelog**: https://github.com/rhoella/rhoella/compare/v0.3.4...v0.3.5
+
+## [v0.3.4](https://github.com/rhoella/rhoella/releases/tag/v0.3.4) — 2026-12-07
+
+### Changed
+
+- **The windows host-copy fallback is removed** (rhoella#76). 0.3.3 added it for tebako payloads, whose windows runtime served the image's VFS to Ruby only (tamatebako/tebako#1192). The runtime now carries the native-data seam (tebako v2.8.91/v2.8.92, ruby runtime 0.17.19): a payload that declares `materialize_dirs` has the declared subtree served to native reads through the OS drive mapping, so the Rust core reads the sealed `rhoella-cldr` package itself. The temporary seam `Rhoella::Native.materialize_package` goes with the code it served, and a windows payload whose runtime predates the seam now raises `CldrError` instead of copying the package to the host.
+
+### Release process
+
+- The platform gems publish before the source gem (rhoella#77): a version is never resolvable on rubygems.org before its precompiled builds exist, and a failed platform publish holds the source gem back.
+- One dispatch runs a whole release — PR, merge, tag, platform gems, then the source gem; `next_version` takes `x.y.z`, `patch` or `skip`.
+- Both release legs publish from a `skip` dispatch (rhoella#72).
+- The repository carries no lockfile (rhoella#75); installs resolve live.
+
+### Compatibility
+
+No public API change beyond the removal of the temporary `materialize_package`. `Rhoella::Native.engine`, every bound method, the error mapping, `Rhoella::Cldr.data_path=`, `RHOELLA_CLDR_DATA` and `RHOELLA_COLLATION_DATA` behave as before.
+
+**Full Changelog**: https://github.com/rhoella/rhoella/compare/v0.3.3...v0.3.4
+
+## [v0.3.3](https://github.com/rhoella/rhoella/releases/tag/v0.3.3) — 2026-12-05
+
+### Fixed (temporary workaround, rhoella#70)
+
+- On windows payloads built with tebako, the runtime serves the image's VFS to Ruby only (tamatebako/tebako#1192): the Rust core opens files with OS APIs the runtime does not interpose, so it could not read a data package that lives inside the payload, while Ruby read the same files. The binding now copies the package the Ruby reference resolved into a host temp dir (Ruby IO serves the image's bytes, so the copy is the same sealed artifacts), points the core at the copy, and retries the call once. Gated to windows and to that exact shape — a genuinely missing or broken package still raises the ordinary named errors, and no other platform changes behaviour.
+
+This workaround is **to be reverted** when the runtime interposes native file APIs over the payload mount.
+
+### Compatibility
+
+No API change; `Rhoella::Cldr.data_path=`, `RHOELLA_CLDR_DATA` and `RHOELLA_COLLATION_DATA` behave as before. Added a public `Rhoella::Native.materialize_package(source_dir)` (the workaround seam; it disappears with the revert).
+
+**Full Changelog**: https://github.com/rhoella/rhoella/compare/v0.3.2...v0.3.3
+
+## [v0.3.2](https://github.com/rhoella/rhoella/releases/tag/v0.3.2) — 2026-12-05
+
+### Fixed
+
+- **The Rust core now receives the CLDR data package the Ruby reference resolves** — explicit path, installed `rhoella-cldr` gem, or `RHOELLA_CLDR_DATA` — before any data-backed call. With 0.3.1, an environment that got its data the ordinary way (the data gem installed, nothing else) raised `Rhoella::CldrError` from every data-backed call: calendar symbols, list, number symbols and number format, display names, spellout, ordinals, collation, plural rules, RBNF, `Native.verify`, `Native.locales`. The Ruby reference engine (`RHOELLA_ENGINE=ruby`) was unaffected, as were bundles locked on 0.3.0.
+- **The installed-gem arm has a test on both engines** — a fresh ruby over a GEM_HOME where `rhoella-cldr` is installed, no explicit path and no ENV — and the installed-gem smoke now runs the default shape beside the ENV shape, plus a collation check.
+
+### Compatibility
+
+`Rhoella::Cldr.data_path=`, `RHOELLA_CLDR_DATA` and `RHOELLA_COLLATION_DATA` behave exactly as before: the core is pointed at a resolved package and otherwise left to its own ENV arm. `Rhoella::Cldr` and `Rhoella::Collation` expose their resolution non-raisingly (`resolved_package_dir`); collation memoizes it per resolution, as Cldr already did.
+
+**Full Changelog**: https://github.com/rhoella/rhoella/compare/v0.3.1...v0.3.2
+
+## [v0.3.1](https://github.com/rhoella/rhoella/releases/tag/v0.3.1) — 2026-12-05
+
+The Ruby gem is now a runtime over the Rust core: a Magnus extension binds
+the CLDR, collation and raw Fluent surfaces, with the Ruby reference as the
+fallback and the vector generator pinned to it. This patch ships the native
+gem packaging — precompiled platform gems for Linux (glibc/musl,
+x86_64/aarch64/arm), macOS (arm64/x86_64) and Windows (x64/arm64 UCRT) —
+plus the source gem that compiles on install.
+
+- Ruby runtime over `rhoella-rs` through Magnus (`Rhoella::Native`), full
+  CLDR and collation surfaces, raw Fluent `format`.
+- `RHOELLA_ENGINE=ruby` forces the reference; the public API and error
+  contract are unchanged.
+- Native gems built and install-smoke-tested on Linux, macOS and Windows;
+  the source gem compiles on install.
+- Remaining on #31: the rest of the Fluent surface and retiring the pure
+  readers.
+
+## [v0.3.0](https://github.com/rhoella/rhoella/releases/tag/v0.3.0) — 2026-12-04
+
+### Removed (rhoella/rhoella#36)
+
+- **The number-profile renderer.** `Rhoella.render_number`, `Rhoella::Profiles` (`resolve`, `data_path=`, `data_dir`), the `number_profile.rb` interpreter, `docs/number-profiles/SPEC.md`, `vendor/profiles/**`, and the profile tools are gone. Numbers render in [plurimath](https://rubygems.org/gems/plurimath) — the publication conventions (ISO 80000-1, ISO 2533, ITU, SI Brochure) live there. rhoella keeps the CLDR number config: `Rhoella.number_format(locale)` / `Rhoella.number_symbols(locale)`.
+- **The `bigdecimal` runtime dependency** (profile-only) — the gem now has no runtime dependencies.
+
+### Kept
+
+- The Fluent engine, the function registry, the sealed `rhoella-cldr` surfaces (plural categories, spellout/ordinal, list, calendar symbols, number config, collation tailorings, display names).
+- `rhoella-dictionaries` remains deprecated (0.1.1) — do not build on it.
+
+Migration: replace `render_number(value, profile: ...)` calls with plurimath's number rendering (`authority:` / `format:`), passing `Rhoella.number_format(locale)` as the CLDR config.
+
+## [v0.2.4](https://github.com/rhoella/rhoella/releases/tag/v0.2.4) — 2026-12-04
+
+### Added
+
+- **Collation with CLDR 49 tailorings** (rhoella/rhoella#38): `Rhoella::Collation.for_locale(locale)` / `sort_key` / `compare` apply the sealed per-locale tailorings from `rhoella-cldr` 0.2.3 — Swedish å/ä/ö after z, Spanish ñ, fr-CA backwards accents, Danish case-first, German phonebook (`de-u-co-phonebk`), Russian Cyrillic reorder, zh pinyin and zh-Hant stroke. Validated against ICU across 97 locales (2,554,495 pairs, 0 disagreements); root sort keys stay byte-identical (the UCA-16 gate remains green).
+- **Display names** (rhoella/rhoella#39): `Rhoella.display_name(code, locale:, kind:)` serves localized language, script, and territory names from `rhoella-cldr` 0.2.4 — `display_name("de", locale: "fr")` → `"allemand"`. Unknown codes/locales return nil; an unknown kind raises `CldrError`.
+
+Data package: [rhoella-cldr 0.2.4](https://github.com/rhoella/rhoella-cldr/releases/tag/v0.2.4).
+
+## [v0.2.3](https://github.com/rhoella/rhoella/releases/tag/v0.2.3) — 2026-12-04
+
+### Fixed
+
+- **CLDR cold-start latency** (rhoella/rhoella#41): the first locale call in a fresh process (`Rhoella.number_symbols`, `number_format`, `calendar_symbols`, `list`, `plural_category`, `Collation`) took ~6 s on large RubyGems trees. `Rhoella::Cldr.data_dir` and `Rhoella::Collation.root_path` built their candidate list eagerly, so `gem_data_path` ran `require "rhoella/cldr/data"` — a full RubyGems stub scan — even when an explicit `data_path` was set; artifacts were also read twice (`Digest::SHA256.file` + `File.read`). Candidates now resolve lazily, the installed `rhoella-cldr` gem is located without a stub scan (`Gem.loaded_specs` → `$LOAD_PATH` → direct `Gem.path` lookup), and each artifact is read once. The seal is unchanged: every artifact is still SHA-256-verified against the package manifest on load.
+
+  First `Rhoella.number_symbols("en")` in a cold process: **~1,100 ms → ~20–40 ms** (regression spec asserts `< 100 ms` from a subprocess).
+
+- Added a seal-tamper spec (`checksum mismatch for "number-symbols.json"`).
+
+### Verification
+
+- RSpec: 86 examples, 0 failures.
+- Upstream conformance: 39 fixtures match the manifest; behavior 149 pass / 30 skipped.
+- Seal: every artifact verifies (CLDR 49.0.0); vectors regenerate byte-identical.
+
+Data package: [rhoella-cldr 0.2.3](https://github.com/rhoella/rhoella-cldr/releases/tag/v0.2.3) (optional companion for the locale surfaces).
+
+## [v0.2.2](https://github.com/rhoella/rhoella/releases/tag/v0.2.2) — 2026-12-03
+
+Owner ruling (2026-12-03): number formatting is **plurimath's algorithm** — the STEM domain (radix conversion, hex capitalization, padding, digit budgets, notation coefficients) and the publication conventions (ISO 80000-1, ITU, SI Brochure) as plurimath data. rhoella owns the **l10n number config** and nothing else about numbers.
+
+### Added
+
+- `Rhoella.number_format(locale)` — the CLDR number config for a locale: the sealed symbol record with the decimal pattern under `patterns`, the **grouping sizes read off it** (`grouping.primary` / `grouping.secondary`: `hi` and `en-IN` carry the 3 / 2 Indian pattern `#,##,##0.###`; `secondary` is `null` everywhere else) and `minimum_grouping_digits` as an Integer (2 for `es`, `it`, `pl`, … — four-digit numbers stay ungrouped). `nil` for locales the package lacks, like every locale function. (#35)
+- `Rhoella.number_symbols(locale)` is unchanged (same record, same string types).
+
+### Deprecated
+
+- The number-profile renderer: `Rhoella.render_number`, `Rhoella::Profiles.resolve` / `data_path=` / `render`. Every entry point warns; removal follows in a later release together with the `rhoella-dictionaries` dependency. (#36, closes #30)
+- The README section and `docs/number-profiles/SPEC.md` carry the deprecation notice; the gem description describes the engine as it is now.
+
+Equal JSON for `number_format` across the Ruby reference, the Rust core, the TypeScript and the Python legs.
+
+## [v0.2.1](https://github.com/rhoella/rhoella/releases/tag/v0.2.1) — 2026-12-03
+
+Patch release carrying the inline format delta seam (plurimath#652) — the runtime-caller surface that lets plurimath hand option hashes to the engine instead of writing temp profiles:
+
+- `Rhoella.render_number(value, profile:, format:, lang:, delta: { ... })` — the delta merges LAST over the resolved chain under the same SPEC §2 algebra as every other operand (deep per-node; nil = present-but-null removal), so an inline delta can never do more than a named format could. A non-mapping delta raises `ProfileError`.
+- The magnus seam routes delta renders through the Rust core's `render_number_delta` (rhoella-rs 0.2.1); the pure-Ruby reference byte-matches it.
+
+Gate: the delta goldens render identically on every leg — grouping off `60007.12345 → 60007,12345`, decimal + threes → `60 007,12345`, fractional precision 2 → `9.81`, and the no-delta render unchanged. 76 examples green.
+
+## [v0.2.0](https://github.com/rhoella/rhoella/releases/tag/v0.2.0) — 2026-12-02
+
+The localization engine for normative publishing — this release joins the collation surface (rhoella#27):
+
+- `Rhoella::Collation.compare` / `.sort_key`: the UTS#10 comparator over the sealed root table (rhoella-cldr 0.2.2+), gate-verified against the normative UCA-16 CollationTest — 206,311 pairs, all ordered.
+- The reference comparator byte-matches the Rust core (`rhoella-rs` 0.2.0 on crates.io); the magnus binding (`RhoellaNative::Collation`) routes to it when built.
+- Data resolution mirrors Rhoella::Cldr: the rhoella-cldr gem, an explicit path, or `RHOELLA_COLLATION_DATA`.
+
+## [v0.1.2](https://github.com/rhoella/rhoella/releases/tag/v0.1.2) — 2026-11-29
+
+* Static reference analysis for host-side strictness.
+
+## [v0.1.1](https://github.com/rhoella/rhoella/releases/tag/v0.1.1) — 2026-11-29
+
+* Parser v3: upstream-conformant placeables, attributes and cycle detection.
+* Upstream resolution conformance: the fluent-rs behavior fixtures now run in-suite.
+
+## [v0.1.0](https://github.com/rhoella/rhoella/releases/tag/v0.1.0) — 2026-11-29
+
+Initial release of rhoella — the minimal Fluent (FTL) engine for Metanorma: Ruby reference implementation with Python, Rust and TypeScript (wasm-ready) ports sharing one conformance vectorsuite.
+
+Consumed by ladl (metanorma/ladl) as the `rhoella ~> 0.1` dependency.
+
