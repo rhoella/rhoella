@@ -11,3 +11,5 @@ unic-langid = { version = "0.9", features = ["macros"] }
 
 [profile.release]
 opt-level = 3
+
+[workspace]
