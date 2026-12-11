@@ -71,6 +71,30 @@ RHOELLA_PY=../rhoella-py python3 bench/run_py.py \
   testsuite/upstream/fixtures bench/catalog.ftl 100 300
 ```
 
+## The builtins workload (`catalog-builtins.ftl`)
+
+The common-subset catalog above avoids the function registry, CLDR
+plural selects and isolation so every engine could run it while the
+ports were landing (rhoella#21). `catalog-builtins.ftl` is the other
+end: NUMBER (with `minimumFractionDigits`), numeric SELECT arms
+matching through the CLDR plural categories, and **isolation ON** —
+the surface only builtins-carrying engines can format. Every leg was
+that engine once; rhoella#21 is closed and the fleet runs all of it,
+so the workload is now the builtins regression gate. The sink (total
+bytes emitted) must agree across engines before a number counts.
+
+```sh
+# fluent.js + rhoella-ts (build rhoella-ts first: npm run build)
+node bench/run_builtins.mjs ../rhoella-ts
+
+# ruby (the reference; the sealed plural fixture attaches itself)
+ruby bench/run_builtins.rb 400
+```
+
+Measured 2026-12-11 (format µs/op, isolation ON, sink 167 agreed
+across all three): fluent.js 4.73, rhoella-ts 12.64, rhoella-ruby
+5.63.
+
 ## Known measurement notes
 
 - python-fluent's parser (0.4.0) classifies `{ -term.attr }` patterns as
