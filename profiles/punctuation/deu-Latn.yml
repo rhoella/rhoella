@@ -1,0 +1,202 @@
+# The German punctuation profile — one written-language code, the
+# engines' current bytes and the German standards as the baseline.
+#
+#   deu-Latn  ISO 24229 spelling-system identity: languageCode deu
+#             (ISO 639-2), scriptCode Latn (ISO 15924).
+#
+# The census sources:
+#   1. the engines' current German bytes — the German i18n overlays of
+#      the metanorma flavours (isodoc i18n-de.yaml and the flavour
+#      overlays), the baseline this profile reproduces;
+#   2. DIN 5008:2020 (Schreib- und Gestaltungsregeln) — quotes,
+#      Gedankenstrich, enumeration and boundary spacing;
+#   3. DIN 1333 (Zahlenangaben) — number grouping, in its boundary role;
+#   4. a published BSH nautical publication's German text as the running
+#      corpus (Nordsee-Handbuch, südöstlicher Teil, 9. Auflage,
+#      BSH-Nr. 20061).
+#
+# BOUNDARY (the owner's ruling, 2026-12-09): generic German conventions
+# only. The decimal sign is DOCUMENT STYLE data (standoc-models
+# `numbers:` slot — DIN 1333's comma is declared there), never profile
+# data: the comma/point choice stays overridable at the document level.
+#
+# The quotes' basis is the sealed package: rhoella-cldr >= 0.2.7
+# data/delimiters/de.json (CLDR 49), which agrees with DIN 5008:2020.
+#
+# This file is DATA — the l10n config a renderer reads (see
+# docs/punctuation-profile.md). rhoella holds no punctuation algorithm.
+# Every mark is byte-exact and annotated with its code point; every
+# construct names its authority or its evidence.
+schema: rhoella.punctuation/v1
+locale: deu-Latn
+languageCode: deu
+scriptCode: Latn
+aliases: [de, de-DE, de-AT, de-CH, deu]
+default_variant: default
+
+variants:
+  default:
+    label: "German — DIN 5008:2020 and the engines' current de bytes"
+    provenance: current_flavour
+    source: "DIN 5008:2020 (Schreib- und Gestaltungsregeln), DIN 1333
+      (boundary role), the German flavour i18n overlays, and the
+      Nordsee-Handbuch 9. Auflage running text; the quotes' basis is the
+      sealed package (rhoella-cldr >= 0.2.7 data/delimiters/de.json —
+      CLDR 49), which agrees with DIN 5008:2020"
+
+    constructs:
+      sentence:
+        authority: "DIN 5008:2020; the engines' current de bytes"
+        marks:
+          declarative: "." # U+002E FULL STOP
+          interrogative: "?" # U+003F QUESTION MARK
+          exclamatory: "!" # U+0021 EXCLAMATION MARK
+        position: baseline
+        spacing: after # one space after a sentence mark; none before
+      pause:
+        authority: "DIN 5008:2020; the engines' current de bytes"
+        clause: ";" # U+003B SEMICOLON
+        word: "," # U+002C COMMA
+        roles:
+          clause_boundary: clause
+          parallel_clauses: clause
+          enumerated_items: word
+          word_boundary: word
+        spacing: after
+      forbidden_marks: []
+      unused_marks:
+        # the CJK/fullwidth inventory — never emitted by this tradition
+        - "。" # U+3002 IDEOGRAPHIC FULL STOP
+        - "，" # U+FF0C FULLWIDTH COMMA
+        - "、" # U+3001 IDEOGRAPHIC COMMA
+        - "；" # U+FF1B FULLWIDTH SEMICOLON
+        - "：" # U+FF1A FULLWIDTH COLON
+        - "？" # U+FF1F FULLWIDTH QUESTION MARK
+        - "！" # U+FF01 FULLWIDTH EXCLAMATION MARK
+        - "（" # U+FF08 FULLWIDTH LEFT PARENTHESIS
+        - "）" # U+FF09 FULLWIDTH RIGHT PARENTHESIS
+        - "「" # U+300C LEFT CORNER BRACKET
+        - "」" # U+300D RIGHT CORNER BRACKET
+        - "『" # U+300E
+        - "』" # U+300F
+        - "【" # U+3010 LEFT BLACK LENTICULAR BRACKET
+        - "】" # U+3011
+        - "〔" # U+3014 LEFT TORTOISE SHELL BRACKET
+        - "〕" # U+3015
+        - "～" # U+FF5E FULLWIDTH TILDE
+        - "・" # U+30FB KATAKANA MIDDLE DOT
+        - "《" # U+300A LEFT DOUBLE ANGLE BRACKET
+        - "》" # U+300B
+        - "＿" # U+FF3F FULLWIDTH LOW LINE
+      quote:
+        authority: "DIN 5008:2020 (Anführungszeichen); CLDR 49 delimiters
+          (rhoella-cldr >= 0.2.7 data/delimiters/de.json) agree"
+        levels:
+          - open: "„" # U+201E DOUBLE LOW-9 QUOTATION MARK
+            close: "“" # U+201C LEFT DOUBLE QUOTATION MARK
+            role: default
+          - open: "‚" # U+201A SINGLE LOW-9 QUOTATION MARK
+            close: "‘" # U+2018 LEFT SINGLE QUOTATION MARK
+            role: nested
+        nesting_rule: "outer double („ … “), inner single (‚ … ‘);
+          guillemets » … « are the permitted alternative form (DIN 5008)"
+      parenthetical:
+        authority: "DIN 5008:2020; the engines' current de bytes"
+        levels:
+          - open: "(" # U+0028 LEFT PARENTHESIS
+            close: ")" # U+0029 RIGHT PARENTHESIS
+            role: default
+          - open: "[" # U+005B LEFT SQUARE BRACKET
+            close: "]" # U+005D RIGHT SQUARE BRACKET
+            role: editorial_insertion # eckige Klammer marks editorial
+                                      # insertions inside quoted matter
+        nesting_avoided: false
+      label:
+        authority: "DIN 5008:2020 (cross-references: „Abschnitt 3“,
+          „Tabelle 3“)"
+        colon: ":" # U+003A COLON
+        uses: (introducing, summarizing, salutation)
+      range:
+        authority: "DIN 5008:2020: ranges take the Halbgeviertstrich
+          without spaces („10–20“) or „bis“ with spaces („10 bis 20“)"
+        mark: "–" # U+2013 EN DASH
+        roles:
+          numeric_range: en_dash_no_spaces
+          word_internal_join: hyphen
+          compound_name: hyphen
+          related_item_span: en_dash_no_spaces
+        forms:
+          one_char: "–" # U+2013 EN DASH
+          short: "-" # U+002D HYPHEN-MINUS
+          wave: "~" # U+007E TILDE (informal only)
+      ellipsis:
+        authority: "DIN 5008:2020 (Auslassungspunkte)"
+        mark: "…" # U+2026 HORIZONTAL ELLIPSIS
+        three_periods: "..." # the typewritten alternative
+      repetition:
+        unused: true # German print has no ditto mark convention
+      dash:
+        authority: "DIN 5008:2020: the Gedankenstrich (Halbgeviertstrich)
+          takes spaces on both sides in running text"
+        mark: "–" # U+2013 EN DASH
+        doubled_is_standard: false
+        unbreakable: false
+        spacing: both
+      emphasis:
+        unused: true # typographic styling owns emphasis; no mark
+      proper_name:
+        unused: true # no underline convention in modern German print
+      slash:
+        authority: "conventional German (DIN 5008: no space around the
+          Schrägstrich in word joins; spaces around it in place/date
+          shorthand)"
+        mark: "/" # U+002F SOLIDUS
+        position:
+          not_at_line_start: true
+          not_at_line_end: true
+      title:
+        unused: true # German titles take quotation marks or italics, not
+                     # title brackets
+      list_marker:
+        authority: "DIN 5008:2020 6.5 enumerations; the nautical
+          publications' structured blocks (typed a) … 1. … runs)"
+        levels:
+          - depth: 1
+            pattern: "{letter_lower})" # a)
+          - depth: 2
+            pattern: "{n})" # 1)
+          - depth: 3
+            pattern: "{roman_lower})" # i)
+        item_separator: "," # U+002C COMMA
+        note: "The unnumbered dash list („–“) is the ListHierarchy's
+          unnumbered kind — DocumentStyle data (standoc-models
+          de-bsh), not a punctuation mark."
+      reference:
+        authority: "not a citation standard"
+        note: "German citation grammar (DIN ISO 690:2013 practice) is owned
+          by the citation style, which reads the marks from this profile."
+      boundary_spacing:
+        authority: "DIN 5008:2020; the engines' current de bytes"
+        rules:
+          - between: [sentence_mark, next_sentence]
+            gap: space
+            example: "endet. Weiter"
+          - between: [numeral, unit_symbol]
+            gap: space
+            example: "25 mm"
+          - inside: [parenthetical, quote]
+            gap: none
+            example: "(Text) „Zitat“"
+        numeral_group_separator:
+          mark: "." # U+002E FULL STOP — 62.250 Stück; 1.254.372 Personen
+          forbidden: ","
+          note: "The grouping ALGORITHM (sizes, budgets) is the number
+            renderer's; this is the locale's separator character only.
+            The DECIMAL MARK IS NOT THIS PROFILE'S — the German decimal
+            comma is document style data (standoc-models de-bsh
+            `numbers:`), and the choice stays overridable at the
+            document level."
+      position:
+        authority: "conventional German typography"
+        opening_may_not_end_line: (quote, parenthetical)
+        closing_may_not_open_line: (quote, parenthetical)
