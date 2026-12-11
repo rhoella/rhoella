@@ -24,8 +24,8 @@ RSpec.describe Rhoella::Punctuation do
 
   it "verifies every profile against the seal" do
     expect(described_class.verify!).to be(true)
-    expect(described_class.locales).to eq(["eng-Latn", "jpn-Jpan", "zho-Hans",
-                                           "zho-Hant-HK", "zho-Hant-TW"])
+    expect(described_class.locales).to eq(["deu-Latn", "eng-Latn", "jpn-Jpan",
+                                           "zho-Hans", "zho-Hant-HK", "zho-Hant-TW"])
   end
 
   it "carries the full construct inventory in every variant" do
