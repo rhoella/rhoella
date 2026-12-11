@@ -24,8 +24,10 @@ RSpec.describe Rhoella::Punctuation do
 
   it "verifies every profile against the seal" do
     expect(described_class.verify!).to be(true)
-    expect(described_class.locales).to eq(["deu-Latn", "eng-Latn", "jpn-Jpan",
-                                           "zho-Hans", "zho-Hant-HK", "zho-Hant-TW"])
+    expect(described_class.locales).to eq(["ara-Arab", "deu-Latn", "eng-Latn",
+                                           "est-Latn", "fra-Latn", "jpn-Jpan",
+                                           "rus-Cyrl", "spa-Latn", "zho-Hans",
+                                           "zho-Hant-HK", "zho-Hant-TW"])
   end
 
   it "carries the full construct inventory in every variant" do
@@ -305,8 +307,8 @@ RSpec.describe Rhoella::Punctuation do
     end
 
     it "raises the named error for a locale the profiles lack" do
-      expect { Rhoella.punctuation("fr") }.to raise_error(
-        Rhoella::Punctuation::Error, /no punctuation profile for locale "fr" .*eng-Latn, jpn-Jpan/
+      expect { Rhoella.punctuation("xx") }.to raise_error(
+        Rhoella::Punctuation::Error, /no punctuation profile for locale "xx" .*ara-Arab, deu-Latn/
       )
     end
 

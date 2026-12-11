@@ -1,5 +1,10 @@
 {
   "profiles": {
+    "ara-Arab": {
+      "variants": [
+        "default"
+      ]
+    },
     "deu-Latn": {
       "variants": [
         "default"
@@ -10,10 +15,30 @@
         "default"
       ]
     },
+    "est-Latn": {
+      "variants": [
+        "default"
+      ]
+    },
+    "fra-Latn": {
+      "variants": [
+        "default"
+      ]
+    },
     "jpn-Jpan": {
       "variants": [
         "jis",
         "koumbun"
+      ]
+    },
+    "rus-Cyrl": {
+      "variants": [
+        "default"
+      ]
+    },
+    "spa-Latn": {
+      "variants": [
+        "default"
       ]
     },
     "zho-Hans": {
@@ -149,6 +174,86 @@
       "variant": "jis",
       "error": "unknown-variant"
     },
+    "fra-exact": {
+      "locale": "fra-Latn",
+      "variant": null,
+      "profile": "fce8b4abf6a9182aac72f5e2aac6fcfebf0f82617ced53980dfcef787a9836c8"
+    },
+    "fr-structured": {
+      "locale": "fr",
+      "variant": null,
+      "profile": "fce8b4abf6a9182aac72f5e2aac6fcfebf0f82617ced53980dfcef787a9836c8"
+    },
+    "fr-ca-structured": {
+      "locale": "fr-CA",
+      "variant": null,
+      "profile": "fce8b4abf6a9182aac72f5e2aac6fcfebf0f82617ced53980dfcef787a9836c8"
+    },
+    "fr-underscore-structured": {
+      "locale": "fr_FR",
+      "variant": null,
+      "profile": "fce8b4abf6a9182aac72f5e2aac6fcfebf0f82617ced53980dfcef787a9836c8"
+    },
+    "rus-exact": {
+      "locale": "rus-Cyrl",
+      "variant": null,
+      "profile": "a98984d55cb22eca18bc802b15646bea65952e1bd16a5c4c1920b870df6c50be"
+    },
+    "ru-structured": {
+      "locale": "ru",
+      "variant": null,
+      "profile": "a98984d55cb22eca18bc802b15646bea65952e1bd16a5c4c1920b870df6c50be"
+    },
+    "ru-underscore-structured": {
+      "locale": "ru_RU",
+      "variant": null,
+      "profile": "a98984d55cb22eca18bc802b15646bea65952e1bd16a5c4c1920b870df6c50be"
+    },
+    "spa-exact": {
+      "locale": "spa-Latn",
+      "variant": null,
+      "profile": "29b5159e85fe597c9ce82e0c9fa0939da9fef10870a47324523cacacbbde8299"
+    },
+    "es-structured": {
+      "locale": "es",
+      "variant": null,
+      "profile": "29b5159e85fe597c9ce82e0c9fa0939da9fef10870a47324523cacacbbde8299"
+    },
+    "es-mx-structured": {
+      "locale": "es-MX",
+      "variant": null,
+      "profile": "29b5159e85fe597c9ce82e0c9fa0939da9fef10870a47324523cacacbbde8299"
+    },
+    "ara-exact": {
+      "locale": "ara-Arab",
+      "variant": null,
+      "profile": "1ab933fe16733cf937c31cdf2e0fa9d7ff988add2442ced86f7e1bd07eb539a5"
+    },
+    "ar-structured": {
+      "locale": "ar",
+      "variant": null,
+      "profile": "1ab933fe16733cf937c31cdf2e0fa9d7ff988add2442ced86f7e1bd07eb539a5"
+    },
+    "ar-eg-structured": {
+      "locale": "ar-EG",
+      "variant": null,
+      "profile": "1ab933fe16733cf937c31cdf2e0fa9d7ff988add2442ced86f7e1bd07eb539a5"
+    },
+    "est-exact": {
+      "locale": "est-Latn",
+      "variant": null,
+      "profile": "256bc076cd69c3ceef93dd42e1516162763d18f7ff4b358f8318658e6074b145"
+    },
+    "et-structured": {
+      "locale": "et",
+      "variant": null,
+      "profile": "256bc076cd69c3ceef93dd42e1516162763d18f7ff4b358f8318658e6074b145"
+    },
+    "et-ee-structured": {
+      "locale": "et-EE",
+      "variant": null,
+      "profile": "256bc076cd69c3ceef93dd42e1516162763d18f7ff4b358f8318658e6074b145"
+    },
     "bare-language": {
       "locale": "zho",
       "variant": null,
@@ -170,12 +275,12 @@
       "error": "unknown-locale"
     },
     "unknown-locale": {
-      "locale": "fr",
+      "locale": "xx",
       "variant": null,
       "error": "unknown-locale"
     },
     "unknown-locale-us": {
-      "locale": "fr-CA",
+      "locale": "xx-YY",
       "variant": null,
       "error": "unknown-locale"
     },

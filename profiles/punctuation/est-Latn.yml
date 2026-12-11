@@ -1,0 +1,208 @@
+# The Estonian punctuation profile — one written-language code, the
+# engines' current bytes and the Estonian normative authorities (EVS
+# style).
+#
+#   est-Latn  ISO 24229 spelling-system identity: languageCode est
+#             (ISO 639-2), scriptCode Latn (ISO 15924).
+#
+# The census sources:
+#   1. the engines' current Estonian bytes — the Estonian i18n overlays
+#      of the metanorma flavours (isodoc i18n-et.yaml and the flavour
+#      overlays), the baseline this profile reproduces;
+#   2. Estonian orthography practice — the Orthography Dictionary
+#      (Õigekeelsussõnaraamat, ÕS) punctuation chapter and EVS (Eesti
+#      Standardikeskus) standard practice — quotes, the mõttekriips and
+#      the sidekriips, enumeration;
+#   3. the sealed package's data/delimiters/et.json (CLDR 49: „ … “
+#      primary, ‚ … ‘ alternate), which agrees with the orthography
+#      tradition.
+#
+# BOUNDARY (the owner's ruling, 2026-12-09): generic Estonian
+# conventions only. The decimal sign is DOCUMENT STYLE data
+# (standoc-models `numbers:` slot — the Estonian decimal comma is
+# declared there), never profile data: the comma/point choice stays
+# overridable at the document level.
+#
+# This file is DATA — the l10n config a renderer reads (see
+# docs/punctuation-profile.md). rhoella holds no punctuation algorithm.
+# Every mark is byte-exact and annotated with its code point; every
+# construct names its authority or its evidence.
+schema: rhoella.punctuation/v1
+locale: est-Latn
+languageCode: est
+scriptCode: Latn
+aliases: [et, et-EE, est]
+default_variant: default
+
+variants:
+  default:
+    label: "Estonian — ÕS and EVS practice and the engines' current et bytes"
+    provenance: current_flavour
+    source: "the Orthography Dictionary (Õigekeelsussõnaraamat)
+      punctuation chapter, EVS (Eesti Standardikeskus) standard
+      practice, the Estonian flavour i18n overlays; the quotes' basis
+      is the sealed package (rhoella-cldr >= 0.2.7
+      data/delimiters/et.json — CLDR 49)"
+
+    constructs:
+      sentence:
+        authority: "ÕS; the engines' current et bytes"
+        marks:
+          declarative: "." # U+002E FULL STOP
+          interrogative: "?" # U+003F QUESTION MARK
+          exclamatory: "!" # U+0021 EXCLAMATION MARK
+        position: baseline
+        spacing: after
+      pause:
+        authority: "ÕS; the engines' current et bytes"
+        clause: ";" # U+003B SEMICOLON
+        word: "," # U+002C COMMA
+        roles:
+          clause_boundary: clause
+          parallel_clauses: clause
+          enumerated_items: word
+          word_boundary: word
+        spacing: after
+      forbidden_marks: []
+      unused_marks:
+        # the CJK/fullwidth inventory — never emitted by this tradition
+        - "。" # U+3002 IDEOGRAPHIC FULL STOP
+        - "，" # U+FF0C FULLWIDTH COMMA
+        - "、" # U+3001 IDEOGRAPHIC COMMA
+        - "；" # U+FF1B FULLWIDTH SEMICOLON
+        - "：" # U+FF1A FULLWIDTH COLON
+        - "？" # U+FF1F FULLWIDTH QUESTION MARK
+        - "！" # U+FF01 FULLWIDTH EXCLAMATION MARK
+        - "（" # U+FF08 FULLWIDTH LEFT PARENTHESIS
+        - "）" # U+FF09 FULLWIDTH RIGHT PARENTHESIS
+        - "「" # U+300C LEFT CORNER BRACKET
+        - "」" # U+300D RIGHT CORNER BRACKET
+        - "『" # U+300E
+        - "』" # U+300F
+        - "【" # U+3010 LEFT BLACK LENTICULAR BRACKET
+        - "】" # U+3011
+        - "〔" # U+3014 LEFT TORTOISE SHELL BRACKET
+        - "〕" # U+3015
+        - "～" # U+FF5E FULLWIDTH TILDE
+        - "・" # U+30FB KATAKANA MIDDLE DOT
+        - "《" # U+300A LEFT DOUBLE ANGLE BRACKET
+        - "》" # U+300B
+        - "＿" # U+FF3F FULLWIDTH LOW LINE
+      quote:
+        authority: "ÕS (tsitaadimärgid); CLDR 49 delimiters
+          (rhoella-cldr >= 0.2.7 data/delimiters/et.json) agree — the
+          low-open, high-close German-style ranks"
+        levels:
+          - open: "„" # U+201E DOUBLE LOW-9 QUOTATION MARK
+            close: "“" # U+201C LEFT DOUBLE QUOTATION MARK
+            role: default
+          - open: "‚" # U+201A SINGLE LOW-9 QUOTATION MARK
+            close: "‘" # U+2018 LEFT SINGLE QUOTATION MARK
+            role: nested
+        nesting_rule: "outer double („ … “), inner single (‚ … ‘);
+          inside the innermost the doubles return — the ranks alternate"
+      parenthetical:
+        authority: "ÕS; the engines' current et bytes"
+        levels:
+          - open: "(" # U+0028 LEFT PARENTHESIS
+            close: ")" # U+0029 RIGHT PARENTHESIS
+            role: default
+          - open: "[" # U+005B LEFT SQUARE BRACKET
+            close: "]" # U+005D RIGHT SQUARE BRACKET
+            role: editorial_insertion
+        nesting_avoided: false
+      label:
+        authority: "ÕS (the colon introduces enumerations and
+          explanations)"
+        colon: ":" # U+003A COLON
+        uses: (introducing, summarizing, salutation)
+      range:
+        authority: "Estonian practice: ranges take the en dash without
+          spaces (10–20) or « … kuni … » in running text"
+        mark: "–" # U+2013 EN DASH
+        roles:
+          numeric_range: en_dash_no_spaces
+          word_internal_join: hyphen
+          compound_name: hyphen
+          related_item_span: en_dash_no_spaces
+        forms:
+          one_char: "–" # U+2013 EN DASH
+          short: "-" # U+002D HYPHEN-MINUS
+          wave: "~" # U+007E TILDE (informal only)
+      ellipsis:
+        authority: "ÕS (kolm punkti)"
+        mark: "…" # U+2026 HORIZONTAL ELLIPSIS
+        three_periods: "..." # the typewritten alternative
+      repetition:
+        unused: true # no ditto mark convention in Estonian print
+      dash:
+        authority: "ÕS: the mõttekriips (U+2013, the thought dash) is
+          spaced on both sides in running text; the sidekriips (the
+          hyphen) joins compound words without spaces"
+        mark: "–" # U+2013 EN DASH
+        doubled_is_standard: false
+        unbreakable: false
+        spacing: both
+      emphasis:
+        unused: true # typographic styling owns emphasis; no mark
+      proper_name:
+        unused: true # no underline convention in modern Estonian print
+      separator:
+        authority: "Estonian standards practice in running text: the
+          comma separates compound identifiers' parts (EVS, osad); the
+          comma is the enumeration mark"
+        mark: "," # U+002C COMMA
+        uses: (compound_standard_identifier, title_and_chapter)
+      slash:
+        authority: "Estonian practice (kaldkriips): no spaces around
+          the solidus in abbreviations and word joins (ja/või)"
+        mark: "/" # U+002F SOLIDUS
+        position:
+          not_at_line_start: true
+          not_at_line_end: true
+      title:
+        unused: true # Estonian titles take quotation marks or italics
+      list_marker:
+        authority: "EVS standard practice (the ISO-style nesting); the
+          engines' current et bytes"
+        levels:
+          - depth: 1
+            pattern: "{n}." # 1.
+          - depth: 2
+            pattern: "{letter_lower})" # a)
+          - depth: 3
+            pattern: "{roman_lower})" # i)
+        item_separator: ";" # U+003B SEMICOLON
+        note: "The unnumbered dash list (mõttekriips) is the
+          ListHierarchy's unnumbered kind — DocumentStyle data, not a
+          punctuation mark."
+      reference:
+        authority: "not a citation standard"
+        note: "Estonian citation grammar (EVS 831 practice, the
+          references chapter) is owned by the citation style, which
+          reads the marks from this profile."
+      boundary_spacing:
+        authority: "ÕS; the engines' current et bytes"
+        rules:
+          - between: [sentence_mark, next_sentence]
+            gap: space
+            example: "lõpp. Järgmisena"
+          - between: [numeral, unit_symbol]
+            gap: space
+            example: "25 mm"
+          - inside: [parenthetical, quote]
+            gap: none
+            example: "(tekst) „tsitaat“"
+        numeral_group_separator:
+          mark: " " # U+00A0 NO-BREAK SPACE — the Estonian thousands space
+          forbidden: ","
+          note: "The grouping ALGORITHM (sizes, budgets) is the number
+            renderer's; this is the locale's separator character only.
+            The DECIMAL MARK IS NOT THIS PROFILE'S — the Estonian
+            decimal comma is document style data (standoc-models
+            `numbers:`), and the choice stays overridable at the
+            document level."
+      position:
+        authority: "conventional Estonian typography"
+        opening_may_not_end_line: (quote, parenthetical)
+        closing_may_not_open_line: (quote, parenthetical)

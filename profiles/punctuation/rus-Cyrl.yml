@@ -1,0 +1,208 @@
+# The Russian punctuation profile — one written-language code, the
+# engines' current bytes and the Russian typographic authorities.
+#
+#   rus-Cyrl  ISO 24229 spelling-system identity: languageCode rus
+#             (ISO 639-2), scriptCode Cyrl (ISO 15924).
+#
+# The census sources:
+#   1. the engines' current Russian bytes — the Russian i18n overlays of
+#      the metanorma flavours (isodoc i18n-ru.yaml and the flavour
+#      overlays), the baseline this profile reproduces;
+#   2. the Rules of Russian Orthography and Punctuation (the complete
+#      academic edition, ed. Lopatin) — quotes, the tire, enumeration
+#      and the dash spacing;
+#   3. the ITU-T editing corpus (T-REC-A.8, the editing guidelines) as
+#      the standards-publishing context — Russian is an ITU official
+#      language.
+#
+# BOUNDARY (the owner's ruling, 2026-12-09): generic Russian conventions
+# only. The decimal sign is DOCUMENT STYLE data (standoc-models
+# `numbers:` slot — the Russian decimal comma is declared there), never
+# profile data: the comma/point choice stays overridable at the document
+# level.
+#
+# The quotes' basis is the sealed package: rhoella-cldr >= 0.2.7
+# data/delimiters/ru.json (CLDR 49: « … » primary, „ … “ alternate),
+# which agrees with the tradition (ёлочки primary, лапки nested).
+#
+# This file is DATA — the l10n config a renderer reads (see
+# docs/punctuation-profile.md). rhoella holds no punctuation algorithm.
+# Every mark is byte-exact and annotated with its code point; every
+# construct names its authority or its evidence.
+schema: rhoella.punctuation/v1
+locale: rus-Cyrl
+languageCode: rus
+scriptCode: Cyrl
+aliases: [ru, ru-RU, rus]
+default_variant: default
+
+variants:
+  default:
+    label: "Russian — the Rules and the engines' current ru bytes"
+    provenance: current_flavour
+    source: "the Rules of Russian Orthography and Punctuation (the
+      complete academic edition), the Russian flavour i18n overlays, and
+      the ITU-T editing corpus (an ITU official language); the quotes'
+      basis is the sealed package (rhoella-cldr >= 0.2.7
+      data/delimiters/ru.json — CLDR 49)"
+
+    constructs:
+      sentence:
+        authority: "the Rules; the engines' current ru bytes"
+        marks:
+          declarative: "." # U+002E FULL STOP
+          interrogative: "?" # U+003F QUESTION MARK
+          exclamatory: "!" # U+0021 EXCLAMATION MARK
+        position: baseline
+        spacing: after
+      pause:
+        authority: "the Rules; the engines' current ru bytes"
+        clause: ";" # U+003B SEMICOLON
+        word: "," # U+002C COMMA
+        roles:
+          clause_boundary: clause
+          parallel_clauses: clause
+          enumerated_items: word
+          word_boundary: word
+        spacing: after
+      forbidden_marks: []
+      unused_marks:
+        # the CJK/fullwidth inventory — never emitted by this tradition
+        - "。" # U+3002 IDEOGRAPHIC FULL STOP
+        - "，" # U+FF0C FULLWIDTH COMMA
+        - "、" # U+3001 IDEOGRAPHIC COMMA
+        - "；" # U+FF1B FULLWIDTH SEMICOLON
+        - "：" # U+FF1A FULLWIDTH COLON
+        - "？" # U+FF1F FULLWIDTH QUESTION MARK
+        - "！" # U+FF01 FULLWIDTH EXCLAMATION MARK
+        - "（" # U+FF08 FULLWIDTH LEFT PARENTHESIS
+        - "）" # U+FF09 FULLWIDTH RIGHT PARENTHESIS
+        - "「" # U+300C LEFT CORNER BRACKET
+        - "」" # U+300D RIGHT CORNER BRACKET
+        - "『" # U+300E
+        - "』" # U+300F
+        - "【" # U+3010 LEFT BLACK LENTICULAR BRACKET
+        - "】" # U+3011
+        - "〔" # U+3014 LEFT TORTOISE SHELL BRACKET
+        - "〕" # U+3015
+        - "～" # U+FF5E FULLWIDTH TILDE
+        - "・" # U+30FB KATAKANA MIDDLE DOT
+        - "《" # U+300A LEFT DOUBLE ANGLE BRACKET
+        - "》" # U+300B
+        - "＿" # U+FF3F FULLWIDTH LOW LINE
+      quote:
+        authority: "the Rules (§ quotes); CLDR 49 delimiters
+          (rhoella-cldr >= 0.2.7 data/delimiters/ru.json) agree —
+          ёлочки primary, лапки nested"
+        levels:
+          - open: "«" # U+00AB LEFT-POINTING DOUBLE ANGLE QUOTATION MARK
+            close: "»" # U+00BB RIGHT-POINTING DOUBLE ANGLE QUOTATION MARK
+            role: default
+          - open: "„" # U+201E DOUBLE LOW-9 QUOTATION MARK
+            close: "“" # U+201C LEFT DOUBLE QUOTATION MARK
+            role: nested
+        nesting_rule: "outer ёлочки (« … »), inner лапки („ … “); inside
+          лапки the ёлочки return — the ranks alternate outward-in"
+      parenthetical:
+        authority: "the Rules; the engines' current ru bytes"
+        levels:
+          - open: "(" # U+0028 LEFT PARENTHESIS
+            close: ")" # U+0029 RIGHT PARENTHESIS
+            role: default
+          - open: "[" # U+005B LEFT SQUARE BRACKET
+            close: "]" # U+005D RIGHT SQUARE BRACKET
+            role: editorial_insertion
+        nesting_avoided: false
+      label:
+        authority: "the Rules (the colon introduces enumerations and
+          explanations)"
+        colon: ":" # U+003A COLON
+        uses: (introducing, summarizing, salutation)
+      range:
+        authority: "Russian practice: ranges take the en dash without
+          spaces (10–20) or « от … до … » in running text"
+        mark: "–" # U+2013 EN DASH
+        roles:
+          numeric_range: en_dash_no_spaces
+          word_internal_join: hyphen
+          compound_name: hyphen
+          related_item_span: en_dash_no_spaces
+        forms:
+          one_char: "–" # U+2013 EN DASH
+          short: "-" # U+002D HYPHEN-MINUS
+          wave: "~" # U+007E TILDE (informal only)
+      ellipsis:
+        authority: "the Rules (многоточие)"
+        mark: "…" # U+2026 HORIZONTAL ELLIPSIS
+        three_periods: "..." # the typewritten alternative
+      repetition:
+        unused: true # no ditto mark convention in Russian print
+      dash:
+        authority: "the Rules: the tire (U+2014) is the copula and
+          incise mark, spaced on both sides in running text; dialogue
+          opens with it at line start"
+        mark: "—" # U+2014 EM DASH
+        doubled_is_standard: false
+        unbreakable: false
+        spacing: both
+      emphasis:
+        unused: true # typographic styling owns emphasis; no mark
+      proper_name:
+        unused: true # no underline convention in modern Russian print
+      separator:
+        authority: "Russian standards practice in running text: the
+          comma separates compound identifiers' parts (ГОСТ Р,
+          разделы); the comma is the enumeration mark"
+        mark: "," # U+002C COMMA
+        uses: (compound_standard_identifier, title_and_chapter)
+      slash:
+        authority: "Russian practice (дробь): no spaces around the
+          solidus in abbreviations and word joins (и/или)"
+        mark: "/" # U+002F SOLIDUS
+        position:
+          not_at_line_start: true
+          not_at_line_end: true
+      title:
+        unused: true # Russian titles take quotation marks or italics
+      list_marker:
+        authority: "the Rules; the ITU-T editing corpus' structured
+          enumerations"
+        levels:
+          - depth: 1
+            pattern: "{n}." # 1.
+          - depth: 2
+            pattern: "{letter_lower})" # а)
+          - depth: 3
+            pattern: "{roman_lower})" # i)
+        item_separator: ";" # U+003B SEMICOLON
+        note: "The unnumbered dash list (tire) is the ListHierarchy's
+          unnumbered kind — DocumentStyle data, not a punctuation mark."
+      reference:
+        authority: "not a citation standard"
+        note: "Russian citation grammar (ГОСТ Р 7.0.5 practice) is owned
+          by the citation style, which reads the marks from this
+          profile."
+      boundary_spacing:
+        authority: "the Rules; the engines' current ru bytes"
+        rules:
+          - between: [sentence_mark, next_sentence]
+            gap: space
+            example: "конец. Далее"
+          - between: [numeral, unit_symbol]
+            gap: space
+            example: "25 мм"
+          - inside: [parenthetical, quote]
+            gap: none
+            example: "(текст) «цитата»"
+        numeral_group_separator:
+          mark: " " # U+00A0 NO-BREAK SPACE — the Russian thousands space
+          forbidden: ","
+          note: "The grouping ALGORITHM (sizes, budgets) is the number
+            renderer's; this is the locale's separator character only.
+            The DECIMAL MARK IS NOT THIS PROFILE'S — the Russian decimal
+            comma is document style data (standoc-models `numbers:`),
+            and the choice stays overridable at the document level."
+      position:
+        authority: "conventional Russian typography"
+        opening_may_not_end_line: (quote, parenthetical)
+        closing_may_not_open_line: (quote, parenthetical)
