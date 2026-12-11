@@ -12,35 +12,43 @@ format sink (total bytes emitted) must agree across engines before a run
 counts — a sink mismatch means one engine formatted different text, and the
 number is discarded.
 
-## Results (2026-11-30, darwin arm64, M-series, best of 3)
+## Results (2026-12-11, darwin arm64, M-series, best of 3)
 
 | engine | parse (µs / 16.4 KB) | parse MB/s | format (µs/op) | sink |
 |---|---|---|---|---|
-| rhoella-rs | 109.3 | 146.4 | 0.10 | 134400 |
-| fluent-rs 0.16 | 66.8 | 239.4 | 0.10 | 134400 |
+| rhoella-rs | 97.4 | 172.2 | 0.10 | 134400 |
+| fluent-rs 0.16 | 64.2 | 261.2 | 0.10 | 134400 |
 | rhoella-ts | 562 | 28.3 | 0.37 | 131400 |
 | fluent.js 0.19 | 769 | 20.7 | 0.39 | 131400 |
 | rhoella-py | 3103 | 5.1 | 1.63 | 131400 |
 | python-fluent 0.4 | 22815 | 0.7 | 4.36 | 131400 |
 | rhoella-ruby | 5204 | 3.1 | 1.49 | 131400 |
 
-\* the rust pair ran with the pre-catalog-fix term-attr lines
-included, so its sink stands apart; the ts/js pair was rerun together
-(2026-11-30, best of 6 at 400/600 iterations) and its sink agrees at
-131400. Within a pair the sink always agrees, which is the
-requirement.
+\* the rust pair was rerun 2026-12-11 after the single-pass parse
+rewrite (the ts/js/py/ruby rows keep their 2026-11-30 numbers); the
+rust sink stands apart because the rust pair ran with the
+pre-catalog-fix term-attr lines included. Within a pair the sink
+always agrees, which is the requirement.
 
 ## Verdict against "beat the reference runtimes everywhere"
 
-- **rust**: fluent-rs still parses **1.6× faster** than rhoella-rs
-  (66.8 vs 109.3 µs — it reads the buffer with a single-pass cursor;
-  rhoella walks a line machine and re-scans section bytes); format is
-  a tie (0.10 vs 0.10 µs/op, with rhoella-rs edging ahead in quiet
-  runs). The 2026-11-30 campaign closed most of the flagship gap
-  (2.8× on this table: 310 → 109 µs parse, 0.57 → 0.10 µs format) via
-  lazy parse-failure construction, a deferred id index, a lazy line
-  cursor, one-pass element construction and a zero-copy span store
-  whose owned tree materializes on first format.
+- **rust**: fluent-rs still parses **~1.5× faster** than rhoella-rs
+  (64.2 vs 97.4 µs); format is a tie (0.10 vs 0.10 µs/op). The
+  2026-11-30 campaign closed most of the flagship gap (2.8× on the
+  old table: 310 → 109 µs parse, 0.57 → 0.10 µs format) via lazy
+  parse-failure construction, a deferred id index, a lazy line cursor,
+  one-pass element construction and a zero-copy span store whose owned
+  tree materializes on first format. The 2026-12-11 rewrite replaced
+  the line machine itself with a single-pass cursor — one fused scan
+  per line (end, indent, blankness, brace delta), sections as byte
+  ranges with the indent minimum folded in as lines join, the
+  interior-blank decision deferred to the next non-blank line instead
+  of a forward rescan, and multi-line joins appended straight into the
+  resource text (one copy): ~120 → ~98 µs on this corpus, criterion
+  `parse/small` 4.29 → 2.87 µs and `parse/large-400-messages`
+  181 → 137 µs, the parse surface byte-identical (rhoella-rs#33).
+  What remains is the owned-text design itself — the resource copy and
+  the per-pattern span vectors — against fluent-rs's zero-copy AST.
 - **typescript**: rhoella-ts parses **1.4× faster** than fluent.js
   (562 vs 769 µs — the parse allocation churn is fixed: shared junk
   signal instead of per-entry Error construction, sticky regexes over
@@ -55,7 +63,7 @@ requirement.
 
 ```sh
 # rust pair (both engines in one binary)
-cd bench/rs && cargo run --release -- \
+cd bench/rs && cargo run --release --bin rhoella-fluent-bench -- \
   ../../testsuite/upstream/fixtures ../catalog.ftl 3000 300
 
 # ruby
