@@ -1,21 +1,23 @@
 # The Estonian punctuation profile — one written-language code, the
-# engines' current bytes and the Estonian normative authorities (EVS
-# style).
+# Estonian normative authorities (ÕS, EVS style).
 #
 #   est-Latn  ISO 24229 spelling-system identity: languageCode est
 #             (ISO 639-2), scriptCode Latn (ISO 15924).
 #
 # The census sources:
-#   1. the engines' current Estonian bytes — the Estonian i18n overlays
-#      of the metanorma flavours (isodoc i18n-et.yaml and the flavour
-#      overlays), the baseline this profile reproduces;
-#   2. Estonian orthography practice — the Orthography Dictionary
-#      (Õigekeelsussõnaraamat, ÕS) punctuation chapter and EVS (Eesti
-#      Standardikeskus) standard practice — quotes, the mõttekriips and
-#      the sidekriips, enumeration;
-#   3. the sealed package's data/delimiters/et.json (CLDR 49: „ … “
+#   1. Estonian orthography practice — the EKI teatmik's extended
+#      spelling rules (Mõttekriips, Jutumärgid), with the Orthography
+#      Dictionary (Õigekeelsussõnaraamat, ÕS) punctuation chapter and
+#      EVS (Eesti Standardikeskus) standard practice — quotes, the
+#      mõttekriips and the sidekriips, enumeration;
+#   2. the sealed package's data/delimiters/et.json (CLDR 49: „ … “
 #      primary, ‚ … ‘ alternate), which agrees with the orthography
 #      tradition.
+#
+# NOTE: the metanorma engines carry NO Estonian i18n overlay (isodoc's
+# language set is ar, de, en, es, fr, ja, ko, ru, zh-Hans, zh-Hant), so
+# this profile prescribes from the Estonian authorities alone — there
+# are no engines' current et bytes to reproduce (audit 2026-12-11).
 #
 # BOUNDARY (the owner's ruling, 2026-12-09): generic Estonian
 # conventions only. The decimal sign is DOCUMENT STYLE data
@@ -36,17 +38,18 @@ default_variant: default
 
 variants:
   default:
-    label: "Estonian — ÕS and EVS practice and the engines' current et bytes"
-    provenance: current_flavour
+    label: "Estonian — ÕS and EVS practice"
+    provenance: prescribed
     source: "the Orthography Dictionary (Õigekeelsussõnaraamat)
-      punctuation chapter, EVS (Eesti Standardikeskus) standard
-      practice, the Estonian flavour i18n overlays; the quotes' basis
+      punctuation chapter, the EKI teatmik's extended spelling rules,
+      EVS (Eesti Standardikeskus) standard practice; the quotes' basis
       is the sealed package (rhoella-cldr >= 0.2.7
-      data/delimiters/et.json — CLDR 49)"
+      data/delimiters/et.json — CLDR 49). No engine overlay exists for
+      Estonian; the authorities are the baseline."
 
     constructs:
       sentence:
-        authority: "ÕS; the engines' current et bytes"
+        authority: "ÕS"
         marks:
           declarative: "." # U+002E FULL STOP
           interrogative: "?" # U+003F QUESTION MARK
@@ -54,7 +57,7 @@ variants:
         position: baseline
         spacing: after
       pause:
-        authority: "ÕS; the engines' current et bytes"
+        authority: "ÕS"
         clause: ";" # U+003B SEMICOLON
         word: "," # U+002C COMMA
         roles:
@@ -102,7 +105,7 @@ variants:
         nesting_rule: "outer double („ … “), inner single (‚ … ‘);
           inside the innermost the doubles return — the ranks alternate"
       parenthetical:
-        authority: "ÕS; the engines' current et bytes"
+        authority: "ÕS"
         levels:
           - open: "(" # U+0028 LEFT PARENTHESIS
             close: ")" # U+0029 RIGHT PARENTHESIS
@@ -163,8 +166,7 @@ variants:
       title:
         unused: true # Estonian titles take quotation marks or italics
       list_marker:
-        authority: "EVS standard practice (the ISO-style nesting); the
-          engines' current et bytes"
+        authority: "EVS standard practice (the ISO-style nesting)"
         levels:
           - depth: 1
             pattern: "{n}." # 1.
@@ -182,7 +184,7 @@ variants:
           references chapter) is owned by the citation style, which
           reads the marks from this profile."
       boundary_spacing:
-        authority: "ÕS; the engines' current et bytes"
+        authority: "ÕS"
         rules:
           - between: [sentence_mark, next_sentence]
             gap: space
