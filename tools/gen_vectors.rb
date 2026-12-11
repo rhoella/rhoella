@@ -143,7 +143,17 @@ Dir.mkdir(PUNCT_DIR) unless Dir.exist?(PUNCT_DIR)
 Dir.children(PUNCT_DIR).grep_v(/\Amanifest\.json\z/).each do |stale|
   File.delete(File.join(PUNCT_DIR, stale))
 end
-family = { "schema" => "rhoella.punctuation/v1", "profiles" => {} }
+# The family manifest PROJECTS the seal's legacy map — the ports'
+# loaders read it from here (the Ruby loader reads the seal directly).
+# The projection was silently lost in the #105 squash once: the guard
+# below fails the generation loudly instead.
+seal_manifest = JSON.parse(File.read("profiles/punctuation/manifest.json"))
+family = {
+  "schema" => "rhoella.punctuation/v1",
+  "profiles" => {},
+  "legacy" => seal_manifest["legacy"] || {},
+}
+raise "the legacy projection is empty — the seal carries no legacy rows?" if family["legacy"].empty?
 Dir.glob("profiles/punctuation/*.yml").sort.each do |path|
   data = YAML.safe_load(File.binread(path))
   locale = data["locale"]
