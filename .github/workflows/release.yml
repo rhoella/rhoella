@@ -105,7 +105,7 @@ jobs:
       - name: Re-lock the bundle at the bumped version
         run: |
           set -euo pipefail
-          bundle lock --quiet
+          bundle lock
           if [ "$(git diff --numstat -- Gemfile.lock | awk '{print $1 + $2}')" != 4 ]; then
             echo "::error::the re-lock must move exactly the two rhoella version entries"; git diff -- Gemfile.lock; exit 64
           fi
