@@ -351,7 +351,12 @@ module Rhoella
 
   class Bundle
     DEFAULT_LOCALES = ["en-US"].freeze
-    attr_reader :messages, :functions, :locales, :use_isolating
+    # A construction-time error record (fluent-rs's FluentError set):
+    # `type` is "Parser" (junk and degenerate entries, recorded as the
+    # resource is added) or "Overriding" (a duplicate message or
+    # function registration — the first definition wins).
+    Error = Struct.new(:type, :desc, keyword_init: true)
+    attr_reader :messages, :functions, :locales, :use_isolating, :errors
 
     # `use_isolating` defaults to FALSE. fluent.js and fluent-rs default
     # to true because they target display surfaces; this engine feeds
@@ -368,6 +373,7 @@ module Rhoella
       @functions = functions
       @use_isolating = use_isolating
       @transform = transform
+      @errors = []
     end
 
     # The bundle-level transform (fluent-rs's transform option): a
@@ -381,14 +387,44 @@ module Rhoella
     # rendered positional arguments and named options (strings), and
     # returns the rendered string. Argument errors raise FunctionError
     # (rendered as the `FN()` fallback); the registry is per-bundle.
+    # A duplicate registration records an Overriding error and keeps
+    # the first definition (fluent-rs semantics).
     def register(name, callable)
-      @functions[name] = callable
+      if @functions.key?(name)
+        @errors << Error.new(type: "Overriding", desc: "function #{name} is already registered")
+      else
+        @functions[name] = callable
+      end
       self
     end
 
+    # A duplicate message id records an Overriding error and keeps the
+    # first definition (fluent-rs semantics — the allowOverrides=false
+    # default); parser junk and degenerate entries record Parser errors.
     def add_resource(source)
-      Parser.parse(source).each { |message| @messages[message.id] = message }
+      Parser.parse(source, errors: @errors).each do |message|
+        if @messages.key?(message.id)
+          @errors << Error.new(type: "Overriding",
+                               desc: "message #{message.id} is already defined")
+        else
+          @messages[message.id] = message
+        end
+      end
       self
+    end
+
+    # Whether a PUBLIC message is present (fluent-rs's has_message):
+    # terms never are, and an entry counts only when it carries a
+    # parsed value or at least one attribute with a parsed value —
+    # junk and the degenerate no-value shapes are not messages.
+    def has_message?(id)
+      return false if id.start_with?("-")
+
+      message = @messages[id]
+      return false unless message
+      return true if message.pattern && !message.pattern.empty?
+
+      message.attributes.values.any? { |pattern| pattern && !pattern.empty? }
     end
 
     def format(id, vars = {}, attribute = nil)
@@ -441,18 +477,20 @@ module Rhoella
     UPPERCASE = /\A[A-Z][A-Z0-9_-]*\z/.freeze
 
     class << self
-      def parse(source)
+      # `errors:` is an optional sink collecting Error records for junk
+      # and degenerate entries — the bundle's construction-error list.
+      def parse(source, errors: nil)
         lines = source.split(/\r\n|\r|\n/, -1)
         lines.pop if lines.last&.empty? && lines.size > 1
         messages = []
         block = nil
         lines.each_with_index do |line, i|
           if (match = ID_LINE.match(line))
-            messages.concat(close_block(block))
+            messages.concat(close_block(block, errors))
             block = Block.new(id: match[1], value: [match[2]], attrs: {})
             block.current = :value
           elsif COMMENT.match?(line) || (line.strip.empty? && block.nil?)
-            messages.concat(close_block(block))
+            messages.concat(close_block(block, errors))
             block = nil
           elsif line.strip.empty?
             next if block.nil?
@@ -466,7 +504,7 @@ module Rhoella
             if nxt&.match?(/\A[ \t]/) || (nxt && unbalanced?(block))
               block.current_section << ""
             else
-              messages.concat(close_block(block))
+              messages.concat(close_block(block, errors))
               block = nil
             end
           elsif block && line =~ /\A[ \t]/ &&
@@ -483,32 +521,53 @@ module Rhoella
           elsif block
             # An unindented, brace-balanced line ends the block; the
             # line itself is junk outside any message.
-            messages.concat(close_block(block))
+            messages.concat(close_block(block, errors))
+            record_error(errors, "Parser", "junk line #{line.inspect}")
             block = nil
           else
             # Junk outside any message: consumed, parsing continues.
+            record_error(errors, "Parser", "junk line #{line.inspect}")
           end
         end
-        messages.concat(close_block(block))
+        messages.concat(close_block(block, errors))
         messages.compact
       end
 
-      # A block closes into a Message when its joined patterns parse;
-      # a pattern that fails to parse is Junk — the entry is dropped
-      # and parsing continues.
-      def close_block(block)
-        return [] if block.nil?
-
-        [build(block)].compact
+      def record_error(errors, type, desc)
+        errors&.push(Bundle::Error.new(type: type, desc: desc))
       end
 
-      def build(block)
+      # A block closes into a Message; junk (a value that fails to
+      # parse) drops the entry, a broken ATTRIBUTE drops just that
+      # attribute (upstream handles partial messages), and the
+      # degenerate shapes upstream rejects are kept but recorded.
+      def close_block(block, errors)
+        return [] if block.nil?
+
+        [build(block, errors)].compact
+      end
+
+      def build(block, errors)
         pattern = parse_section(block.value)
         # An attributes-only message has no value (upstream NoValue).
         pattern = nil if block.value.all? { |l| l.strip.empty? }
-        attributes = block.attrs.transform_values { |lines| parse_section(lines) }
+        attributes = {}
+        block.attrs.each do |name, lines|
+          begin
+            attributes[name] = parse_section(lines)
+          rescue Rhoella::Error
+            record_error(errors, "Parser",
+                         "broken attribute .#{name} on #{block.id}")
+          end
+        end
+        if pattern.nil? && attributes.empty?
+          record_error(errors, "Parser", "no value on #{block.id}")
+        elsif attributes.values.any?(&:empty?)
+          record_error(errors, "Parser", "no attribute value on #{block.id}")
+        end
         Bundle::Message.new(id: block.id, pattern: pattern, attributes: attributes)
       rescue Rhoella::Error
+        record_error(errors, "Parser", "broken value on #{block.id}")
         nil
       end
 
