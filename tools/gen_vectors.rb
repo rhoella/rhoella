@@ -111,6 +111,80 @@ errors = ERROR_CASES.to_h do |case_id, resource, message_id|
 end
 File.write("testsuite/semantics/expected/errors.json", JSON.pretty_generate(errors))
 
+# Raw-pattern parse failures: the message TEXT is the contract — every
+# leg renders the reference's wording, character window and all. The
+# error vectors above pin the error class only, which is how three legs
+# drifted to "near" where the reference says "at" (found through the
+# Ruby gem's native lane). Each case carries its pattern, variables and
+# ad-hoc messages inline: the raw-format entry point takes no resource
+# file. A case that PARSES records its rendered value — the argument
+# grammar the gem's native core once lacked is pinned here too.
+PARSE_VARS = { "x" => "1", "obj" => "o" }.freeze
+PARSE_MESSAGES = { "foo" => "F", "-t" => "T" }.freeze
+PARSE_CASES = [
+  # the argument grammar (rhoella-rs >= 0.3.9): nested calls and member
+  # references inside call arguments
+  ["nested-call-argument", "{ NUMBER(IDENTITY(1)) }"],
+  ["member-reference-argument", "{ NUMBER($obj.attr) }"],
+  # positional parse failures — every message carries a context window
+  ["empty-placeable", "{ }"],
+  ["number-placeable", "{ 1 }"],
+  ["bare-variable", "{ $ }"],
+  ["bad-argument-star", "{ NUMBER(*) }"],
+  ["selector-without-arms", "{ $x -> }"],
+  ["selector-unclosed-arm-key", "{ $x -> [one }"],
+  ["term-dot-identifier", "{ -t. }"],
+  ["call-argument-missing", "{ NUMBER( }"],
+  ["call-argument-unterminated", "{ NUMBER($x }"],
+  ["call-argument-trailing-comma", "{ NUMBER($x, }"],
+  ["call-argument-named-value-missing", "{ NUMBER($x: 1) }"],
+  ["call-argument-two-positional", "{ NUMBER(1 2) }"],
+  ["call-argument-leading-comma", "{ NUMBER(, ) }"],
+  ["placeable-unclosed", "{ NUMBER($x) "],
+  ["placeable-double-closed", "{ NUMBER($x)) }"],
+  ["variable-attribute-placeable", "{ $x.attr }"],
+  ["junk-in-placeable", "{ foo bar }"],
+  ["empty-variant", "{ $x -> *[one] { } }"],
+  ["attribute-access-placeable", "{ .attr }"],
+  ["attribute-assignment-placeable", "{ .a = 1 }"],
+  ["nested-select-variant-key", "{ $x -> *[one] { [two] b } }"],
+  # non-positional parse failures
+  ["unterminated-string", "{ \"abc }"],
+  ["bad-escape", "{ \"a\\qb\" }"],
+  ["bad-unicode-escape-range", "{ \"a\\u{110000}\" }"],
+  ["bad-unicode-escape-short", "{ \"a\\u00\" }"],
+  ["selector-without-default", "{ $x -> [one] a }"],
+  ["function-without-arguments", "{ NUMBER }"],
+  ["message-not-callable", "{ foo() }"],
+  ["term-value-selector", "{ -t -> *[one] a }"],
+  # the character window: ten characters back, twenty forward, on
+  # character boundaries — a multibyte run and a long prefix pin it
+  ["multibyte-context", "日本語 { $x -> }"],
+  ["long-prefix-context", "0123456789abcdefghij { NUMBER($x }"],
+  # cases that PARSE: the rendered value is the contract
+  ["message-reference", "{ foo }"],
+  ["term-reference", "{ -t }"],
+  ["message-attribute-missing", "{ foo.attr }"],
+  ["term-attribute-missing", "{ -t.foo }"],
+  ["bare-term-sign", "{ - }"],
+  ["selector-newline-arm", "{ $x ->\n *[one] a }"],
+  ["nested-select", "{ $x -> [one] { $y -> *[other] inner } *[other] outer }"],
+].freeze
+
+parse_errors = PARSE_CASES.to_h do |case_id, pattern|
+  vars = PARSE_VARS
+  messages = PARSE_MESSAGES
+  entry = { "pattern" => pattern, "vars" => vars, "messages" => messages }
+  begin
+    entry["expected"] = Rhoella.format(pattern, vars, messages)
+  rescue Rhoella::ParseError => e
+    entry["error"] = e.message
+  end
+  [case_id, entry]
+end
+File.write("testsuite/semantics/expected/parse-errors.json",
+           JSON.pretty_generate(parse_errors) + "\n")
+
 # ---- The punctuation family (rhoella#93) --------------------------------
 # Two artifacts, both generated from the sealed profiles (the arbiter is
 # the AUTHORED YAML; the loader is the reference reader):

@@ -25,26 +25,35 @@ RSpec.describe "the Rust engine binding", if: Rhoella::Native.available? do
   it "matches the reference spellout, ordinal and list surfaces" do
     %w[en fr de ja zh ru].each do |locale|
       [0, 1, 2, 5, 21, 100, 1234].each do |number|
-        expect(Rhoella::Native.spellout(number, locale)).to eq(Rhoella::Cldr.spellout(number, locale: locale))
-        expect(Rhoella::Native.ordinal(number, locale)).to eq(Rhoella::Cldr.ordinal(number, locale: locale))
+        expect(Rhoella::Native.spellout(number, locale))
+          .to eq(with_ruby_engine { Rhoella::Cldr.spellout(number, locale: locale) })
+        expect(Rhoella::Native.ordinal(number, locale))
+          .to eq(with_ruby_engine { Rhoella::Cldr.ordinal(number, locale: locale) })
       end
     end
-    expect(Rhoella::Native.list(%w[a b c], "en")).to eq(Rhoella::Cldr.list(%w[a b c], locale: "en"))
-    expect(Rhoella::Native.list(%w[a b c], "fr", conj: "or")).to eq(Rhoella::Cldr.list(%w[a b c], locale: "fr", conj: "or"))
+    expect(Rhoella::Native.list(%w[a b c], "en"))
+      .to eq(with_ruby_engine { Rhoella::Cldr.list(%w[a b c], locale: "en") })
+    expect(Rhoella::Native.list(%w[a b c], "fr", conj: "or"))
+      .to eq(with_ruby_engine { Rhoella::Cldr.list(%w[a b c], locale: "fr", conj: "or") })
   end
 
   it "matches the reference display-name, calendar and number surfaces" do
     %w[en fr ja].each do |locale|
-      expect(Rhoella::Native.calendar_symbols(locale)).to eq(Rhoella::Cldr.calendar_symbols(locale))
-      expect(Rhoella::Native.number_symbols(locale)).to eq(Rhoella::Cldr.number_symbols(locale))
-      expect(Rhoella::Native.number_format(locale)).to eq(Rhoella::Cldr.number_format(locale))
-      expect(Rhoella::Native.display_name("de", locale)).to eq(Rhoella::Cldr.display_name("de", locale))
+      expect(Rhoella::Native.calendar_symbols(locale))
+        .to eq(with_ruby_engine { Rhoella::Cldr.calendar_symbols(locale) })
+      expect(Rhoella::Native.number_symbols(locale))
+        .to eq(with_ruby_engine { Rhoella::Cldr.number_symbols(locale) })
+      expect(Rhoella::Native.number_format(locale))
+        .to eq(with_ruby_engine { Rhoella::Cldr.number_format(locale) })
+      expect(Rhoella::Native.display_name("de", locale))
+        .to eq(with_ruby_engine { Rhoella::Cldr.display_name("de", locale) })
       expect(Rhoella::Native.display_name("JP", locale, kind: "territory"))
-        .to eq(Rhoella::Cldr.display_name("JP", locale, kind: :territory))
+        .to eq(with_ruby_engine { Rhoella::Cldr.display_name("JP", locale, kind: :territory) })
     end
-    expect(Rhoella::Native.list_patterns).to eq(Rhoella::Cldr.list_patterns)
-    expect(Rhoella::Native.plural_rules("ru")).to eq(Rhoella::Cldr.plural_rules("ru"))
-    expect(Rhoella::Native.rbnf("ja")).to eq(Rhoella::Cldr.rbnf("ja"))
+    expect(Rhoella::Native.list_patterns).to eq(with_ruby_engine { Rhoella::Cldr.list_patterns })
+    expect(Rhoella::Native.plural_rules("ru"))
+      .to eq(with_ruby_engine { Rhoella::Cldr.plural_rules("ru") })
+    expect(Rhoella::Native.rbnf("ja")).to eq(with_ruby_engine { Rhoella::Cldr.rbnf("ja") })
   end
 
   it "matches the reference collation keys and comparisons" do
@@ -52,9 +61,9 @@ RSpec.describe "the Rust engine binding", if: Rhoella::Native.available? do
     [nil, "de", "sv", "ja", "zh"].each do |locale|
       pairs.each do |a, b|
         expect(Rhoella::Native.collation_sort_key(a, locale: locale))
-          .to eq(Rhoella::Collation.sort_key(a, locale: locale))
+          .to eq(with_ruby_engine { Rhoella::Collation.sort_key(a, locale: locale) })
         expect(Rhoella::Native.collation_compare(a, b, locale: locale))
-          .to eq(Rhoella::Collation.compare(a, b, locale: locale))
+          .to eq(with_ruby_engine { Rhoella::Collation.compare(a, b, locale: locale) })
       end
     end
   end
@@ -92,6 +101,28 @@ RSpec.describe "the Rust engine binding", if: Rhoella::Native.available? do
     end
     expect(native).to eq(reference)
     expect(native).to include("⁨X⁩")
+  end
+
+  it "matches the reference parse-error messages and the argument grammar" do
+    cases = JSON.parse(File.read(File.expand_path("../testsuite/semantics/expected/parse-errors.json", __dir__)))
+    expect(cases.size).to be > 0
+    cases.each do |case_id, entry|
+      native = begin
+        Rhoella::Native.format(entry["pattern"], entry["vars"], entry["messages"])
+      rescue Rhoella::ParseError => e
+        "error: #{e.message}"
+      end
+      reference = with_ruby_engine do
+        begin
+          Rhoella.format(entry["pattern"], entry["vars"], entry["messages"])
+        rescue Rhoella::ParseError => e
+          "error: #{e.message}"
+        end
+      end
+      expect(native).to eq(reference), case_id
+      want = entry["error"] ? "error: #{entry['error']}" : entry["expected"]
+      expect(native).to eq(want), case_id
+    end
   end
 
   def with_ruby_engine
