@@ -20,6 +20,13 @@
 #                  → the tag push runs the native legs: platform gems first
 #                  → source-publish waits for the whole platform set, then
 #                    pushes the source gem built from the tagged tree
+# RECOVERY (rhoella#128-wave): the platform push is idempotent per gem
+# (a (version, platform) already on rubygems.org is skipped), so a
+# re-run of a failed tag run — or a `next_version=platforms` dispatch,
+# which rebuilds the current version's platform set from its TAGGED tree
+# and pushes only the missing variants — cannot double-push. Finish the
+# recovery with `next_version=skip`, whose wait step holds the source gem
+# back until every platform variant of the version is up.
 # The source gem cannot go through the reusable workflow: its idempotency
 # guard is version-scoped, so once the platform gems of a version are up it
 # skips the source gem's push and reports success (0.3.4, first run of this
@@ -32,8 +39,11 @@ on:
     inputs:
       next_version:
         description: |
-          Next release version: x.y.z (or `patch`), or `skip` to (re)push the
-          source gem of the current version. Platform gems always publish first.
+          Next release version: x.y.z (or `patch`), `skip` to (re)push the
+          source gem of the current version, or `platforms` to rebuild and
+          push the current version's platform set (idempotent per gem —
+          variants already on rubygems.org are skipped). Platform gems
+          always publish first.
         required: true
         default: 'skip'
   repository_dispatch:
@@ -52,7 +62,7 @@ permissions:
 jobs:
   bump:
     name: Open the release PR
-    if: github.event_name == 'workflow_dispatch' && github.event.inputs.next_version != 'skip'
+    if: github.event_name == 'workflow_dispatch' && github.event.inputs.next_version != 'skip' && github.event.inputs.next_version != 'platforms'
     runs-on: ubuntu-22.04
     outputs:
       version: ${{ steps.version.outputs.version }}
@@ -176,13 +186,30 @@ jobs:
 
   # The native leg: build the platform gems for the tag and push them
   # with RubyGems trusted publishing. One release workflow, one tag.
+  # The `platforms` dispatch re-runs the leg for the current version's
+  # tag without a bump — the recovery path when a tag run's publish
+  # died mid-set (rhoella#128-wave: the RubyGems 503).
   native-ci-data:
-    if: github.event_name == 'push'
+    if: github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && github.event.inputs.next_version == 'platforms')
     runs-on: ubuntu-22.04
     outputs:
       result: ${{ steps.fetch.outputs.result }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - name: Move to the tagged tree of the current version
+        if: github.event_name == 'workflow_dispatch'
+        run: |
+          set -euo pipefail
+          version=$(sed -nE 's/^[[:space:]]*VERSION = "([0-9]+\.[0-9]+\.[0-9]+)"/\1/p' reference/ruby/rhoella/version.rb)
+          if [ -z "$version" ]; then
+            echo "::error::no VERSION assignment in reference/ruby/rhoella/version.rb"; exit 64
+          fi
+          if ! git rev-parse -q --verify "refs/tags/v$version^{commit}" > /dev/null; then
+            echo "::error::no tag v$version — dispatch next_version=$version instead"; exit 64
+          fi
+          git checkout --quiet --detach "refs/tags/v$version"
       - uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca # stable
       - name: Assert the ext lock is consistent with the manifests
         run: cargo metadata --locked --format-version 1 --manifest-path ext/rhoella_native/Cargo.toml > /dev/null
@@ -197,7 +224,7 @@ jobs:
   native-build:
     name: Build native gems
     needs: native-ci-data
-    if: github.event_name == 'push'
+    if: github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && github.event.inputs.next_version == 'platforms')
     runs-on: ubuntu-22.04
     strategy:
       fail-fast: false
@@ -205,6 +232,17 @@ jobs:
         ruby-platform: ${{ fromJSON(needs.native-ci-data.outputs.result).supported-ruby-platforms }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - name: Move to the tagged tree of the current version
+        if: github.event_name == 'workflow_dispatch'
+        run: |
+          set -euo pipefail
+          version=$(sed -nE 's/^[[:space:]]*VERSION = "([0-9]+\.[0-9]+\.[0-9]+)"/\1/p' reference/ruby/rhoella/version.rb)
+          if [ -z "$version" ]; then
+            echo "::error::no VERSION assignment in reference/ruby/rhoella/version.rb"; exit 64
+          fi
+          git checkout --quiet --detach "refs/tags/v$version"
       - uses: ruby/setup-ruby@7eaac3fe3108dfb746bef3a3c1a21344d57923c7 # v1
         with:
           ruby-version: "3.4"
@@ -222,7 +260,7 @@ jobs:
   native-publish:
     name: Publish platform gems
     needs: native-build
-    if: github.event_name == 'push'
+    if: github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && github.event.inputs.next_version == 'platforms')
     runs-on: ubuntu-22.04
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -238,14 +276,30 @@ jobs:
         uses: rubygems/configure-rubygems-credentials@c6ca7f4bac0e29c9bde8eeae0a0a986b27efa05f # main
       - name: Push platform gems
         run: |
+          set -euo pipefail
           shopt -s nullglob
           gems=(pkg/*.gem)
           if [ ${#gems[@]} -eq 0 ]; then
             echo "no platform gems were built" >&2
             exit 1
           fi
+          # The (version, platform) pairs rubygems.org already carries: a
+          # variant whose push landed before a later failure (the 503 of
+          # the #128-wave) must be skipped, not re-pushed.
+          published=$(curl -fsSL "https://rubygems.org/api/v1/versions/rhoella.json" 2> /dev/null \
+            | jq -r '.[] | "\(.number):\(.platform)"' | sort -u || true)
           for gem in "${gems[@]}"; do
-            echo "pushing $gem"
+            base=$(basename "$gem" .gem)
+            version=$(sed -nE 's/^rhoella-([0-9]+\.[0-9]+\.[0-9]+)-.*/\1/p' <<< "$base")
+            platform=${base#"rhoella-$version-"}
+            if [ -z "$version" ] || [ -z "$platform" ]; then
+              echo "::error::cannot parse version/platform from $base"; exit 64
+            fi
+            if printf '%s\n' "$published" | grep -qxF "$version:$platform"; then
+              echo "skipping $base — already on rubygems.org"
+              continue
+            fi
+            echo "pushing $base"
             gem push "$gem"
           done
 
