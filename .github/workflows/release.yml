@@ -63,6 +63,9 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           token: ${{ secrets.RHOELLA_CI_PAT_TOKEN }}
+      - uses: ruby/setup-ruby@7eaac3fe3108dfb746bef3a3c1a21344d57923c7 # v1
+        with:
+          ruby-version: "4.0"
       - name: Resolve the version
         id: version
         env:
@@ -94,6 +97,18 @@ jobs:
           fi
           echo "version=$next" >> "$GITHUB_OUTPUT"
           echo "bumping $current -> $next"
+      # The lock's PATH entry tracks the gemspec version: a bump without
+      # a re-lock leaves it stale, and the frozen `bundle install` of the
+      # main-push CI (the source-gem job runs only there) fails at the
+      # NEXT release. `bundle lock` re-resolves without building the
+      # native extension, so the bump job needs no Rust toolchain.
+      - name: Re-lock the bundle at the bumped version
+        run: |
+          set -euo pipefail
+          bundle lock --quiet
+          if [ "$(git diff --numstat -- Gemfile.lock | awk '{print $1 + $2}')" != 4 ]; then
+            echo "::error::the re-lock must move exactly the two rhoella version entries"; git diff -- Gemfile.lock; exit 64
+          fi
       - name: Commit as rhoella-ci and open the release PR
         run: |
           set -euo pipefail
@@ -107,7 +122,7 @@ jobs:
           git config user.email "$RHOELLA_CI_EMAIL"
           branch="release/v$version"
           git checkout -b "$branch"
-          git add reference/ruby/rhoella/version.rb
+          git add reference/ruby/rhoella/version.rb Gemfile.lock
           git commit -m "Bump version to $version"
           # A fresh dispatch re-targets the branch (a re-run after a partial
           # failure must not pile a second bump onto the old one).
