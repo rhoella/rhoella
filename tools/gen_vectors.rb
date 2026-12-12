@@ -161,6 +161,17 @@ PARSE_CASES = [
   # character boundaries — a multibyte run and a long prefix pin it
   ["multibyte-context", "日本語 { $x -> }"],
   ["long-prefix-context", "0123456789abcdefghij { NUMBER($x }"],
+  # surrogate pairs straddling adjacent placeables (rhoella-rs#38:
+  # the core flushed the run per placeable and produced U+FFFD pairs
+  # where the reference merges adjacent text)
+  ["surrogate-straddle-emoji", "{\"\\uD83D\"}{\"\\uDE02\"}"],
+  ["surrogate-straddle-flag", "{\"\\uD83C\"}{\"\\uDFF4\"}"],
+  ["surrogate-lone-high", "{\"\\uD83D\"}"],
+  ["surrogate-text-between", "{\"\\uD83D\"}x{\"\\uDE02\"}"],
+  ["surrogate-literal-then-text", "{\"\\uD83D\"} end"],
+  ["surrogate-text-then-literal", "start {\"\\uDE02\"}"],
+  ["surrogate-var-between", "{\"\\uD83D\"}{$x}{\"\\uDE02\"}"],
+  ["surrogate-select-after-literal", "{\"\\uD83D\"}{$x -> [a] A *[other] O}"],
   # cases that PARSE: the rendered value is the contract
   ["message-reference", "{ foo }"],
   ["term-reference", "{ -t }"],
