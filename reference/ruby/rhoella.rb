@@ -229,6 +229,32 @@ module Rhoella
     Cldr.display_name(code, locale, kind: kind)
   end
 
+  # The unit vocabulary (the units-domain model): the localized display
+  # names, per-count patterns and compound patterns a renderer needs to
+  # localize a measurement — the number itself renders in plurimath
+  # (rhoella#36); rhoella owns the vocabulary and substitutes nothing, a
+  # pattern's {0} (and {1}) is the host's to fill. nil for a locale the
+  # package lacks — the locale-function fallback law; loud CldrErrors
+  # for an unknown form/compound/category and a unit the package does
+  # not carry (no English fallback).
+  def self.unit_name(unit, locale: "en-US", form: "long")
+    return Native.unit_name(unit, locale, form: form) if Native.active?
+
+    Cldr.unit_name(unit, locale, form: form)
+  end
+
+  def self.unit_pattern(unit, count:, locale: "en-US", form: "long")
+    return Native.unit_pattern(unit, count, locale, form: form) if Native.active?
+
+    Cldr.unit_pattern(unit, count: count, locale: locale, form: form)
+  end
+
+  def self.unit_compound_pattern(compound, count: nil, locale: "en-US", form: "long")
+    return Native.unit_compound_pattern(compound, count, locale, form: form) if Native.active?
+
+    Cldr.unit_compound_pattern(compound, count: count, locale: locale, form: form)
+  end
+
   # The CLDR plural category for a number in a locale (delegates to the
   # package-fed evaluator behind the plural selectors). `type:` selects
   # the CLDR table: :cardinal (default) or :ordinal.

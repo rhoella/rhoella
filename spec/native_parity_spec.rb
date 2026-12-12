@@ -103,6 +103,59 @@ RSpec.describe "the Rust engine binding", if: Rhoella::Native.available? do
     expect(native).to include("⁨X⁩")
   end
 
+  it "matches the reference unit vocabulary" do
+    forms = %w[long short narrow]
+    units = %w[length-kilometer length-meter speed-kilometer-per-hour
+               duration-day mass-kilogram volume-liter
+               energy-kilowatt-hour digital-gigabyte]
+    counts = %w[0 1 2 3 5 11 21 101 1.5 0.5]
+    %w[en-US fr de ja ru be ar pl].each do |locale|
+      forms.each do |form|
+        units.each do |unit|
+          native = Rhoella::Native.unit_name(unit, locale, form: form)
+          reference = with_ruby_engine { Rhoella.unit_name(unit, locale: locale, form: form) }
+          expect(native).to eq(reference), "unit_name #{unit}/#{locale}/#{form}"
+          counts.each do |count|
+            native_pattern = Rhoella::Native.unit_pattern(unit, count, locale, form: form)
+            reference_pattern = with_ruby_engine do
+              Rhoella.unit_pattern(unit, count: count, locale: locale, form: form)
+            end
+            expect(native_pattern).to eq(reference_pattern),
+                                      "unit_pattern #{unit}/#{locale}/#{form}/#{count}"
+          end
+        end
+        %w[per times power2 power3].each do |compound|
+          native_compound = Rhoella::Native.unit_compound_pattern(compound, nil, locale, form: form)
+          reference_compound = with_ruby_engine do
+            Rhoella.unit_compound_pattern(compound, locale: locale, form: form)
+          end
+          expect(native_compound).to eq(reference_compound),
+                                    "unit_compound #{compound}/#{locale}/#{form}"
+        end
+        %w[power2 power3].each do |compound|
+          native_counted = Rhoella::Native.unit_compound_pattern(compound, "2", locale, form: form)
+          reference_counted = with_ruby_engine do
+            Rhoella.unit_compound_pattern(compound, count: "2", locale: locale, form: form)
+          end
+          expect(native_counted).to eq(reference_counted),
+                                    "unit_compound #{compound}/2/#{locale}/#{form}"
+        end
+      end
+    end
+    # The loud contract: unknown form, unit, compound, category; the
+    # count on per; and the subtag ladder (no → nil).
+    expect(Rhoella::Native.unit_name("length-kilometer", "no", form: "long")).to be_nil
+    [
+      -> { Rhoella::Native.unit_name("no-such-unit", "en-US", form: "long") },
+      -> { Rhoella::Native.unit_name("length-kilometer", "en-US", form: "wide") },
+      -> { Rhoella::Native.unit_compound_pattern("square", nil, "en-US", form: "long") },
+      -> { Rhoella::Native.unit_compound_pattern("per", "1", "en-US", form: "long") },
+      -> { Rhoella::Native.unit_pattern("length-kilometer", "many-ish", "en-US", form: "long") },
+    ].each do |call|
+      expect { call.call }.to raise_error(Rhoella::CldrError)
+    end
+  end
+
   it "matches the reference parse-error messages and the argument grammar" do
     cases = JSON.parse(File.read(File.expand_path("../testsuite/semantics/expected/parse-errors.json", __dir__)))
     expect(cases.size).to be > 0

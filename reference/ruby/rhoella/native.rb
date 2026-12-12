@@ -116,6 +116,19 @@ module Rhoella
         invoke(cldr, :display_name, code.to_s, locale.to_s, kind.to_s)
       end
 
+      def unit_name(unit, locale = "en-US", form: "long")
+        invoke(cldr, :unit_name, unit.to_s, locale.to_s, form.to_s)
+      end
+
+      def unit_pattern(unit, count, locale = "en-US", form: "long")
+        invoke(cldr, :unit_pattern, unit.to_s, count.to_s, locale.to_s, form.to_s)
+      end
+
+      def unit_compound_pattern(compound, count, locale = "en-US", form: "long")
+        invoke(cldr, :unit_compound_pattern, compound.to_s,
+               count&.to_s, locale.to_s, form.to_s)
+      end
+
       def spellout(number, locale = "en-US", ruleset = "spellout-cardinal")
         raise Rhoella::Rbnf::UnsupportedRuleError, "not an integer: #{number.inspect}" unless number.is_a?(Integer)
 
