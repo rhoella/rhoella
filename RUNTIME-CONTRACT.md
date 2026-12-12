@@ -24,8 +24,20 @@ they are not a public accessor.
 
 `spellout`, `ordinal`, `calendar_symbols`, `display_name`, `number_symbols`,
 `number_format`, `plural_category`, `list`, `unit_name`, `unit_pattern`,
-`unit_compound_pattern`, and `Collation.sort_key` / `compare` exist in all
-four runtimes.
+`unit_compound_pattern`, `rbnf_rulesets`, and `Collation.sort_key` /
+`compare` exist in all four runtimes.
+
+The RBNF discovery surface: `rbnf_rulesets(locale)` lists a locale's public
+rulesets (the single-% entries of the baked groups, prefix stripped — the
+names `spellout`/`ordinal` accept) and the roles map (the citation
+cardinal/ordinal as bare names, null where CLDR has none). Private %%
+rulesets stay out of the table; a locale the package lacks raises the
+family's loud `CldrError`; the fractional-number message is the same across
+the pure and native lanes (`not an integer: 1.5`). The reference-generated
+oracle (14,920 cases: discovery tables for all 90 baked rbnf locales and a
+render per public ruleset × integer sample) pins the surface in the ports'
+suites; its headline finding: the evaluator's documented subset covers
+every public ruleset the package carries.
 
 The unit vocabulary (the units-domain model) reads the sealed
 `units/<locale>.json` artifacts: display names, per-count patterns (the

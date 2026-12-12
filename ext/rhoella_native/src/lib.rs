@@ -147,6 +147,13 @@ fn ordinal_inner(number: i64, locale: String, ruleset: String) -> Result<String,
     rhoella::ordinal(number as i128, &locale, &ruleset).map_err(|e| core_error(&ruby, e))
 }
 
+fn rbnf_rulesets_inner(locale: String) -> Result<String, Error> {
+    let ruby = Ruby::get().expect("ruby initialized");
+    rhoella::cldr_data::rbnf_rulesets(&locale)
+        .map(|value| value.to_string())
+        .map_err(|e| core_error(&ruby, e))
+}
+
 fn set_data_dir_inner(path: Option<String>) {
     rhoella::cldr_data::set_data_dir(path.map(std::path::PathBuf::from));
 }
@@ -261,6 +268,7 @@ fn init(ruby: &Ruby) -> Result<(), Error> {
     cldr.define_module_function("unit_compound_pattern", function!(unit_compound_pattern_inner, 4))?;
     cldr.define_module_function("spellout", function!(spellout_inner, 3))?;
     cldr.define_module_function("ordinal", function!(ordinal_inner, 3))?;
+    cldr.define_module_function("rbnf_rulesets", function!(rbnf_rulesets_inner, 1))?;
     cldr.define_module_function("set_data_dir", function!(set_data_dir_inner, 1))?;
     cldr.define_module_function("load_data_dir", function!(load_data_dir_inner, 1))?;
 

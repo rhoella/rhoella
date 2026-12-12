@@ -286,6 +286,30 @@ module Rhoella
         format_rbnf(number, locale, ruleset, "ordinal")
       end
 
+      # The RBNF discovery surface: the locale's public rulesets — the
+      # baked groups' single-% entries with the prefix stripped, the
+      # names `spellout`/`ordinal` accept — and the roles map (the
+      # bake's citation cardinal/ordinal per locale, as bare ruleset
+      # names). Private %% rulesets stay out: they are mid-word glue
+      # that renders nonsense on direct entry, though the resolution
+      # still reaches them by bare name. Raises CldrError for a locale
+      # the package lacks — the rbnf family's loud law.
+      def rbnf_rulesets(locale = "en-US")
+        data = rbnf(locale) or raise CldrError, no_locale_message(locale, "rbnf")
+
+        {
+          "roles" => data.fetch("roles", {}).transform_values do |path|
+            next unless path
+
+            path.split("/", 2).last.delete_prefix("%")
+          end,
+          "rulesets" => %w[OrdinalRules SpelloutRules].flat_map { |group|
+            data.fetch(group, {}).keys.reject { |key| key.start_with?("%%") }
+                                .map { |key| key.delete_prefix("%") }
+          }.uniq
+        }
+      end
+
       # The raw (frozen) rbnf artifact for a locale: roles + the full
       # SpelloutRules/OrdinalRules groups.
       def rbnf(locale)

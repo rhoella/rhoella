@@ -141,6 +141,10 @@ module Rhoella
         invoke(cldr, :ordinal, number, locale.to_s, ruleset.to_s)
       end
 
+      def rbnf_rulesets(locale = "en-US")
+        parse(invoke(cldr, :rbnf_rulesets, locale.to_s))
+      end
+
       def collation_sort_key(input, locale: nil)
         invoke(collation, :sort_key, input.to_s, locale&.to_s)
       end

@@ -211,6 +211,16 @@ module Rhoella
     Cldr.ordinal(number, locale: locale, ruleset: ruleset)
   end
 
+  # The RBNF discovery surface: the public rulesets a locale's baked
+  # groups carry — the names `spellout`/`ordinal` accept — and the
+  # roles map (the bake's citation cardinal/ordinal). Raises
+  # Rhoella::CldrError for a locale the package lacks.
+  def self.rbnf_rulesets(locale = "en-US")
+    return Native.rbnf_rulesets(locale) if Native.active?
+
+    Cldr.rbnf_rulesets(locale)
+  end
+
   # The gregorian calendar symbol tables for a locale: months, days,
   # dayPeriods — wide/abbreviated contexts under their CLDR keys.
   def self.calendar_symbols(locale)
