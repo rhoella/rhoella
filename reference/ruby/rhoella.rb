@@ -337,13 +337,16 @@ module Rhoella
     options.keys.all? { |key| %i[locale use_isolating].include?(key) }
   end
 
-  # The binding takes UTF-8 strings and scalar variables; array
-  # variables and the CESU-8 lone-surrogate form stay on the Ruby path.
-  # The core does not yet combine surrogate escapes straddling adjacent
-  # string literals (tracked on rhoella-rs), so those patterns stay too.
+  # The binding takes UTF-8 strings and scalar variables: array
+  # variables stay on the Ruby path, and so does a pattern or catalog
+  # value carrying a RAW lone surrogate (the CESU-8 form — it cannot
+  # cross the extension boundary as UTF-8). Surrogate ESCAPES are plain
+  # ASCII text and cross fine: the core pairs a pair straddling two
+  # adjacent literals (rhoella-rs#38, core 0.3.14 — the parse-error
+  # message vectors pin the straddle cases through the native lane),
+  # so they no longer keep a pattern off the native path.
   def self.native_format_data?(pattern, vars, messages)
     pattern.valid_encoding? &&
-      !pattern.match?(/\\u[dD][89A-Fa-f][0-9A-Fa-f]{2}/i) &&
       messages.values.all? { |value| value.is_a?(String) && value.valid_encoding? } &&
       vars.values.all? { |value| value.is_a?(String) || value.is_a?(Numeric) }
   end
