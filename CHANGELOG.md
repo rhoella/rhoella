@@ -4,6 +4,12 @@ Every notable change is documented here, newest first. The GitHub
 Release objects are the canonical record — this file mirrors them
 (rhoella/rhoella).
 
+## [v0.3.15](https://github.com/rhoella/rhoella/releases/tag/v0.3.15) — 2026-12-12
+
+The native core moves to **rhoella 0.3.14**: a surrogate pair straddling adjacent placeables now pairs — `{"\uD83D"}{"\uDE02"}` renders the astral emoji where the core produced two U+FFFD characters (rhoella-rs#38). The `native_format_data?` guard that kept these patterns off the native path stays until the guard's `tracked on rhoella-rs` note is retired with the shipped core.
+
+The message vectors grow the straddle cases (the emoji and flag pairs beside the lone-surrogate and text-between U+FFFD shapes) at the rhoella-testsuite **v0.1.13** snapshot — the native parity spec checks the core against the reference engine on all 48 of them.
+
 ## [v0.3.14](https://github.com/rhoella/rhoella/releases/tag/v0.3.14) — 2026-12-12
 
 The native core moves from **rhoella 0.3.2 to 0.3.13**. The shipped extension had stayed locked at 0.3.2 while the reference advanced ten patch releases: on the default engine `Rhoella.format("{ NUMBER(IDENTITY(1)) }")` **raised ParseError** where the reference renders `NUMBER()` (the argument grammar landed in the core at 0.3.9), and every positional parse error read `near …` where the reference says `at …` (fixed in the core at 0.3.13).
