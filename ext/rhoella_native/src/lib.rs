@@ -114,6 +114,29 @@ fn display_name_inner(code: String, locale: String, kind: String) -> Result<Opti
     rhoella::cldr_data::display_name(&code, &locale, &kind).map_err(|e| core_error(&ruby, e))
 }
 
+fn unit_name_inner(unit: String, locale: String, form: String) -> Result<Option<String>, Error> {
+    let ruby = Ruby::get().expect("ruby initialized");
+    rhoella::cldr_data::unit_name(&unit, &locale, &form).map_err(|e| core_error(&ruby, e))
+}
+
+fn unit_pattern_inner(unit: String, count: String, locale: String, form: String)
+    -> Result<Option<String>, Error>
+{
+    let ruby = Ruby::get().expect("ruby initialized");
+    rhoella::cldr_data::unit_pattern(&unit, &count, &locale, &form).map_err(|e| core_error(&ruby, e))
+}
+
+fn unit_compound_pattern_inner(
+    compound: String,
+    count: Option<String>,
+    locale: String,
+    form: String,
+) -> Result<Option<String>, Error> {
+    let ruby = Ruby::get().expect("ruby initialized");
+    rhoella::cldr_data::unit_compound_pattern(&compound, count.as_deref(), &locale, &form)
+        .map_err(|e| core_error(&ruby, e))
+}
+
 fn spellout_inner(number: i64, locale: String, ruleset: String) -> Result<String, Error> {
     let ruby = Ruby::get().expect("ruby initialized");
     rhoella::spellout(number as i128, &locale, &ruleset).map_err(|e| core_error(&ruby, e))
@@ -233,6 +256,9 @@ fn init(ruby: &Ruby) -> Result<(), Error> {
     cldr.define_module_function("number_format", function!(number_format_inner, 1))?;
     cldr.define_module_function("rbnf", function!(rbnf_inner, 1))?;
     cldr.define_module_function("display_name", function!(display_name_inner, 3))?;
+    cldr.define_module_function("unit_name", function!(unit_name_inner, 3))?;
+    cldr.define_module_function("unit_pattern", function!(unit_pattern_inner, 4))?;
+    cldr.define_module_function("unit_compound_pattern", function!(unit_compound_pattern_inner, 4))?;
     cldr.define_module_function("spellout", function!(spellout_inner, 3))?;
     cldr.define_module_function("ordinal", function!(ordinal_inner, 3))?;
     cldr.define_module_function("set_data_dir", function!(set_data_dir_inner, 1))?;

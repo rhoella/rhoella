@@ -23,8 +23,18 @@ they are not a public accessor.
 ## Locale layer
 
 `spellout`, `ordinal`, `calendar_symbols`, `display_name`, `number_symbols`,
-`number_format`, `plural_category`, `list`, and `Collation.sort_key` /
-`compare` exist in all four runtimes. The Rust core is the engine when the
+`number_format`, `plural_category`, `list`, `unit_name`, `unit_pattern`,
+`unit_compound_pattern`, and `Collation.sort_key` / `compare` exist in all
+four runtimes.
+
+The unit vocabulary (the units-domain model) reads the sealed
+`units/<locale>.json` artifacts: display names, per-count patterns (the
+count derives the plural category through the package's rules), and the
+compound patterns (per/times/power2/power3, counted powers). The number
+itself renders on the host (plurimath, rhoella#36) — a pattern's `{0}` is
+the host's to fill. `nil`/`None`/`null` through the subtag ladder for a
+locale the package lacks; `CldrError` for an unknown form, compound or
+category, and a unit the package does not carry — no English fallback. The Rust core is the engine when the
 binding is installed; the pure readers remain the fallback and the arbiter's
 implementation. The sealed `rhoella-cldr` package resolves through the
 explicit path, the installed package, or `RHOELLA_CLDR_DATA`; the native legs

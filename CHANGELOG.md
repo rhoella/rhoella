@@ -4,6 +4,10 @@ Every notable change is documented here, newest first. The GitHub
 Release objects are the canonical record — this file mirrors them
 (rhoella/rhoella).
 
+## [v0.3.16](https://github.com/rhoella/rhoella/releases/tag/v0.3.16) — 2026-12-12
+
+The units domain lands. The sealed package has carried the CLDR units since v0.2.7; the engine fixture was pinned to 0.2.4 "until the units-domain model lands" — it advances to **v0.2.7** (`CLDR_PACKAGE_REF`), and the reference reads the vocabulary: `Rhoella.unit_name`, `Rhoella.unit_pattern` and `Rhoella.unit_compound_pattern` — display names, per-count patterns (the count derives the plural category through the package's rules) and the compound patterns (per/times/power2/power3, counted powers). The number itself renders in plurimath (rhoella#36): rhoella owns the vocabulary and substitutes nothing, a pattern's `{0}` is the host's to fill. The contract: nil through the subtag ladder for a locale the package lacks; loud CldrErrors for an unknown form/compound/category and a unit the package does not carry (no English fallback). The native lane carries it (the magnus extension binds the three surfaces; the parity spec compares the core against the reference engine across locales × forms × units × counts), and `tools/units_oracle.rb` generates the 7,882-case oracle the ports assert against.
+
 ## [v0.3.15](https://github.com/rhoella/rhoella/releases/tag/v0.3.15) — 2026-12-12
 
 The native core moves to **rhoella 0.3.14**: a surrogate pair straddling adjacent placeables now pairs — `{"\uD83D"}{"\uDE02"}` renders the astral emoji where the core produced two U+FFFD characters (rhoella-rs#38). The `native_format_data?` guard that kept these patterns off the native path stays until the guard's `tracked on rhoella-rs` note is retired with the shipped core.

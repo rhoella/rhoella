@@ -45,6 +45,7 @@ module Rhoella
         @calendar_locales = nil
         @list_locales = nil
         @rbnf_locales = nil
+        @unit_locales = nil
         @groups = nil
         nil
       end
@@ -145,6 +146,113 @@ module Rhoella
         @display_name_locales ||= manifest["artifacts"].keys
                                          .grep(%r{\Adisplay-names/(.+)\.json\z}) { Regexp.last_match(1) }
                                          .reject { |key| key == "manifest" }
+      end
+
+      # ---- The unit vocabulary (the CLDR units baked into the package) --
+      # The localized vocabulary a renderer needs to localize a
+      # measurement: display names, per-plural-category patterns and
+      # the compound patterns. The number itself renders in plurimath
+      # (rhoella#36): rhoella owns the vocabulary and substitutes
+      # nothing — a pattern's {0} (and {1}) stays the host's to fill.
+      # The fallback law holds for LOCALES (nil through the subtag
+      # ladder); an unknown form, compound or category, and a unit the
+      # package does not carry, are loud CldrErrors — there is no
+      # English fallback for a missing unit.
+      UNIT_FORMS = %w[long short narrow].freeze
+      UNIT_COMPOUNDS = %w[per times power2 power3].freeze
+      COUNTED_COMPOUNDS = %w[power2 power3].freeze
+      PLURAL_CATEGORIES = %w[zero one two few many other].freeze
+
+      # The unit's display name ("kilometers") in a locale and form.
+      def unit_name(unit, locale = "en-US", form: "long")
+        entry = unit_entry(unit, locale, form)
+        return unless entry
+
+        entry["displayName"]
+      end
+
+      # The unit's pattern for a count ("{0} kilometers"): `count` is
+      # the NUMBER (a string or Numeric — the plural category derives
+      # through the package's rules for the locale) or a category name
+      # (:one, "other") a host that already knows it passes directly.
+      def unit_pattern(unit, count:, locale: "en-US", form: "long")
+        entry = unit_entry(unit, locale, form)
+        return unless entry
+
+        category = unit_category(count, locale)
+        patterns = entry["patterns"]
+        patterns[category] || patterns["other"] ||
+          raise(CldrError, "no #{category.inspect} pattern for unit #{unit.to_s.inspect} " \
+                           "(locale #{resolve(locale.to_s, unit_locales).inspect})")
+      end
+
+      # A compound pattern: :per ("{0} per {1}"), :times ("{0}-{1}"),
+      # :power2 ("square {0}") and :power3 ("cubic {0}"). The powers
+      # carry per-category forms — pass `count:` to select one; :per
+      # and :times take none.
+      def unit_compound_pattern(compound, count: nil, locale: "en-US", form: "long")
+        name = compound.to_s
+        unless UNIT_COMPOUNDS.include?(name)
+          raise CldrError, "unknown unit compound #{compound.inspect} (per, times, power2, power3)"
+        end
+        form = unit_form(form)
+        if count && !COUNTED_COMPOUNDS.include?(name)
+          raise CldrError, "unit compound #{name.inspect} takes no count"
+        end
+
+        key = resolve(locale.to_s, unit_locales)
+        return unless key
+
+        table = load_artifact("units/#{key}.json").dig("compound", form)
+        unless table
+          raise CldrError, "no unit compound #{name.inspect} in the package " \
+                           "(form #{form.inspect}, locale #{key.inspect})"
+        end
+        return table[name] unless count
+
+        counts = table["#{name}_counts"]
+        counts&.dig(unit_category(count, locale)) || counts&.dig("other") || table[name]
+      end
+
+      def unit_locales
+        @unit_locales ||= manifest["artifacts"].keys
+                            .grep(%r{\Aunits/(.+)\.json\z}) { Regexp.last_match(1) }
+                            .reject { |key| key == "manifest" }
+      end
+
+      private def unit_form(form)
+        form = form.to_s
+        unless UNIT_FORMS.include?(form)
+          raise CldrError, "unknown unit form #{form.inspect} (long, short, narrow)"
+        end
+        form
+      end
+
+      private def unit_entry(unit, locale, form)
+        form = unit_form(form)
+        key = resolve(locale.to_s, unit_locales)
+        return unless key
+
+        entry = load_artifact("units/#{key}.json").dig("forms", form, unit.to_s)
+        unless entry
+          raise CldrError, "no unit #{unit.to_s.inspect} in the package " \
+                           "(form #{form.inspect}, locale #{key.inspect})"
+        end
+        entry
+      end
+
+      # A count is a NUMBER (Numeric, or a numeric string — the plural
+      # category derives through the package's rules) or a CATEGORY
+      # name (a Symbol, or one of the CLDR category strings).
+      private def unit_category(count, locale)
+        name = count.to_s
+        if count.is_a?(Symbol) || !name.match?(/\A-?\d+(?:\.\d+)?\z/)
+          unless PLURAL_CATEGORIES.include?(name)
+            raise CldrError, "unknown plural category #{count.inspect}"
+          end
+          return name
+        end
+        PluralRules.category(name, locale)
       end
 
       # Join already-localized items with the locale's listPattern
