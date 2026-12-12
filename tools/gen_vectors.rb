@@ -83,20 +83,35 @@ CORE_CASES = [
    "testsuite/semantics/resources/cldr.ftl"],
 ].freeze
 
+# Optional fourth element: the attribute to format (an unknown one is
+# the reachable ResolutionError). An error records its CLASS and its
+# MESSAGE — the text is contract too (rhoella-rs#35 found three legs
+# saying "near" where the reference says "at", and the Python leg
+# rendering 'single-quoted' ids where the reference prints "double").
 ERROR_CASES = [
   ["unknown-message", "testsuite/semantics/resources/core.ftl", "unknown-message"],
   ["cycle-a", "testsuite/semantics/resources/cycle.ftl", "cycle-a"],
   ["cycle-b", "testsuite/semantics/resources/cycle.ftl", "cycle-b"],
   ["self-cycle", "testsuite/semantics/resources/features.ftl", "self-cycle"],
   ["select-without-default", "testsuite/semantics/resources/select-no-default.ftl", "bad-select"],
+  ["unknown-attribute", "testsuite/semantics/resources/core.ftl", "greeting", "no-such-attr"],
+  ["missing-attr-reference", "testsuite/semantics/resources/features.ftl", "missing-attr-ref"],
+  ["budget-bomb", "testsuite/semantics/resources/bomb.ftl", "boom"],
 ].freeze
 
-def format_or_error(resource, id, vars)
+def format_or_error(resource, id, vars, attribute = nil)
   begin
     bundle = Rhoella::Bundle.new.add_resource(File.read(resource))
-    {"message" => id, "vars" => vars, "expected" => bundle.format(id, vars)}
+    result = {"message" => id, "vars" => vars}
+    result["attribute"] = attribute if attribute
+    result["expected"] = bundle.format(id, vars, attribute)
+    result
   rescue Rhoella::Error => e
-    {"message" => id, "vars" => vars, "error" => e.class.name.split("::").last}
+    result = {"message" => id, "vars" => vars}
+    result["attribute"] = attribute if attribute
+    result["error"] = e.class.name.split("::").last
+    result["error_message"] = e.message
+    result
   end
 end
 
@@ -106,8 +121,8 @@ core = CORE_CASES.to_h do |case_id, message_id, vars, resource|
 end
 File.write("testsuite/semantics/expected/core.json", JSON.pretty_generate(core))
 
-errors = ERROR_CASES.to_h do |case_id, resource, message_id|
-  [case_id, format_or_error(resource, message_id, {})]
+errors = ERROR_CASES.to_h do |case_id, resource, message_id, attribute = nil|
+  [case_id, format_or_error(resource, message_id, {}, attribute)]
 end
 File.write("testsuite/semantics/expected/errors.json", JSON.pretty_generate(errors))
 
