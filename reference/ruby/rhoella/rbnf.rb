@@ -254,7 +254,7 @@ module Rhoella
       def format_number(number, set_name)
         set = @sets[set_name.delete_prefix("%").delete_prefix("%")]
         raise UnsupportedRuleError, "ruleset #{set_name.inspect} is not in this group" unless set
-        raise UnsupportedRuleError, "#{number.inspect} is not an integer" unless number.is_a?(Integer)
+        raise UnsupportedRuleError, "not an integer: #{number.inspect}" unless number.is_a?(Integer)
 
         rule = set.rule_for(number)
         raise UnsupportedRuleError, "no rule for #{number} in #{set_name}" unless rule

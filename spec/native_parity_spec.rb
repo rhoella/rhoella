@@ -1,5 +1,6 @@
 # frozen_string_literal: true
 
+require "json"
 require "spec_helper"
 
 # The Rust-core binding (rhoella#31, the owner ruling 2026-12-05): the
@@ -154,6 +155,35 @@ RSpec.describe "the Rust engine binding", if: Rhoella::Native.available? do
     ].each do |call|
       expect { call.call }.to raise_error(Rhoella::CldrError)
     end
+  end
+
+  it "matches the reference RBNF ruleset surface" do
+    manifest = JSON.parse(File.read(File.expand_path("../vendor/cldr/manifest.json", __dir__)))
+                  .fetch("artifacts").keys
+                  .grep(/\Arbnf\/(.+)\.json\z/) { Regexp.last_match(1) }
+    numbers = [0, 1, 2, 5, 21, 42, 100, -3]
+    manifest.each do |locale|
+      table = Rhoella::Native.rbnf_rulesets(locale)
+      reference_table = with_ruby_engine { Rhoella.rbnf_rulesets(locale) }
+      expect(table).to eq(reference_table), "rbnf_rulesets #{locale}"
+      table["rulesets"].each do |ruleset|
+        surface = ruleset.include?("ordinal") ? :ordinal : :spellout
+        numbers.each do |number|
+          native_render = Rhoella::Native.public_send(surface, number, locale, ruleset)
+          reference_render = with_ruby_engine do
+            Rhoella.public_send(surface, number, locale: locale, ruleset: ruleset)
+          end
+          expect(native_render).to eq(reference_render),
+                                  "render #{surface} #{locale}/#{ruleset}/#{number}"
+        end
+      end
+    end
+    # The loud contract: a locale the package lacks, and the fractional
+    # number through the citation surfaces.
+    expect { Rhoella::Native.rbnf_rulesets("xx") }
+      .to raise_error(Rhoella::CldrError, /no baked rbnf data for locale "xx"/)
+    expect { Rhoella::Native.spellout(1.5) }
+      .to raise_error(Rhoella::Rbnf::UnsupportedRuleError, "not an integer: 1.5")
   end
 
   it "matches the reference parse-error messages and the argument grammar" do
