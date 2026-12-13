@@ -104,7 +104,38 @@ RSpec.describe Rhoella::Punctuation do
       expect(roles.map { |role| [role["open"], role["close"]] }).to eq([["\u{3010}", "\u{3011}"]])
     end
 
-    it "zh-CN assigns forms to roles and avoids nesting the same form" do
+    it "carries the full core pause role set in every variant (rhoella#134)" do
+    core = %w[clause_boundary parallel_clauses word_boundary enumerated_items itemized_items]
+    Dir.glob(File.expand_path("../profiles/punctuation/*.yml", __dir__)).sort.each do |path|
+      data = YAML.safe_load(File.read(path))
+      data["variants"].each do |name, variant|
+        roles = variant.dig("constructs", "pause", "roles") || {}
+        expect(roles.keys & core).to match_array(core), "#{data['locale']}/#{name} pause roles"
+      end
+    end
+  end
+
+  it "binds the running and itemized enumerations to the marks the traditions name" do
+    # The #134 split: a RUNNING enumeration is the 顿号/中点/comma; an
+    # ITEMIZED enumeration is the 分号/semicolon family. Japanese has no
+    # semicolon — both its clause-level roles point at the reading comma.
+    expect(Rhoella.punctuation("zho-Hans").dig("constructs", "pause", "roles", "enumerated_items"))
+      .to eq("word")
+    expect(Rhoella.punctuation("zho-Hans").dig("constructs", "pause", "roles", "itemized_items"))
+      .to eq("clause_separator")
+    expect(Rhoella.punctuation("zho-Hant-TW").dig("constructs", "pause", "roles", "enumerated_items"))
+      .to eq("word")
+    expect(Rhoella.punctuation("ja").dig("constructs", "pause", "roles", "enumerated_items"))
+      .to eq("word")
+    expect(Rhoella.punctuation("ja").dig("constructs", "pause", "roles", "itemized_items"))
+      .to eq("clause")
+    expect(Rhoella.punctuation("en").dig("constructs", "pause", "roles", "enumerated_items"))
+      .to eq("word")
+    expect(Rhoella.punctuation("en").dig("constructs", "pause", "roles", "itemized_items"))
+      .to eq("clause")
+  end
+
+  it "zh-CN assigns forms to roles and avoids nesting the same form" do
       expect(marks(gbt, "parenthetical")).to eq([["\u{FF08}", "\u{FF09}"]])
       expect(gbt.dig("constructs", "parenthetical", "nesting_avoided")).to be(true)
       expect(gbt.dig("constructs", "parenthetical", "nesting_rule")).to eq("different_forms_combined")

@@ -55,9 +55,10 @@ variants:
         roles:
           clause_boundary: clause          # 4.4.3.1 复句内各分句之间的停顿
           word_boundary: word              # 4.5.3.1 并列词语之间
+          enumerated_items: word           # 4.5.3.1 并列词语 — a running enumeration
           ordinal_after: word              # 4.5.3.3 不带括号的汉字数字或“天干地支”类次序语之后
           parallel_clauses: clause_separator # 4.6.3.1 尤其当分句内部还有逗号时
-          enumerated_items: clause_separator # 4.6.3.3 分项列举的各项之间
+          itemized_items: clause_separator # 4.6.3.3 分项列举的各项之间 — the itemized enumeration
         word_mark_omitted_between:
           # 4.5.3.5 标有引号的并列成分之间、标有书名号的并列成分之间通常不用顿号
           - quoted_item    # “日”“月”构成“明”字。

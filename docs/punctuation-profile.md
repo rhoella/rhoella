@@ -219,6 +219,56 @@ map keyed by explicit names and a `default_form:` — the Taiwan
 are never positional lists: a renderer, and a document style, NAME the
 choice, and the census and provenance tier attach to the name.
 
+## The pause role vocabulary (the consumer contract)
+
+The `pause.roles` map is the contract a renderer binds to; the marks are
+language data. A document style or an engine maps ITS keys — an
+enumeration comma, a clause semicolon, a numeric-range dash — onto
+**role names**, never onto glyphs: the same role is `،` in Arabic, `,`
+in English and `、` in Chinese, and the binding survives a profile
+adding a variant.
+
+The mark keys inside `pause` (`clause`, `word`, `clause_separator`) are
+internal binding names for the profile's own marks. They are not a
+consumer surface: the zh profiles' `clause_separator` (`；`) is the mark
+the `parallel_clauses` and `itemized_items` roles point at — the
+canonical semicolon SLOT is the roles, not the mark key.
+
+**The core set — every shipped profile's every variant carries all
+five (rhoella#134):**
+
+| role | definition | en | zh | ja |
+|---|---|---|---|---|
+| `clause_boundary` | the pause between clauses within one sentence | `;`* | `，` | `，`/`、` |
+| `parallel_clauses` | the pause between coordinate clauses — the semicolon family where the tradition has one | `;` | `；` | the reading comma |
+| `word_boundary` | the pause between parallel words or short phrases | `,` | `、` | `・` |
+| `enumerated_items` | the separator between items of a **running** (inline, word-level) enumeration | `,` | `、` | `・` |
+| `itemized_items` | the separator between the items of an **itemized** (sub-divided) enumeration whose items may carry internal pauses | `;` | `；` | the reading comma |
+
+\* The English profile names the semicolon as its clause-level mark and
+the comma as its word-level mark; the roles sort the traditions'
+differences so a consumer never has to.
+
+The running/itemized split is the point of five roles: Chinese
+distinguishes a 顿号 enumeration of words (GB/T 15834 4.5.3.1 并列词语)
+from a 分号 enumeration of itemized clauses (4.6.3.3 分项列举的各项),
+and English distinguishes its comma list from its semicolon list — one
+`enumerated_items` role forced every consumer to guess which kind a
+profile meant.
+
+**The optional set — present where the tradition defines the construct,
+absent where it does not:**
+
+| role | definition | carried by |
+|---|---|---|
+| `ordinal_after` | the mark after an ordinal in a sequence (一、二、三) | zho-Hans, zho-Hant-TW |
+| `list_item_open` | the mark opening a list item | jpn-Jpan (koumbun) |
+| `foreign_name_separator` | the separator inside a foreign personal name | jpn-Jpan (koumbun) |
+
+An optional role is part of the standard vocabulary — a renderer may
+bind it wherever it is present — but no profile is required to carry
+it: the tradition decides, and the census records the decision.
+
 ## Loader surface
 
 `Rhoella::Punctuation` — lazy, checksum-verified against

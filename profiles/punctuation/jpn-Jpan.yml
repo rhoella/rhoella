@@ -59,7 +59,13 @@ variants:
         roles:
           # 句の切れ目は読点（コンマ），語（単語及び複合語）の切れ目は中点
           clause_boundary: clause
+          # 並列する文は読点で結ぶ — この伝統にセミコロンはない（；は H.4.2.1 が禁ず）
+          parallel_clauses: clause
           word_boundary: word
+          # 並列する語・項目は中点（H.4.2.4: 単語を並列する場合に用いる）
+          enumerated_items: word
+          # 分項列挙（各項が句をなす列挙）の項間は読点 — この伝統にセミコロンはない
+          itemized_items: clause
         word_mark_notes:
           # 中点を用いる場合，通常，後の語に"など"を付けない (H.4.2.4)
           no_trailing_etc_after_word_mark: true
@@ -252,8 +258,13 @@ variants:
         word: "・" # U+30FB KATAKANA MIDDLE DOT — ナカテン
         roles:
           clause_boundary: clause
+          # 並列する文は読点（、）で結ぶ — 公用文にセミコロンはない
+          parallel_clauses: clause
           # 「・」は，並列する語，外来語や人名などの区切り，箇条書の冒頭等に用いる
           word_boundary: word
+          enumerated_items: word
+          # 分項列挙の項間は読点（、） — 公用文にセミコロンはない
+          itemized_items: clause
           list_item_open: word
           foreign_name_separator: word
 

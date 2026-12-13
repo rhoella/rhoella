@@ -61,6 +61,7 @@ variants:
           clause_boundary: clause
           parallel_clauses: clause
           enumerated_items: word
+          itemized_items: clause
           word_boundary: word
         spacing: after
       forbidden_marks: []
