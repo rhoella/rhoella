@@ -4,6 +4,10 @@ Every notable change is documented here, newest first. The GitHub
 Release objects are the canonical record — this file mirrors them
 (rhoella/rhoella).
 
+## [v0.3.23](https://github.com/rhoella/rhoella/releases/tag/v0.3.23) — 2026-12-14
+
+The gem ships `docs/punctuation-profile.md` — the pause role vocabulary's consumer contract (rhoella#134) now reaches the installed gem, not only the repository. The profiles themselves carried the completed roles from 0.3.21; a renderer binding its own keys onto roles can now read the definitions where it reads the profiles.
+
 ## [v0.3.22](https://github.com/rhoella/rhoella/releases/tag/v0.3.22) — 2026-12-13
 
 The calendar and number families **complete** — the reference-side landing the 0.3.21 notes described prematurely (that release shipped the pause roles; this one ships the completion). The fixture pin advances to **rhoella-cldr v0.2.11** and the native core to **rhoella 0.3.21**: `calendar_symbols` gains **quarters** (format wide/abbreviated) and **eras** (wide/abbreviated/narrow) — the raw table, so the keys flow through unchanged; the derived `number_format` record gains **`patterns.percent`** and **`patterns.currency`** (the standard patterns; fr's narrow-space percent and suffix currency baked verbatim; the `¤` placeholder stays the host's to fill) — completing the plurimath migration's reader surface (rhoella-cldr#1). `tools/number_format_oracle.rb` generates the 25-record oracle the ports assert against; `tools/cldr_oracle_calendar_refresh.rb` regenerates the shared cldr-oracle's calendar section to the widened tables.
