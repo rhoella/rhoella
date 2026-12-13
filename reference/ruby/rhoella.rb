@@ -265,6 +265,30 @@ module Rhoella
     Cldr.unit_compound_pattern(compound, count: count, locale: locale, form: form)
   end
 
+  # The currency vocabulary (cldr-numbers-full): display names, the
+  # standard and narrow symbols, and the per-plural-category amount
+  # patterns composed as "{0} <name>" — the units family's contract
+  # (rhoella#36: the {0} stays the host's to fill). nil through the
+  # subtag ladder for a locale the package lacks; loud CldrError for an
+  # unknown form or category and a currency the package does not carry.
+  def self.currency_name(code, locale = "en-US")
+    return Native.currency_name(code, locale) if Native.active?
+
+    Cldr.currency_name(code, locale)
+  end
+
+  def self.currency_symbol(code, locale = "en-US", form: "standard")
+    return Native.currency_symbol(code, locale, form: form) if Native.active?
+
+    Cldr.currency_symbol(code, locale, form: form)
+  end
+
+  def self.currency_pattern(code, count:, locale: "en-US")
+    return Native.currency_pattern(code, count, locale) if Native.active?
+
+    Cldr.currency_pattern(code, count: count, locale: locale)
+  end
+
   # The CLDR plural category for a number in a locale (delegates to the
   # package-fed evaluator behind the plural selectors). `type:` selects
   # the CLDR table: :cardinal (default) or :ordinal.

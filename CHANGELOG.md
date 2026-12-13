@@ -4,6 +4,12 @@ Every notable change is documented here, newest first. The GitHub
 Release objects are the canonical record — this file mirrors them
 (rhoella/rhoella).
 
+## [v0.3.18](https://github.com/rhoella/rhoella/releases/tag/v0.3.18) — 2026-12-13
+
+The currency vocabulary: `Rhoella.currency_name`, `currency_symbol` and `currency_pattern` read the sealed package's new `currencies/<locale>.json` family (the fixture pin advances to **rhoella-cldr v0.2.8** — 306 ISO-4217 codes per locale) — display names ("dollar des États-Unis"), the standard and narrow symbols ("$US" / "$"), and the per-plural-category amount patterns composed as `{0} <name>`. The units family's contract holds: the `{0}` stays the host's to fill (rhoella#36), a locale the package lacks is nil through the subtag ladder, and an unknown form or category and a currency the package does not carry are loud CldrErrors. CLDR's own symbol fallback laws apply: a missing narrow symbol takes the standard one, and a currency CLDR ships no symbol for (TRY and RUB lost theirs) resolves to its ISO-4217 code, as ICU does.
+
+The native core moves to **rhoella 0.3.17**, which carries the same surface; the magnus binding gains the three functions and the native parity spec compares the core against the reference engine across 9 locales × 9 codes × names/symbols/patterns. `tools/currency_oracle.rb` generates the 3,900-case oracle the ports assert against.
+
 ## [v0.3.17](https://github.com/rhoella/rhoella/releases/tag/v0.3.17) — 2026-12-12
 
 The RBNF ruleset surface: `Rhoella.rbnf_rulesets(locale)` discovers what a locale's baked rules carry — the public rulesets (the single-`%` entries of the baked groups with the prefix stripped, the names `spellout`/`ordinal` accept; de carries 50 across gender × case, ru ~80) and the roles map (the bake's citation cardinal/ordinal as bare names, nil where CLDR has none — 12 locales carry no spellout-ordinal). Private `%%` rulesets stay out of the table: mid-word glue that renders nonsense on direct entry (`spellout(42, ruleset: "and")` → `"' and forty-two"`), though the resolution still reaches them by bare name. A locale the package lacks raises the family's loud CldrError. The fractional-number message is now the same through the pure evaluator and the native pre-check (`not an integer: 1.5` — the pure evaluator said `1.5 is not an integer`, a within-gem engine drift no vector had pinned).

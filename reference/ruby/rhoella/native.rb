@@ -129,6 +129,18 @@ module Rhoella
                count&.to_s, locale.to_s, form.to_s)
       end
 
+      def currency_name(code, locale = "en-US")
+        invoke(cldr, :currency_name, code.to_s, locale.to_s)
+      end
+
+      def currency_symbol(code, locale = "en-US", form: "standard")
+        invoke(cldr, :currency_symbol, code.to_s, locale.to_s, form.to_s)
+      end
+
+      def currency_pattern(code, count, locale = "en-US")
+        invoke(cldr, :currency_pattern, code.to_s, count.to_s, locale.to_s)
+      end
+
       def spellout(number, locale = "en-US", ruleset = "spellout-cardinal")
         raise Rhoella::Rbnf::UnsupportedRuleError, "not an integer: #{number.inspect}" unless number.is_a?(Integer)
 
