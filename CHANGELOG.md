@@ -4,6 +4,12 @@ Every notable change is documented here, newest first. The GitHub
 Release objects are the canonical record — this file mirrors them
 (rhoella/rhoella).
 
+## [v0.3.19](https://github.com/rhoella/rhoella/releases/tag/v0.3.19) — 2026-12-13
+
+The date/time format patterns: `Rhoella.date_pattern(locale, kind:, format:)` and `date_skeleton(locale, skeleton)` read the sealed package's new `date-formats/<locale>.json` family (the fixture pin advances to **rhoella-cldr v0.2.9**) — the twelve standard patterns (date / time / datetime × full / long / medium / short) and the `availableFormats` skeleton map ("yMd" → "M/d/y", ICU's skeleton API surface). Rhoella owns the PATTERNS: a datetime pattern composes date and time through `{1}`/`{0}`, which stay the host's to fill (the number-boundary law's sibling, rhoella#36). A locale the package lacks is nil through the subtag ladder; an unknown kind or width is a loud CldrError; a skeleton the locale lacks is a lookup miss, not an error.
+
+The native core moves to **rhoella 0.3.18**, which carries the same surface; the magnus binding gains the two functions and the native parity spec compares the core against the reference engine across 9 locales × 12 patterns × 7 skeletons. `tools/date_formats_oracle.rb` generates the 625-case oracle the ports assert against.
+
 ## [v0.3.18](https://github.com/rhoella/rhoella/releases/tag/v0.3.18) — 2026-12-13
 
 The currency vocabulary: `Rhoella.currency_name`, `currency_symbol` and `currency_pattern` read the sealed package's new `currencies/<locale>.json` family (the fixture pin advances to **rhoella-cldr v0.2.8** — 306 ISO-4217 codes per locale) — display names ("dollar des États-Unis"), the standard and narrow symbols ("$US" / "$"), and the per-plural-category amount patterns composed as `{0} <name>`. The units family's contract holds: the `{0}` stays the host's to fill (rhoella#36), a locale the package lacks is nil through the subtag ladder, and an unknown form or category and a currency the package does not carry are loud CldrErrors. CLDR's own symbol fallback laws apply: a missing narrow symbol takes the standard one, and a currency CLDR ships no symbol for (TRY and RUB lost theirs) resolves to its ISO-4217 code, as ICU does.
