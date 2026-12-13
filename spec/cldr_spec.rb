@@ -93,6 +93,12 @@ RSpec.describe Rhoella::Cldr do
       expect(symbols.dig("dayPeriods", "format", "wide", "am")).to eq("AM")
       expect(symbols.dig("dayPeriods", "format", "wide", "pm")).to eq("PM")
       expect(Rhoella.calendar_symbols("ja").dig("dayPeriods", "format", "wide", "am")).to eq("午前")
+      # The completion wave: quarters and eras ride the same table.
+      expect(Rhoella.calendar_symbols("en").dig("quarters", "wide", "1")).to eq("1st quarter")
+      expect(Rhoella.calendar_symbols("en").dig("quarters", "abbreviated", "1")).to eq("Q1")
+      expect(Rhoella.calendar_symbols("en").dig("eras", "wide", "0")).to eq("Before Christ")
+      expect(Rhoella.calendar_symbols("en").dig("eras", "abbreviated", "1")).to eq("AD")
+      expect(Rhoella.calendar_symbols("fr").dig("eras", "narrow", "1")).to eq("ap. J.-C.")
     end
 
     it "returns frozen data (the package is sealed)" do
@@ -171,7 +177,7 @@ RSpec.describe Rhoella::Cldr do
           "minusSign" => "-", "percentSign" => "%",
         },
         "minimum_grouping_digits" => 1,
-        "patterns" => { "decimal" => "#,##0.###" },
+        "patterns" => { "decimal" => "#,##0.###", "percent" => "#,##0%", "currency" => "¤#,##0.00" },
         "grouping" => { "primary" => 3, "secondary" => nil },
       )
     end
@@ -188,7 +194,8 @@ RSpec.describe Rhoella::Cldr do
 
     it "keeps every record key but the pattern, which moves under patterns" do
       expect(Rhoella.number_format("de").keys.sort)
-        .to eq((Rhoella.number_symbols("de").keys - ["decimal_pattern"] + ["grouping", "patterns"]).sort)
+        .to eq((Rhoella.number_symbols("de").keys - %w[decimal_pattern percent_pattern currency_pattern] +
+                ["grouping", "patterns"]).sort)
       expect(Rhoella.number_format("en-US")["grouping"]).to eq(Rhoella.number_format("en")["grouping"])
     end
 
