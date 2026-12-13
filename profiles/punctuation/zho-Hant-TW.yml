@@ -56,6 +56,8 @@ variants:
           clause_boundary: clause # 隔開複句內各分句，或標示句子內語氣的停頓
           word_boundary: word # 並列連用的詞、語之間
           parallel_clauses: clause_separator # 分開複句中平列的句子
+          enumerated_items: word # 頓號：句子內部並列詞語之間 — a running enumeration
+          itemized_items: clause_separator # 分號：分項列舉的項目之間 — the itemized enumeration
           ordinal_after: word # 標示條列次序的文字之後：一、二、三、甲、乙、丙、１、２、３、
         quoted_items_take_word_mark: true # 「閉月羞花」、「明眸皓齒」和「國色天香」
         word_mark_alternative:
