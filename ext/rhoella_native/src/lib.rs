@@ -137,6 +137,16 @@ fn unit_compound_pattern_inner(
         .map_err(|e| core_error(&ruby, e))
 }
 
+fn date_pattern_inner(locale: String, kind: String, format: String) -> Result<Option<String>, Error> {
+    let ruby = Ruby::get().expect("ruby initialized");
+    rhoella::cldr_data::date_pattern(&locale, &kind, &format).map_err(|e| core_error(&ruby, e))
+}
+
+fn date_skeleton_inner(locale: String, skeleton: String) -> Result<Option<String>, Error> {
+    let ruby = Ruby::get().expect("ruby initialized");
+    rhoella::cldr_data::date_skeleton(&locale, &skeleton).map_err(|e| core_error(&ruby, e))
+}
+
 fn currency_name_inner(code: String, locale: String) -> Result<Option<String>, Error> {
     let ruby = Ruby::get().expect("ruby initialized");
     rhoella::cldr_data::currency_name(&code, &locale).map_err(|e| core_error(&ruby, e))
@@ -281,6 +291,8 @@ fn init(ruby: &Ruby) -> Result<(), Error> {
     cldr.define_module_function("unit_name", function!(unit_name_inner, 3))?;
     cldr.define_module_function("unit_pattern", function!(unit_pattern_inner, 4))?;
     cldr.define_module_function("unit_compound_pattern", function!(unit_compound_pattern_inner, 4))?;
+    cldr.define_module_function("date_pattern", function!(date_pattern_inner, 3))?;
+    cldr.define_module_function("date_skeleton", function!(date_skeleton_inner, 2))?;
     cldr.define_module_function("currency_name", function!(currency_name_inner, 2))?;
     cldr.define_module_function("currency_symbol", function!(currency_symbol_inner, 3))?;
     cldr.define_module_function("currency_pattern", function!(currency_pattern_inner, 3))?;

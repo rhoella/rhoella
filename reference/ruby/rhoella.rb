@@ -289,6 +289,24 @@ module Rhoella
     Cldr.currency_pattern(code, count: count, locale: locale)
   end
 
+  # The date/time format patterns (cldr-dates-full's gregorian): the
+  # twelve standard patterns (date/time/datetime × full/long/medium/
+  # short) and the availableFormats skeleton map. Rhoella owns the
+  # PATTERNS — a datetime pattern composes through {1}/{0}, which stay
+  # the host's to fill. nil through the subtag ladder for a locale the
+  # package lacks; loud CldrError for an unknown kind or width.
+  def self.date_pattern(locale = "en-US", kind: "date", format: "long")
+    return Native.date_pattern(locale, kind, format) if Native.active?
+
+    Cldr.date_pattern(locale, kind: kind, format: format)
+  end
+
+  def self.date_skeleton(locale = "en-US", skeleton)
+    return Native.date_skeleton(locale, skeleton) if Native.active?
+
+    Cldr.date_skeleton(locale, skeleton)
+  end
+
   # The CLDR plural category for a number in a locale (delegates to the
   # package-fed evaluator behind the plural selectors). `type:` selects
   # the CLDR table: :cardinal (default) or :ordinal.

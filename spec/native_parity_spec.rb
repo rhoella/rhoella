@@ -157,6 +157,32 @@ RSpec.describe "the Rust engine binding", if: Rhoella::Native.available? do
     end
   end
 
+  it "matches the reference date/time patterns" do
+    %w[en-US fr de ja ru be ar pl no].each do |locale|
+      %w[date time datetime].each do |kind|
+        %w[full long medium short].each do |width|
+          native = Rhoella::Native.date_pattern(locale, kind, width)
+          reference = with_ruby_engine { Rhoella.date_pattern(locale, kind: kind, format: width) }
+          expect(native).to eq(reference), "date_pattern #{locale}/#{kind}/#{width}"
+        end
+      end
+      %w[yMd yMMMd yMMMMd yMMMEd GyMMM E d].each do |skeleton|
+        native = Rhoella::Native.date_skeleton(locale, skeleton)
+        reference = with_ruby_engine { Rhoella.date_skeleton(locale, skeleton) }
+        expect(native).to eq(reference), "date_skeleton #{locale}/#{skeleton}"
+      end
+    end
+    # The loud contract: an unknown kind or width; the subtag ladder.
+    expect(Rhoella::Native.date_pattern("no")).to be_nil
+    expect(Rhoella::Native.date_skeleton("en", "no-such")).to be_nil
+    [
+      -> { Rhoella::Native.date_pattern("en-US", "week", "long") },
+      -> { Rhoella::Native.date_pattern("en-US", "date", "tiny") },
+    ].each do |call|
+      expect { call.call }.to raise_error(Rhoella::CldrError)
+    end
+  end
+
   it "matches the reference currency vocabulary" do
     locales = %w[en-US fr de ja ru be ar pl no]
     codes = %w[USD EUR JPY GBP CNY INR TRY RUB XXX]

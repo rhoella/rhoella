@@ -47,6 +47,7 @@ module Rhoella
         @rbnf_locales = nil
         @unit_locales = nil
         @currency_locales = nil
+        @date_format_locales = nil
         @groups = nil
         nil
       end
@@ -328,6 +329,52 @@ module Rhoella
                            "(locale #{key.inspect})"
         end
         entry
+      end
+
+      # ---- The date/time format patterns (cldr-dates-full's gregorian) --
+      # The gregorian patterns a host renders dates with: the twelve
+      # standard formats (date/time/datetime × full/long/medium/short)
+      # and the availableFormats skeleton map. Rhoella owns the
+      # PATTERNS — a datetime pattern composes date and time through
+      # {1}/{0}, and the placeholders stay the host's to fill (the
+      # number-boundary law's sibling, rhoella#36). The fallback law
+      # holds for LOCALES (nil through the subtag ladder); an unknown
+      # kind or width is a loud CldrError.
+      DATE_KINDS = %w[date time datetime].freeze
+      DATE_WIDTHS = %w[full long medium short].freeze
+
+      # The standard pattern for a kind and width ("MMMM d, y"); the
+      # default is the long date.
+      def date_pattern(locale = "en-US", kind: "date", format: "long")
+        kind = kind.to_s
+        unless DATE_KINDS.include?(kind)
+          raise CldrError, "unknown date kind #{kind.inspect} (date, time, datetime)"
+        end
+        format = format.to_s
+        unless DATE_WIDTHS.include?(format)
+          raise CldrError, "unknown date format #{format.inspect} (full, long, medium, short)"
+        end
+
+        key = resolve(locale.to_s, date_format_locales)
+        return unless key
+
+        load_artifact("date-formats/#{key}.json").dig("formats", kind, format)
+      end
+
+      # The pattern for a CLDR skeleton ("yMd" → "M/d/y") — ICU's
+      # skeleton API surface. nil for a skeleton or locale the package
+      # lacks (a lookup miss, not an error).
+      def date_skeleton(locale = "en-US", skeleton)
+        key = resolve(locale.to_s, date_format_locales)
+        return unless key
+
+        load_artifact("date-formats/#{key}.json").dig("skeletons", skeleton.to_s)
+      end
+
+      def date_format_locales
+        @date_format_locales ||= manifest["artifacts"].keys
+                                   .grep(%r{\Adate-formats/(.+)\.json\z}) { Regexp.last_match(1) }
+                                   .reject { |key| key == "manifest" }
       end
 
       # Join already-localized items with the locale's listPattern
