@@ -307,6 +307,31 @@ module Rhoella
     Cldr.date_skeleton(locale, skeleton)
   end
 
+  # The relative-date vocabulary (cldr-dates-full's fields): field
+  # display names, the exact relatives, and the future/past relative-
+  # time patterns. Rhoella owns the PATTERNS — a relative-time
+  # pattern's {0} stays the host's to fill. nil through the subtag
+  # ladder for a locale the package lacks; loud CldrError for an
+  # unknown field, category or direction; an offset the locale lacks an
+  # exact form for is a lookup miss.
+  def self.date_field_name(field, locale = "en-US")
+    return Native.date_field_name(field, locale) if Native.active?
+
+    Cldr.date_field_name(field, locale)
+  end
+
+  def self.relative_date(field, offset, locale = "en-US")
+    return Native.relative_date(field, offset, locale) if Native.active?
+
+    Cldr.relative_date(field, offset, locale)
+  end
+
+  def self.relative_time_pattern(field, count:, locale: "en-US", direction: :future)
+    return Native.relative_time_pattern(field, count, locale, direction) if Native.active?
+
+    Cldr.relative_time_pattern(field, count: count, locale: locale, direction: direction)
+  end
+
   # The CLDR plural category for a number in a locale (delegates to the
   # package-fed evaluator behind the plural selectors). `type:` selects
   # the CLDR table: :cardinal (default) or :ordinal.

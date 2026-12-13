@@ -157,6 +157,43 @@ RSpec.describe "the Rust engine binding", if: Rhoella::Native.available? do
     end
   end
 
+  it "matches the reference relative-date vocabulary" do
+    %w[en-US fr de ja ru be ar pl no].each do |locale|
+      %w[year month week day hour].each do |field|
+        native = Rhoella::Native.date_field_name(field, locale)
+        reference = with_ruby_engine { Rhoella.date_field_name(field, locale) }
+        expect(native).to eq(reference), "date_field_name #{field}/#{locale}"
+        [-2, -1, 0, 1, 2].each do |offset|
+          native_relative = Rhoella::Native.relative_date(field, offset, locale)
+          reference_relative = with_ruby_engine do
+            Rhoella.relative_date(field, offset, locale)
+          end
+          expect(native_relative).to eq(reference_relative), "relative_date #{field}/#{offset}/#{locale}"
+        end
+        %w[future past].each do |direction|
+          %w[1 2 5 21].each do |count|
+            native_pattern = Rhoella::Native.relative_time_pattern(field, count, locale, direction)
+            reference_pattern = with_ruby_engine do
+              Rhoella.relative_time_pattern(field, count: count, locale: locale, direction: direction)
+            end
+            expect(native_pattern).to eq(reference_pattern), "relative_time_pattern #{field}/#{count}/#{direction}/#{locale}"
+          end
+        end
+      end
+    end
+    # The loud contract and the lookup-miss law; the subtag ladder.
+    expect(Rhoella::Native.date_field_name("day", "no")).to be_nil
+    expect(Rhoella::Native.relative_date("day", -2, "en")).to be_nil
+    [
+      -> { Rhoella::Native.date_field_name("decade", "en-US") },
+      -> { Rhoella::Native.relative_time_pattern("day", "many-ish", "en-US") },
+      -> { Rhoella::Native.relative_time_pattern("day", "1", "en-US", "now") },
+      -> { Rhoella::Native.relative_time_pattern("weekday", "1", "en-US") },
+    ].each do |call|
+      expect { call.call }.to raise_error(Rhoella::CldrError)
+    end
+  end
+
   it "matches the reference date/time patterns" do
     %w[en-US fr de ja ru be ar pl no].each do |locale|
       %w[date time datetime].each do |kind|

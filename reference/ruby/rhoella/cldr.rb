@@ -48,6 +48,7 @@ module Rhoella
         @unit_locales = nil
         @currency_locales = nil
         @date_format_locales = nil
+        @date_field_locales = nil
         @groups = nil
         nil
       end
@@ -375,6 +376,80 @@ module Rhoella
         @date_format_locales ||= manifest["artifacts"].keys
                                    .grep(%r{\Adate-formats/(.+)\.json\z}) { Regexp.last_match(1) }
                                    .reject { |key| key == "manifest" }
+      end
+
+      # ---- The relative-date vocabulary (cldr-dates-full's fields) --
+      # The relative-date vocabulary a host composes "today" /
+      # "3 days ago" from: field display names, the exact relatives,
+      # and the future/past relative-time patterns. Rhoella owns the
+      # PATTERNS — a relative-time pattern's {0} stays the host's to
+      # fill (the number-boundary law's sibling, rhoella#36). The
+      # fallback law holds for LOCALES (nil through the subtag ladder);
+      # an unknown field, category or direction is a loud CldrError;
+      # an offset the locale lacks an exact form for is a lookup miss
+      # (nil, like a missing skeleton).
+      DATE_FIELDS = %w[year quarter month week day weekday hour minute second].freeze
+      RELATIVE_DIRECTIONS = %w[future past].freeze
+
+      # The field's display name ("day" / "jour").
+      def date_field_name(field, locale = "en-US")
+        entry = date_field_entry(field, locale)
+        return unless entry
+
+        entry["displayName"] or raise CldrError,
+          "no display name for field #{field.to_s.inspect} " \
+          "(locale #{resolve(locale.to_s, date_field_locales).inspect})"
+      end
+
+      # The exact relative for an offset ("yesterday" for day/-1).
+      # nil for an offset the locale lacks an exact form for (a lookup
+      # miss, like a missing skeleton).
+      def relative_date(field, offset, locale = "en-US")
+        entry = date_field_entry(field, locale)
+        return unless entry
+
+        (entry["relative"] || {})[offset.to_s]
+      end
+
+      # The relative-time pattern for a count ("{0} days ago"): the
+      # count is the NUMBER (the plural category derives through the
+      # package's rules) or a category name passed directly — the
+      # unit_pattern contract; {0} stays the host's to fill.
+      def relative_time_pattern(field, count:, locale: "en-US", direction: :future)
+        direction = direction.to_s
+        unless RELATIVE_DIRECTIONS.include?(direction)
+          raise CldrError, "unknown relative direction #{direction.inspect} (future, past)"
+        end
+        entry = date_field_entry(field, locale)
+        return unless entry
+
+        category = count_category(count, locale)
+        table = entry.dig("relativeTime", direction) || {}
+        table[category] || table["other"] ||
+          raise(CldrError, "no #{category.inspect} #{direction} pattern for field " \
+                           "#{field.to_s.inspect} (locale #{resolve(locale.to_s, date_field_locales).inspect})")
+      end
+
+      def date_field_locales
+        @date_field_locales ||= manifest["artifacts"].keys
+                                  .grep(%r{\Adate-fields/(.+)\.json\z}) { Regexp.last_match(1) }
+                                  .reject { |key| key == "manifest" }
+      end
+
+      private def date_field_entry(field, locale)
+        unless DATE_FIELDS.include?(field.to_s)
+          raise CldrError, "unknown date field #{field.inspect} " \
+                           "(#{DATE_FIELDS.join(', ')})"
+        end
+        key = resolve(locale.to_s, date_field_locales)
+        return unless key
+
+        entry = load_artifact("date-fields/#{key}.json").dig("fields", field.to_s)
+        unless entry
+          raise CldrError, "no date field #{field.to_s.inspect} in the package " \
+                           "(locale #{key.inspect})"
+        end
+        entry
       end
 
       # Join already-localized items with the locale's listPattern

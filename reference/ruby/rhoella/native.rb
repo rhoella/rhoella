@@ -149,6 +149,25 @@ module Rhoella
         invoke(cldr, :date_skeleton, locale.to_s, skeleton.to_s)
       end
 
+      def date_field_name(field, locale = "en-US")
+        invoke(cldr, :date_field_name, field.to_s, locale.to_s)
+      end
+
+      def relative_date(field, offset, locale = "en-US")
+        # The binding takes an i32; the exact relatives are keyed by
+        # canonical integer offsets, and anything else ("01", "abc") is
+        # a lookup miss through the reference — mirror it here.
+        string = offset.to_s
+        return unless string.match?(/\A-?(?:0|[1-9]\d*)\z/)
+
+        invoke(cldr, :relative_date, field.to_s, string.to_i, locale.to_s)
+      end
+
+      def relative_time_pattern(field, count, locale = "en-US", direction = "future")
+        invoke(cldr, :relative_time_pattern, field.to_s, count.to_s,
+               locale.to_s, direction.to_s)
+      end
+
       def spellout(number, locale = "en-US", ruleset = "spellout-cardinal")
         raise Rhoella::Rbnf::UnsupportedRuleError, "not an integer: #{number.inspect}" unless number.is_a?(Integer)
 
