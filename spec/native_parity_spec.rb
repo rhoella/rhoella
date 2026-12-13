@@ -157,6 +157,43 @@ RSpec.describe "the Rust engine binding", if: Rhoella::Native.available? do
     end
   end
 
+  it "matches the reference currency vocabulary" do
+    locales = %w[en-US fr de ja ru be ar pl no]
+    codes = %w[USD EUR JPY GBP CNY INR TRY RUB XXX]
+    counts = %w[0 1 2 5 11 21 101 1.5 0.5]
+    locales.each do |locale|
+      codes.each do |code|
+        native = Rhoella::Native.currency_name(code, locale)
+        reference = with_ruby_engine { Rhoella.currency_name(code, locale) }
+        expect(native).to eq(reference), "currency_name #{code}/#{locale}"
+        %w[standard narrow].each do |form|
+          native_symbol = Rhoella::Native.currency_symbol(code, locale, form: form)
+          reference_symbol = with_ruby_engine do
+            Rhoella.currency_symbol(code, locale, form: form)
+          end
+          expect(native_symbol).to eq(reference_symbol), "currency_symbol #{code}/#{locale}/#{form}"
+        end
+        counts.each do |count|
+          native_pattern = Rhoella::Native.currency_pattern(code, count, locale)
+          reference_pattern = with_ruby_engine do
+            Rhoella.currency_pattern(code, count: count, locale: locale)
+          end
+          expect(native_pattern).to eq(reference_pattern), "currency_pattern #{code}/#{count}/#{locale}"
+        end
+      end
+    end
+    # The loud contract: an unknown form or category, a currency the
+    # package does not carry; and the subtag ladder (no → nil).
+    expect(Rhoella::Native.currency_name("USD", "no")).to be_nil
+    [
+      -> { Rhoella::Native.currency_name("ZZZ", "en-US") },
+      -> { Rhoella::Native.currency_symbol("USD", "en-US", form: "wide") },
+      -> { Rhoella::Native.currency_pattern("USD", "many-ish", "en-US") },
+    ].each do |call|
+      expect { call.call }.to raise_error(Rhoella::CldrError)
+    end
+  end
+
   it "matches the reference RBNF ruleset surface" do
     manifest = JSON.parse(File.read(File.expand_path("../vendor/cldr/manifest.json", __dir__)))
                   .fetch("artifacts").keys

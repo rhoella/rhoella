@@ -137,6 +137,21 @@ fn unit_compound_pattern_inner(
         .map_err(|e| core_error(&ruby, e))
 }
 
+fn currency_name_inner(code: String, locale: String) -> Result<Option<String>, Error> {
+    let ruby = Ruby::get().expect("ruby initialized");
+    rhoella::cldr_data::currency_name(&code, &locale).map_err(|e| core_error(&ruby, e))
+}
+
+fn currency_symbol_inner(code: String, locale: String, form: String) -> Result<Option<String>, Error> {
+    let ruby = Ruby::get().expect("ruby initialized");
+    rhoella::cldr_data::currency_symbol(&code, &locale, &form).map_err(|e| core_error(&ruby, e))
+}
+
+fn currency_pattern_inner(code: String, count: String, locale: String) -> Result<Option<String>, Error> {
+    let ruby = Ruby::get().expect("ruby initialized");
+    rhoella::cldr_data::currency_pattern(&code, &count, &locale).map_err(|e| core_error(&ruby, e))
+}
+
 fn spellout_inner(number: i64, locale: String, ruleset: String) -> Result<String, Error> {
     let ruby = Ruby::get().expect("ruby initialized");
     rhoella::spellout(number as i128, &locale, &ruleset).map_err(|e| core_error(&ruby, e))
@@ -266,6 +281,9 @@ fn init(ruby: &Ruby) -> Result<(), Error> {
     cldr.define_module_function("unit_name", function!(unit_name_inner, 3))?;
     cldr.define_module_function("unit_pattern", function!(unit_pattern_inner, 4))?;
     cldr.define_module_function("unit_compound_pattern", function!(unit_compound_pattern_inner, 4))?;
+    cldr.define_module_function("currency_name", function!(currency_name_inner, 2))?;
+    cldr.define_module_function("currency_symbol", function!(currency_symbol_inner, 3))?;
+    cldr.define_module_function("currency_pattern", function!(currency_pattern_inner, 3))?;
     cldr.define_module_function("spellout", function!(spellout_inner, 3))?;
     cldr.define_module_function("ordinal", function!(ordinal_inner, 3))?;
     cldr.define_module_function("rbnf_rulesets", function!(rbnf_rulesets_inner, 1))?;

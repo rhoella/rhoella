@@ -24,7 +24,8 @@ they are not a public accessor.
 
 `spellout`, `ordinal`, `calendar_symbols`, `display_name`, `number_symbols`,
 `number_format`, `plural_category`, `list`, `unit_name`, `unit_pattern`,
-`unit_compound_pattern`, `rbnf_rulesets`, and `Collation.sort_key` /
+`unit_compound_pattern`, `currency_name`, `currency_symbol`,
+`currency_pattern`, `rbnf_rulesets`, and `Collation.sort_key` /
 `compare` exist in all four runtimes.
 
 The RBNF discovery surface: `rbnf_rulesets(locale)` lists a locale's public

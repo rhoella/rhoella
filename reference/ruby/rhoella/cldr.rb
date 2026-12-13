@@ -46,6 +46,7 @@ module Rhoella
         @list_locales = nil
         @rbnf_locales = nil
         @unit_locales = nil
+        @currency_locales = nil
         @groups = nil
         nil
       end
@@ -179,7 +180,7 @@ module Rhoella
         entry = unit_entry(unit, locale, form)
         return unless entry
 
-        category = unit_category(count, locale)
+        category = count_category(count, locale)
         patterns = entry["patterns"]
         patterns[category] || patterns["other"] ||
           raise(CldrError, "no #{category.inspect} pattern for unit #{unit.to_s.inspect} " \
@@ -211,7 +212,7 @@ module Rhoella
         return table[name] unless count
 
         counts = table["#{name}_counts"]
-        counts&.dig(unit_category(count, locale)) || counts&.dig("other") || table[name]
+        counts&.dig(count_category(count, locale)) || counts&.dig("other") || table[name]
       end
 
       def unit_locales
@@ -244,7 +245,7 @@ module Rhoella
       # A count is a NUMBER (Numeric, or a numeric string — the plural
       # category derives through the package's rules) or a CATEGORY
       # name (a Symbol, or one of the CLDR category strings).
-      private def unit_category(count, locale)
+      private def count_category(count, locale)
         name = count.to_s
         if count.is_a?(Symbol) || !name.match?(/\A-?\d+(?:\.\d+)?\z/)
           unless PLURAL_CATEGORIES.include?(name)
@@ -253,6 +254,80 @@ module Rhoella
           return name
         end
         PluralRules.category(name, locale)
+      end
+
+      # ---- The currency vocabulary (cldr-numbers-full's currencies) --
+      # The localized currency vocabulary: display names, the standard
+      # and narrow symbols, and the per-plural-category amount patterns
+      # composed as "{0} <name>" — the units family's contract (rhoella#36:
+      # the {0} stays the host's to fill). The fallback law holds for
+      # LOCALES (nil through the subtag ladder); an unknown form or
+      # category, and a currency the package does not carry, are loud
+      # CldrErrors — no English fallback.
+      CURRENCY_FORMS = %w[standard narrow].freeze
+
+      # The currency's display name ("US Dollar" / "dollar des États-Unis")
+      # in a locale.
+      def currency_name(code, locale = "en-US")
+        entry = currency_entry(code, locale)
+        return unless entry
+
+        entry["name"]
+      end
+
+      # The currency's symbol ("$" / "$US"): `form:` selects the narrow
+      # symbol where the locale distinguishes one. CLDR's own fallback
+      # laws apply — a missing narrow symbol resolves to the standard
+      # symbol, and a currency CLDR ships no symbol for (TRY and RUB
+      # lost theirs) resolves to its ISO-4217 code, as ICU does.
+      def currency_symbol(code, locale = "en-US", form: "standard")
+        form = currency_form(form)
+        entry = currency_entry(code, locale)
+        return unless entry
+
+        symbol = form == "narrow" ? (entry["narrow"] || entry["symbol"]) : entry["symbol"]
+        symbol || code.to_s
+      end
+
+      # The currency's amount pattern for a count ("{0} US dollar"):
+      # `count` is the NUMBER (the plural category derives through the
+      # package's rules for the locale) or a category name passed
+      # directly — the units family's `unit_pattern` contract.
+      def currency_pattern(code, count:, locale: "en-US")
+        entry = currency_entry(code, locale)
+        return unless entry
+
+        category = count_category(count, locale)
+        patterns = entry["patterns"]
+        patterns[category] || patterns["other"] ||
+          raise(CldrError, "no #{category.inspect} pattern for currency #{code.to_s.inspect} " \
+                           "(locale #{resolve(locale.to_s, currency_locales).inspect})")
+      end
+
+      def currency_locales
+        @currency_locales ||= manifest["artifacts"].keys
+                              .grep(%r{\Acurrencies/(.+)\.json\z}) { Regexp.last_match(1) }
+                              .reject { |key| key == "manifest" }
+      end
+
+      private def currency_form(form)
+        form = form.to_s
+        unless CURRENCY_FORMS.include?(form)
+          raise CldrError, "unknown currency form #{form.inspect} (standard, narrow)"
+        end
+        form
+      end
+
+      private def currency_entry(code, locale)
+        key = resolve(locale.to_s, currency_locales)
+        return unless key
+
+        entry = load_artifact("currencies/#{key}.json").dig("currencies", code.to_s)
+        unless entry
+          raise CldrError, "no currency #{code.to_s.inspect} in the package " \
+                           "(locale #{key.inspect})"
+        end
+        entry
       end
 
       # Join already-localized items with the locale's listPattern
