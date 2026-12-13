@@ -147,6 +147,27 @@ fn date_skeleton_inner(locale: String, skeleton: String) -> Result<Option<String
     rhoella::cldr_data::date_skeleton(&locale, &skeleton).map_err(|e| core_error(&ruby, e))
 }
 
+fn date_field_name_inner(field: String, locale: String) -> Result<Option<String>, Error> {
+    let ruby = Ruby::get().expect("ruby initialized");
+    rhoella::cldr_data::date_field_name(&field, &locale).map_err(|e| core_error(&ruby, e))
+}
+
+fn relative_date_inner(field: String, offset: i32, locale: String) -> Result<Option<String>, Error> {
+    let ruby = Ruby::get().expect("ruby initialized");
+    rhoella::cldr_data::relative_date(&field, offset, &locale).map_err(|e| core_error(&ruby, e))
+}
+
+fn relative_time_pattern_inner(
+    field: String,
+    count: String,
+    locale: String,
+    direction: String,
+) -> Result<Option<String>, Error> {
+    let ruby = Ruby::get().expect("ruby initialized");
+    rhoella::cldr_data::relative_time_pattern(&field, &count, &locale, &direction)
+        .map_err(|e| core_error(&ruby, e))
+}
+
 fn currency_name_inner(code: String, locale: String) -> Result<Option<String>, Error> {
     let ruby = Ruby::get().expect("ruby initialized");
     rhoella::cldr_data::currency_name(&code, &locale).map_err(|e| core_error(&ruby, e))
@@ -292,6 +313,9 @@ fn init(ruby: &Ruby) -> Result<(), Error> {
     cldr.define_module_function("unit_pattern", function!(unit_pattern_inner, 4))?;
     cldr.define_module_function("unit_compound_pattern", function!(unit_compound_pattern_inner, 4))?;
     cldr.define_module_function("date_pattern", function!(date_pattern_inner, 3))?;
+    cldr.define_module_function("date_field_name", function!(date_field_name_inner, 2))?;
+    cldr.define_module_function("relative_date", function!(relative_date_inner, 3))?;
+    cldr.define_module_function("relative_time_pattern", function!(relative_time_pattern_inner, 4))?;
     cldr.define_module_function("date_skeleton", function!(date_skeleton_inner, 2))?;
     cldr.define_module_function("currency_name", function!(currency_name_inner, 2))?;
     cldr.define_module_function("currency_symbol", function!(currency_symbol_inner, 3))?;

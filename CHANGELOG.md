@@ -4,6 +4,12 @@ Every notable change is documented here, newest first. The GitHub
 Release objects are the canonical record — this file mirrors them
 (rhoella/rhoella).
 
+## [v0.3.20](https://github.com/rhoella/rhoella/releases/tag/v0.3.20) — 2026-12-13
+
+The relative-date vocabulary: `Rhoella.date_field_name`, `relative_date` and `relative_time_pattern` read the sealed package's new `date-fields/<locale>.json` family (the fixture pin advances to **rhoella-cldr v0.2.10**) — field display names ("day" / "jour"), the exact relatives ("today" / "yesterday" / "tomorrow"; fr reaches ±2 with "avant-hier" and "après-demain"), and the future/past relative-time patterns ("in {0} days" / "{0} days ago", per plural category). Rhoella owns the PATTERNS: a relative-time pattern's `{0}` stays the host's to fill (the number-boundary law's sibling, rhoella#36). A locale the package lacks is nil through the subtag ladder; an unknown field, category or direction is a loud CldrError; an offset the locale lacks an exact form for is a lookup miss; and a field that structurally carries no relative-time patterns (weekday is name-only in CLDR) is loud with one message, never silently empty.
+
+The native core moves to **rhoella 0.3.19**, which carries the same surface; the magnus binding gains the three functions (the relative-date binding takes an i32 — the wrapper mirrors the reference's canonical-offset law so "01" and "abc" stay lookup misses) and the native parity spec compares the core against the reference engine across 9 locales × 5 fields × offsets × directions × counts. `tools/date_fields_oracle.rb` generates the 2,958-case oracle the ports assert against.
+
 ## [v0.3.19](https://github.com/rhoella/rhoella/releases/tag/v0.3.19) — 2026-12-13
 
 The date/time format patterns: `Rhoella.date_pattern(locale, kind:, format:)` and `date_skeleton(locale, skeleton)` read the sealed package's new `date-formats/<locale>.json` family (the fixture pin advances to **rhoella-cldr v0.2.9**) — the twelve standard patterns (date / time / datetime × full / long / medium / short) and the `availableFormats` skeleton map ("yMd" → "M/d/y", ICU's skeleton API surface). Rhoella owns the PATTERNS: a datetime pattern composes date and time through `{1}`/`{0}`, which stay the host's to fill (the number-boundary law's sibling, rhoella#36). A locale the package lacks is nil through the subtag ladder; an unknown kind or width is a loud CldrError; a skeleton the locale lacks is a lookup miss, not an error.
