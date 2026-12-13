@@ -111,9 +111,13 @@ module Rhoella
         return unless record
 
         pattern = record["decimal_pattern"]
-        record.reject { |key, _| key == "decimal_pattern" }.merge(
+        record.reject { |key, _| key.end_with?("_pattern") }.merge(
           "minimum_grouping_digits" => record["minimum_grouping_digits"].to_i,
-          "patterns" => { "decimal" => pattern },
+          "patterns" => {
+            "decimal" => pattern,
+            "percent" => record["percent_pattern"],
+            "currency" => record["currency_pattern"],
+          },
           "grouping" => grouping_sizes(pattern),
         )
       end
