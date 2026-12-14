@@ -1,0 +1,391 @@
+# Measurement Units and Currency Vocabularies
+
+`rhoella#72` (units vocabulary), `rhoella#74` (currency vocabulary),
+`rhoella#36` (the number-boundary law). This document specifies the sealed CLDR
+units and currencies artifact schemas, the six lookup and pattern-selection
+functions, the dual-mode `count` resolution contract, the CLDR currency symbol
+fallback chain, exact error messages, cross-leg signatures, and oracle gates.
+
+## Boundary: vocabulary only, never number rendering
+
+Under the number-boundary ruling (`rhoella#36`, 2026-12-03), **plurimath** owns
+rendering numeric values (digits, grouping, rounding, decimal signs) and
+substituting them into placeholders. Rhoella owns **only** the localized
+vocabulary and templates:
+
+- Patterns return literal `{0}` (and `{1}` for binary compounds `per` / `times`)
+  unsubstituted: `unit_pattern("length-kilometer", count: 5, locale: "en-US")`
+  returns `"{0} kilometers"`, never `"5 kilometers"`.
+- Currency patterns return `"{0} US dollars"`, never `"$5.00"` or `"5 US dollars"`.
+- Numeric formatting patterns (`"¤#,##0.00"`) live in `number_format(locale)`
+  (see `number-format.md`), not in the currency vocabulary.
+
+## Dual-mode `count` resolution (shared contract)
+
+`unit_pattern`, `unit_compound_pattern` (for counted compounds), and
+`currency_pattern` share one count-to-plural-category resolver
+(`count_category(count, locale)`):
+
+```ruby
+PLURAL_CATEGORIES = %w[zero one two few many other].freeze
+
+def count_category(count, locale)
+  name = count.to_s
+  if count.is_a?(Symbol) || !name.match?(/\A-?\d+(?:\.\d+)?\z/)
+    unless PLURAL_CATEGORIES.include?(name)
+      raise CldrError, "unknown plural category #{count.inspect}"
+    end
+    return name
+  end
+  PluralRules.category(name, locale)
+end
+```
+
+Two input domains are accepted without ambiguity:
+
+1. **Numeric value** (`Integer`, `Float`, `Rational`, or decimal string matching
+   `/\A-?\d+(?:\.\d+)?\z/` such as `1`, `"1.0"`, `"-2.5"`): resolved through
+   `PluralRules.category(name, locale, :cardinal)`. Fractional precision is
+   preserved when passed as a string (`"1.0"` yields `v = 1` → `"other"` in
+   English, whereas `"1"` yields `i = 1, v = 0` → `"one"`).
+2. **Pre-computed CLDR category** (`Symbol` or `String` in
+   `{"zero", "one", "two", "few", "many", "other"}`): accepted directly, letting
+   a host that already evaluated plurals (or formatted rounded digits in
+   plurimath) avoid re-evaluating rules on the unrounded number.
+3. **Anything else** (e.g. `"many-ish"`, `:dual`, `""`, `"NaN"`): loud
+   `CldrError`: `unknown plural category <inspect>`.
+
+When selecting from a `patterns` map for the derived `category`:
+
+```ruby
+patterns[category] || patterns["other"]
+```
+
+If neither `category` nor `"other"` exists in the artifact's `patterns` map, the
+engine raises a loud `CldrError` — never returns `nil` silently for a known unit
+or currency.
+
+---
+
+## Part I: Measurement units (`data/units/<locale>.json`)
+
+Baked offline by `tools/bake_units.rb` from `cldr-units-full/main/<loc>/units.json`
+at CLDR 49.0.0: **97 files (96 baked locales + `manifest.json`), 7,019,702 bytes**.
+
+### Artifact schema
+
+```json
+{
+  "locale": "en-US",
+  "inherited_from": "en",
+  "forms": {
+    "long": {
+      "length-kilometer": {
+        "displayName": "kilometers",
+        "patterns": {
+          "one": "{0} kilometer",
+          "other": "{0} kilometers"
+        },
+        "perUnitPattern": "{0} per kilometer"
+      },
+      "area-square-meter": {
+        "displayName": "square meters",
+        "patterns": {
+          "one": "{0} square meter",
+          "other": "{0} square meters"
+        },
+        "perUnitPattern": "{0} per square meter"
+      }
+    },
+    "short": {
+      "length-kilometer": {
+        "displayName": "km",
+        "patterns": { "one": "{0} km", "other": "{0} km" },
+        "perUnitPattern": "{0}/km"
+      }
+    },
+    "narrow": {
+      "length-kilometer": {
+        "displayName": "km",
+        "patterns": { "one": "{0}km", "other": "{0}km" }
+      }
+    }
+  },
+  "compound": {
+    "long": {
+      "per": "{0} per {1}",
+      "times": "{0}-{1}",
+      "power2": "square {0}",
+      "power2_counts": { "one": "square {0}", "other": "square {0}" },
+      "power3": "cubic {0}",
+      "power3_counts": { "one": "cubic {0}", "other": "cubic {0}" }
+    },
+    "short": {
+      "per": "{0}/{1}",
+      "times": "{0}⋅{1}",
+      "power2": "{0}²",
+      "power3": "{0}³"
+    },
+    "narrow": {
+      "per": "{0}/{1}",
+      "times": "{0}⋅{1}",
+      "power2": "{0}²",
+      "power3": "{0}³"
+    }
+  }
+}
+```
+
+Schema invariants:
+- **Unit identifiers** are canonical CLDR `<category>-<unit>` strings (e.g.
+  `"length-meter"`, `"length-kilometer"`, `"mass-kilogram"`, `"temperature-celsius"`,
+  `"duration-second"`, `"acceleration-meter-per-square-second"`).
+- **Forms**: closed set `UNIT_FORMS = ["long", "short", "narrow"]`.
+- **Compounds**: closed set `UNIT_COMPOUNDS = ["per", "times", "power2", "power3"]`.
+- **Counted compounds**: `COUNTED_COMPOUNDS = ["power2", "power3"]`. Some
+  inflected languages (e.g. Russian, French, German) inflect `"square {0}"` /
+  `"cubic {0}"` by plural category; these live in `power2_counts` /
+  `power3_counts` maps alongside the default `power2` / `power3` fallback.
+
+### Unit lookup functions
+
+#### 1. `unit_name(unit, locale: "en-US", form: "long")`
+
+Returns the unit's `displayName` string (e.g. `"kilometers"`, `"km"`).
+
+Resolution pipeline:
+1. Validate `form.to_s` ∈ `{"long", "short", "narrow"}`; else raise `CldrError`:
+   `unknown unit form <inspect> (long, short, narrow)`.
+2. Resolve `locale` through the subtag ladder against `unit_locales`. If `nil`
+   → return `nil` (lookup miss).
+3. Load sealed `units/<key>.json` and look up `forms[form][unit.to_s]`. If
+   absent → raise `CldrError`:
+   `no unit "<unit>" in the package (form "<form>", locale "<key>")`.
+4. Return `entry["displayName"]`.
+
+#### 2. `unit_pattern(unit, count:, locale: "en-US", form: "long")`
+
+Returns the plural-selected measurement pattern (`"{0} kilometer"`, `"{0} km"`).
+
+1. Run `unit_entry(unit, locale, form)` (same validation + locale-miss `nil` +
+   missing-unit loud error).
+2. Derive `category = count_category(count, locale)`.
+3. Return `entry["patterns"][category] || entry["patterns"]["other"]`, else
+   raise `CldrError`:
+   `no "<category>" pattern for unit "<unit>" (locale "<key>")`.
+
+#### 3. `unit_compound_pattern(compound, count: nil, locale: "en-US", form: "long")`
+
+Returns a compound composition template (`"{0} per {1}"`, `"{0}⋅{1}"`,
+`"square {0}"`, `"{0}²"`).
+
+1. Validate `compound.to_s` ∈ `{"per", "times", "power2", "power3"}`; else raise
+   `CldrError`:
+   `unknown unit compound <inspect> (per, times, power2, power3)`.
+2. Validate `form` ∈ `{"long", "short", "narrow"}`.
+3. If `count` is non-nil AND `compound` ∉ `{"power2", "power3"}` → raise
+   `CldrError`:
+   `unit compound "<name>" takes no count`.
+4. Resolve `locale` through the subtag ladder; if `nil` → return `nil`.
+5. Look up `compound[form]` table in `units/<key>.json`; if absent → raise
+   `CldrError`:
+   `no unit compound "<name>" in the package (form "<form>", locale "<key>")`.
+6. If `count.nil?`: return `table[name]`.
+7. Otherwise derive `category = count_category(count, locale)` and return:
+   `table["#{name}_counts"]&.[](category) || table["#{name}_counts"]&.[]("other") || table[name]`.
+
+### Worked unit composition trace (plurimath integration)
+
+Goal: localize `25 m/s²` in `en-US` (`short`) and `ru` (`long`).
+
+1. **English short**:
+   - `unit_pattern("length-meter", count: 25, locale: "en-US", form: "short")`
+     → `"{0} m"`
+   - `unit_name("duration-second", locale: "en-US", form: "short")` → `"s"`
+   - `unit_compound_pattern("power2", locale: "en-US", form: "short")`
+     → `"{0}²"` → host fills `"s"` → `"s²"`
+   - `unit_compound_pattern("per", locale: "en-US", form: "short")`
+     → `"{0}/{1}"` → host fills `"{0} m"` and `"s²"` → `"{0} m/s²"`
+   - Plurimath formats `25` and fills `{0}` → `"25 m/s²"`.
+2. **Russian long (`count: 2` → `few`)**:
+   - `PluralRules.category("2", "ru")` → `"few"` (`n % 10 = 2..4 and n % 100 != 12..14`).
+   - `unit_pattern("length-kilometer", count: 2, locale: "ru", form: "long")`
+     → `"{0} километра"`.
+   - `unit_pattern("length-kilometer", count: 5, locale: "ru", form: "long")`
+     → `"{0} километров"` (`many`).
+
+---
+
+## Part II: Currencies (`data/currencies/<locale>.json`)
+
+Baked offline by `tools/bake_currencies.rb` from
+`cldr-numbers-full/main/<loc>/currencies.json` at CLDR 49.0.0: **97 files (96
+locales + `manifest.json`), 3,406,235 bytes**.
+
+### Artifact schema
+
+```json
+{
+  "locale": "en-US",
+  "inherited_from": "en",
+  "currencies": {
+    "USD": {
+      "name": "US Dollar",
+      "patterns": {
+        "one": "{0} US dollar",
+        "other": "{0} US dollars"
+      },
+      "symbol": "$",
+      "narrow": "$"
+    },
+    "CAD": {
+      "name": "Canadian Dollar",
+      "patterns": {
+        "one": "{0} Canadian dollar",
+        "other": "{0} Canadian dollars"
+      },
+      "symbol": "CA$",
+      "narrow": "$"
+    },
+    "EUR": {
+      "name": "Euro",
+      "patterns": { "one": "{0} euro", "other": "{0} euros" },
+      "symbol": "€",
+      "narrow": "€"
+    },
+    "TRY": {
+      "name": "Turkish Lira",
+      "patterns": { "one": "{0} Turkish lira", "other": "{0} Turkish liras" },
+      "narrow": "₺"
+    },
+    "ADP": {
+      "name": "Andorran Peseta",
+      "patterns": { "one": "{0} Andorran peseta", "other": "{0} Andorran pesetas" }
+    }
+  }
+}
+```
+
+Key design notes:
+- Currency codes are uppercase 3-letter **ISO 4217** strings (`"USD"`, `"EUR"`,
+  `"JPY"`, `"TRY"`, `"RUB"`, historical codes like `"ADP"`). Lookup is exact
+  (case-sensitive): `"usd"` is a missing currency and raises `CldrError`.
+- `symbol` (standard symbol) and `narrow` (narrow symbol) are BOTH optional on
+  the JSON record because CLDR omits them when identical to the ISO code or
+  unassigned (notably `TRY` and `RUB` dropped their standard `symbol` in CLDR
+  49 while keeping `narrow`).
+- `patterns` are pre-composed as `"{0} <displayName-count-X>"` at bake time so
+  consumers get the exact same `{0}` contract as `unit_pattern`.
+
+### Currency lookup functions
+
+Closed form set: `CURRENCY_FORMS = ["standard", "narrow"]`.
+
+#### 1. `currency_name(code, locale: "en-US")`
+
+Returns the standalone display name (`"US Dollar"`, `"dollar des États-Unis"`).
+- Locale miss → `nil`.
+- Unknown currency code in a present locale → loud `CldrError`:
+  `no currency "<code>" in the package (locale "<key>")`.
+
+#### 2. `currency_symbol(code, locale: "en-US", form: "standard")`
+
+Returns the localized currency symbol applying **CLDR's normative 3-step
+fallback chain** (matching ICU):
+
+```ruby
+form = currency_form(form) # validates "standard" | "narrow"
+entry = currency_entry(code, locale)
+return nil unless entry
+
+symbol = form == "narrow" ? (entry["narrow"] || entry["symbol"]) : entry["symbol"]
+symbol || code.to_s
+```
+
+Fallback truth table:
+
+| `form` | `entry["narrow"]` | `entry["symbol"]` | Result | Real CLDR 49 example (`en-US`) |
+|---|---|---|---|---|
+| `"standard"` | any | present | `entry["symbol"]` | `CAD` → `"CA$"`, `USD` → `"$"` |
+| `"standard"` | any | absent | `code` (ISO 4217) | `TRY` → `"TRY"`, `ADP` → `"ADP"` |
+| `"narrow"` | present | any | `entry["narrow"]` | `CAD` → `"$"`, `TRY` → `"₺"` |
+| `"narrow"` | absent | present | `entry["symbol"]` | `AED` → `"AED"` |
+| `"narrow"` | absent | absent | `code` (ISO 4217) | `ADP` → `"ADP"` |
+
+An invalid `form` (anything outside `"standard"` / `"narrow"`) raises
+`CldrError`: `unknown currency form <inspect> (standard, narrow)` BEFORE locale
+resolution (validation precedes lookup across all four legs).
+
+#### 3. `currency_pattern(code, count:, locale: "en-US")`
+
+Returns the plural-selected currency amount pattern (`"{0} US dollar"`,
+`"{0} euros"`).
+
+1. Look up `currency_entry(code, locale)` (locale miss → `nil`; missing code →
+   loud `CldrError`).
+2. Derive `category = count_category(count, locale)` (same dual-mode
+   number-or-category resolver).
+3. Return `entry["patterns"][category] || entry["patterns"]["other"]`, else
+   raise `CldrError`:
+   `no "<category>" pattern for currency "<code>" (locale "<key>")`.
+
+## Validation order and error contract
+
+Every leg MUST validate closed-set arguments BEFORE locale resolution, so an
+invalid `form`, `compound`, or counted-compound call is always loud even when
+`locale` is `"xx"`:
+
+| Condition | Result | Exact message pattern |
+|---|---|---|
+| Unknown unit `form` | `CldrError` | `unknown unit form "<f>" (long, short, narrow)` |
+| Unknown unit `compound` | `CldrError` | `unknown unit compound "<c>" (per, times, power2, power3)` |
+| `count` passed to `per`/`times` | `CldrError` | `unit compound "<c>" takes no count` |
+| Unknown currency `form` | `CldrError` | `unknown currency form "<f>" (standard, narrow)` |
+| Unknown locale (subtag ladder miss) | `nil` / `None` / `null` | — |
+| Missing unit in resolved locale | `CldrError` | `no unit "<u>" in the package (form "<f>", locale "<k>")` |
+| Missing currency in resolved locale | `CldrError` | `no currency "<code>" in the package (locale "<k>")` |
+| Invalid plural category name | `CldrError` | `unknown plural category "<cat>"` |
+| Missing pattern for category & `other` | `CldrError` | `no "<cat>" pattern for unit/currency "<id>" (locale "<k>")` |
+
+## Cross-leg API surface
+
+| Surface | Ruby (`Rhoella` / `Rhoella::Cldr`) | Rust (`rhoella::cldr_data`) | TypeScript (`rhoella`) | Python (`rhoella`) |
+|---|---|---|---|---|
+| Unit name | `unit_name(unit, locale: "en-US", form: "long")` | `unit_name(unit, locale, form) -> Result<Option<String>>` | `unitName(unit, locale?, form?)` → `string \| null` | `unit_name(unit, locale="en-US", form="long")` → `str \| None` |
+| Unit pattern | `unit_pattern(unit, count:, locale: "en-US", form: "long")` | `unit_pattern(unit, count, locale, form)` | `unitPattern(unit, count, locale?, form?)` | `unit_pattern(unit, count, locale="en-US", form="long")` |
+| Unit compound | `unit_compound_pattern(compound, count: nil, locale: "en-US", form: "long")` | `unit_compound_pattern(compound, count: Option<&str>, locale, form)` | `unitCompoundPattern(compound, count?, locale?, form?)` | `unit_compound_pattern(compound, count=None, locale="en-US", form="long")` |
+| Currency name | `currency_name(code, locale = "en-US")` | `currency_name(code, locale)` | `currencyName(code, locale?)` | `currency_name(code, locale="en-US")` |
+| Currency symbol | `currency_symbol(code, locale = "en-US", form: "standard")` | `currency_symbol(code, locale, form)` | `currencySymbol(code, locale?, form?)` | `currency_symbol(code, locale="en-US", form="standard")` |
+| Currency pattern | `currency_pattern(code, count:, locale: "en-US")` | `currency_pattern(code, count, locale)` | `currencyPattern(code, count, locale?)` | `currency_pattern(code, count, locale="en-US")` |
+
+**TypeScript napi routing invariant (`src/native-methods.ts`):** Every host
+export above is listed in `NATIVE_CLDR_METHODS` mapping JS names (`unitName`,
+`currencySymbol`, etc.) to napi's camelCase exports (`cldrUnitName`,
+`cldrCurrencySymbol`). `test_native_cldr.ts` asserts 100% routing coverage so
+exports can never silently bypass the native addon.
+
+## Verification and oracle gates
+
+1. **Units oracle** (`rhoella/tools/units_oracle.rb`): generates **7,882
+   flat value-cases** spanning `unit_name`, `unit_pattern` (numeric + category
+   counts across multi-category locales `ar`, `ru`, `pl`, `en`, `ja`, `fr`, `de`),
+   and `unit_compound_pattern` (`per`, `times`, `power2`, `power3` counted and
+   uncounted) across all three forms plus subtag-ladder misses. Verified in
+   `rhoella-rs/tests/units.rs`, `rhoella-ts/test_units.ts`, and
+   `rhoella-py/test_units.py`.
+2. **Currency oracle** (`rhoella/tools/currencies_oracle.rb`): verifies
+   `currency_name`, `currency_symbol` (both `standard` and `narrow`, explicitly
+   pinning `CAD`, `TRY`, `RUB`, `ADP` fallback transitions), and
+   `currency_pattern` across locales and plural categories in all four legs.
+3. **Native parity** (`spec/native_parity_spec.rb`): exercises both Ruby
+   reference and magnus Rust binding on identical inputs, asserting byte-for-byte
+   output and error-message equality.
+
+## Not in scope
+
+- Unit conversion, SI prefix arithmetic, or dimensional analysis (plurimath /
+  host domain).
+- Substituting numbers into `{0}` / `{1}` or currency symbols into `¤`
+  (plurimath).
+- Currency exchange rates, rounding increments, or accounting-style parenthesized
+  negative formatting.

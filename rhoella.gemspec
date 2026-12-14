@@ -44,11 +44,12 @@ Gem::Specification.new do |spec|
   # and ship with the code that reads them.
   spec.files = Dir["reference/ruby/**/*.rb", "ext/rhoella_native/**/*",
                    "profiles/punctuation/**/*",
-                   # docs/punctuation-profile.md IS the profiles' consumer
-                   # contract (the pause role vocabulary, rhoella#134): a
-                   # renderer that maps its own keys onto roles must be
-                   # able to read the definitions from the installed gem.
-                   "docs/punctuation-profile.md",
+                   # The normative specifications (Fluent engine, sealed CLDR
+                   # package, numbers/plurals/RBNF, UCA collation, units &
+                   # currencies, calendars & dates, display names/lists/
+                   # delimiters, and punctuation profiles) ship with the gem
+                   # so consumers read the contracts directly from it.
+                   "docs/**/*.md",
                    "README.md", "Rakefile", "rhoella.gemspec", "LICENSE",
                    "Cargo.toml", "Cargo.lock"]
                  .reject { |file| File.directory?(file) }
