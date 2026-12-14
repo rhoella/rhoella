@@ -340,9 +340,11 @@ locale miss.
 - **Rust**: `rhoella::delimiters(locale: &str)` / `cldr_data::delimiters(locale: &str) -> Result<Option<Value>, FluentError>`
 - **TypeScript**: `delimiters(locale: string): Record<string, unknown> | null` (routed via `NATIVE_CLDR_METHODS.delimiters -> "cldrDelimiters"`)
 - **Python**: `delimiters(locale: str) -> dict | None` (routes through PyO3 `_NATIVE.delimiters` with pure-Python fallback)
-- **Ruby**: `Rhoella::Cldr` exposes `display_name` and `list`; quotation marks in
-  the Ruby/Metanorma publication stack read `Rhoella.punctuation(locale, variant:)`
-  directly (`rhoella#90`).
+- **Ruby**: `Rhoella.delimiters(locale)` / `Rhoella::Cldr.delimiters(locale)`
+  (the magnus binding routes through the Rust core); quotation marks in the
+  Metanorma publication stack additionally read
+  `Rhoella.punctuation(locale, variant:)` for the tradition-exact surface
+  (`rhoella#90`).
 
 Worked cross-leg probes:
 
@@ -418,7 +420,7 @@ All three families follow the deterministic offline bake architecture (see
 | Display name | `display_name(code, locale: "en-US", kind: :language)` | `display_name(code, locale, kind) -> Result<Option<String>>` | `displayName(code, locale?, kind?)` | `display_name(code, locale="en-US", kind="language")` |
 | List join | `list(items, locale: "en-US", conj: "and", style: "standard")` | `list(items: &[&str], locale, conj, style) -> Result<String>` | `list(items, locale?, conj?, style?)` | `list(items, locale="en-US", conj="and", style="standard")` |
 | Raw list table | `Rhoella::Cldr.list_patterns` | `cldr_data::list_patterns()` | `cldr.listPatterns()` | `cldr.list_patterns()` |
-| Delimiters | — (use `punctuation`) | `delimiters(locale) -> Result<Option<Value>>` | `delimiters(locale)` | `delimiters(locale)` |
+| Delimiters | `delimiters(locale)` / `Rhoella::Cldr.delimiters(locale)` | `delimiters(locale) -> Result<Option<Value>>` | `delimiters(locale)` | `delimiters(locale)` |
 
 ## Verification and oracle gates
 

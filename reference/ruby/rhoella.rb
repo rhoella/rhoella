@@ -239,6 +239,18 @@ module Rhoella
     Cldr.display_name(code, locale, kind: kind)
   end
 
+  # The per-locale CLDR delimiters (rhoella#93): the four quotation marks
+  # the sealed package bakes from cldr-misc-full — quotation_start/end,
+  # alternate_quotation_start/end. nil for a locale the package lacks
+  # through the subtag ladder; for normative publication the punctuation
+  # profiles (rhoella#90) are the tradition-exact surface, this is the
+  # quick CLDR set across the whole baked locale list.
+  def self.delimiters(locale)
+    return Native.delimiters(locale) if Native.active?
+
+    Cldr.delimiters(locale)
+  end
+
   # The unit vocabulary (the units-domain model): the localized display
   # names, per-count patterns and compound patterns a renderer needs to
   # localize a measurement — the number itself renders in plurimath
