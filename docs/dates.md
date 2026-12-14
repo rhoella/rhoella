@@ -1,0 +1,403 @@
+# Calendars, Date/Time Patterns, and Relative Date Vocabularies
+
+`rhoella#75` (date/time format patterns), `rhoella#76` (relative dates),
+`rhoella#77` (calendar quarters & eras). This document specifies the three
+sealed CLDR temporal artifact families — `calendars/`, `date-formats/`, and
+`date-fields/` — their exact JSON schemas, lookup and composition rules,
+canonical integer-offset guards across native `i32` bindings, single-message
+loud error laws, cross-leg signatures, and oracle gates.
+
+## Boundary: temporal symbols and patterns, never clock formatting
+
+Like the number boundary (`rhoella#36`), Rhoella owns **localized temporal
+symbols and LDML patterns** — never wall-clock formatting, timezone math, or
+date arithmetic:
+
+- `calendar_symbols(locale)` returns Gregorian month, weekday, day-period,
+  quarter, and era label tables.
+- `date_pattern(locale, kind:, format:)` and `date_skeleton(locale, skeleton)`
+  return raw LDML pattern strings (`"MMMM d, y"`, `"h:mm:ss a z"`, `"{1}, {0}"`).
+  Placeholders (`{1}` = date, `{0}` = time) and LDML format tokens stay the
+  host's to interpret and fill.
+- `date_field_name`, `relative_date`, and `relative_time_pattern` supply field
+  names, exact offset relatives (`"yesterday"`, `"avant-hier"`), and
+  plural-keyed relative-time templates (`"{0} days ago"`). `{0}` stays the
+  host's (rendered by plurimath or the caller).
+- **Exact byte fidelity for Unicode whitespace**: CLDR 49 uses `U+202F` (NARROW
+  NO-BREAK SPACE) before the meridiem symbol in English time patterns
+  (`"h:mm a"`, bytes `e2 80 af`). Loaders, serializers, and bindings MUST NOT
+  normalize `U+202F` to ASCII `U+0020`.
+
+---
+
+## Part I: Gregorian calendar symbols (`data/calendars/<locale>.json`)
+
+Baked offline by `tools/bake_cldr.rb` from `cldr-dates-full/main/<loc>/ca-gregorian.json`:
+**96 files (one per `BAKE_LOCALES` entry), 121,232 bytes**.
+
+### Artifact schema
+
+```json
+{
+  "cldr_release": "49.0.0",
+  "locale": "en-US",
+  "inherited_from": "en",
+  "gregorian": {
+    "months": {
+      "format": {
+        "wide": {
+          "1": "January", "2": "February", "3": "March", "4": "April",
+          "5": "May", "6": "June", "7": "July", "8": "August",
+          "9": "September", "10": "October", "11": "November", "12": "December"
+        },
+        "abbreviated": {
+          "1": "Jan", "2": "Feb", "3": "Mar", "4": "Apr",
+          "5": "May", "6": "Jun", "7": "Jul", "8": "Aug",
+          "9": "Sep", "10": "Oct", "11": "Nov", "12": "Dec"
+        }
+      }
+    },
+    "days": {
+      "format": {
+        "wide": {
+          "sun": "Sunday", "mon": "Monday", "tue": "Tuesday", "wed": "Wednesday",
+          "thu": "Thursday", "fri": "Friday", "sat": "Saturday"
+        },
+        "abbreviated": {
+          "sun": "Sun", "mon": "Mon", "tue": "Tue", "wed": "Wed",
+          "thu": "Thu", "fri": "Fri", "sat": "Sat"
+        }
+      }
+    },
+    "dayPeriods": {
+      "format": {
+        "wide": {
+          "midnight": "midnight", "am": "AM", "am-alt-variant": "am",
+          "noon": "noon", "pm": "PM", "pm-alt-variant": "pm",
+          "morning1": "in the morning", "afternoon1": "in the afternoon",
+          "evening1": "in the evening", "night1": "at night"
+        }
+      }
+    },
+    "quarters": {
+      "wide": {
+        "1": "1st quarter", "2": "2nd quarter",
+        "3": "3rd quarter", "4": "4th quarter"
+      },
+      "abbreviated": { "1": "Q1", "2": "Q2", "3": "Q3", "4": "Q4" }
+    },
+    "eras": {
+      "wide":        { "0": "Before Christ", "1": "Anno Domini" },
+      "abbreviated": { "0": "BC", "1": "AD" },
+      "narrow":      { "0": "B", "1": "A" }
+    }
+  }
+}
+```
+
+Structural invariants (normative):
+- `months` and `days` retain the CLDR `"format"` context wrapper containing
+  `"wide"` and `"abbreviated"` maps (`"1".."12"` for months,
+  `"sun".."sat"` for days).
+- `dayPeriods` retains `"format" -> "wide"` (carrying `am`, `pm`, `midnight`,
+  `noon`, and flexible periods where CLDR defines them).
+- `quarters` (added at 0.2.7, `rhoella#77`) unwraps CLDR's `"format"` context
+  directly to `"wide"` and `"abbreviated"` keyed `"1".."4"`. (Regression note:
+  `bake_cldr.rb` extracts `gregorian.dig("quarters", "format")&.slice("wide",
+  "abbreviated")` — never double-dig `"format"`.)
+- `eras` (added at 0.2.7, `rhoella#77`) maps `"wide"`, `"abbreviated"`, and
+  `"narrow"` to **plain numeric keys `"0"` and `"1"` only** — CLDR's
+  `"-alt-variant"` entries (`0-alt-variant`: BCE, `1-alt-variant`: CE) are
+  stripped at bake time so consumers iterate exact two-element era maps.
+  Locale values are never guessed: for example, French `"narrow"` era `"1"` is
+  `"ap. J.-C."` (from CLDR 49), not `"A"`.
+
+### `calendar_symbols(locale)`
+
+```ruby
+def calendar_symbols(locale)
+  key = resolve(locale, calendar_locales)
+  return nil unless key
+
+  load_artifact("calendars/#{key}.json")["gregorian"]
+end
+```
+
+- Resolves `locale` through the subtag ladder (`"en-AU"` → `"en"`,
+  `"zh-Hant-TW"` → `"zh-Hant"`, `"no"` → `nil`).
+- Returns the deep-frozen `"gregorian"` hash or `nil` on locale miss.
+- Because the shared `cldr-oracle.json` deep-compares the entire
+  `calendar_symbols` object across Ruby/Rust/TS/Python, widening the baked
+  calendar schema requires refreshing the calendar section of `cldr-oracle.json`
+  via `tools/cldr_oracle_calendar_refresh.rb` (leaving the spellout/ordinal/
+  list/plural sections untouched).
+
+---
+
+## Part II: Date and time format patterns (`data/date-formats/<locale>.json`)
+
+Baked offline by `tools/bake_date_formats.rb` from
+`cldr-dates-full/main/<loc>/ca-gregorian.json`: **97 files (96 locales +
+`manifest.json`), 171,525 bytes**.
+
+### Artifact schema
+
+```json
+{
+  "locale": "en-US",
+  "inherited_from": "en",
+  "formats": {
+    "date": {
+      "full":   "EEEE, MMMM d, y",
+      "long":   "MMMM d, y",
+      "medium": "MMM d, y",
+      "short":  "M/d/yy"
+    },
+    "time": {
+      "full":   "h:mm:ss a zzzz",
+      "long":   "h:mm:ss a z",
+      "medium": "h:mm:ss a",
+      "short":  "h:mm a"
+    },
+    "datetime": {
+      "full":   "{1}, {0}",
+      "long":   "{1}, {0}",
+      "medium": "{1}, {0}",
+      "short":  "{1}, {0}"
+    }
+  },
+  "skeletons": {
+    "d":      "d",
+    "E":      "ccc",
+    "hm":     "h:mm a",
+    "Hm":     "HH:mm",
+    "yM":     "M/y",
+    "yMd":    "M/d/y",
+    "yMMMd":  "MMM d, y",
+    "yMMMM":  "MMMM y",
+    "MMMMW-count-one":   "'week' W 'of' MMMM",
+    "MMMMW-count-other": "'week' W 'of' MMMM"
+  }
+}
+```
+
+Closed validation sets:
+- `DATE_KINDS = ["date", "time", "datetime"]`
+- `DATE_WIDTHS = ["full", "long", "medium", "short"]`
+
+### 1. `date_pattern(locale = "en-US", kind: "date", format: "long")`
+
+Returns one of the 12 standard Gregorian format patterns.
+
+1. Validate `kind.to_s` ∈ `DATE_KINDS`; else raise `CldrError`:
+   `unknown date kind <inspect> (date, time, datetime)`.
+2. Validate `format.to_s` ∈ `DATE_WIDTHS`; else raise `CldrError`:
+   `unknown date format <inspect> (full, long, medium, short)`.
+3. Resolve `locale` through the subtag ladder against `date_format_locales`.
+   If `nil` → return `nil`.
+4. Return `load_artifact("date-formats/#{key}.json").dig("formats", kind, format)`.
+
+Validation precedes locale lookup: `date_pattern("xx", kind: "epoch")` raises
+`CldrError`, never `nil`.
+
+### 2. `date_skeleton(locale = "en-US", skeleton)`
+
+Returns the CLDR `availableFormats` pattern matching `skeleton.to_s` verbatim
+(e.g. `"yMd"` → `"M/d/y"` in `en-US`, `"y/M/d"` in `ja`, `"dd/MM/y"` in `fr`).
+
+1. Resolve `locale` through the subtag ladder; if `nil` → return `nil`.
+2. Look up `skeletons[skeleton.to_s]`. If absent → return `nil` (**lookup miss,
+   not an error** — CLDR skeleton inventories vary slightly across locales and
+   versions, and callers fall back to `date_pattern` or an alternate skeleton).
+
+Subtag-ladder behavior note: `en-AU` is NOT a separately baked locale in
+`date-formats/`; `"en-AU"` resolves to `"en"` (not `"en-US"`), which carries
+CLDR's root English formats. Tests probing subtag fallback assert equality
+against `"en"`, never hardcoded US overrides.
+
+---
+
+## Part III: Relative dates and date fields (`data/date-fields/<locale>.json`)
+
+Baked offline by `tools/bake_date_fields.rb` from
+`cldr-dates-full/main/<loc>/dateFields.json`: **97 files (96 locales +
+`manifest.json`), 226,336 bytes**.
+
+### Kept field inventory
+
+CLDR's `dateFields.json` contains width variants (`day-short`, `day-narrow`),
+timezone fields (`zone`), and weekday-specific entries (`sun`, `mon`, …). The
+bake keeps **exactly the 9 canonical wide calendar/time fields**:
+
+```ruby
+DATE_FIELDS = %w[year quarter month week day weekday hour minute second].freeze
+RELATIVE_DIRECTIONS = %w[future past].freeze
+```
+
+### Artifact schema
+
+```json
+{
+  "locale": "en-US",
+  "inherited_from": "en",
+  "fields": {
+    "year": {
+      "displayName": "year",
+      "relative": { "-1": "last year", "0": "this year", "1": "next year" },
+      "relativeTime": {
+        "future": { "one": "in {0} year", "other": "in {0} years" },
+        "past":   { "one": "{0} year ago", "other": "{0} years ago" }
+      }
+    },
+    "day": {
+      "displayName": "day",
+      "relative": { "-1": "yesterday", "0": "today", "1": "tomorrow" },
+      "relativeTime": {
+        "future": { "one": "in {0} day", "other": "in {0} days" },
+        "past":   { "one": "{0} day ago", "other": "{0} days ago" }
+      }
+    },
+    "weekday": {
+      "displayName": "day of the week"
+    },
+    "hour": {
+      "displayName": "hour",
+      "relative": { "0": "this hour" },
+      "relativeTime": {
+        "future": { "one": "in {0} hour", "other": "in {0} hours" },
+        "past":   { "one": "{0} hour ago", "other": "{0} hours ago" }
+      }
+    }
+  }
+}
+```
+
+Locale-extensive relatives: CLDR defines exact relatives to whatever offset
+depth each language lexicalizes. For `"day"`:
+- `en-US` carries `-1` (`"yesterday"`), `0` (`"today"`), `1` (`"tomorrow"`),
+  and returns `nil` for `-2` / `2`.
+- `fr` carries `-2` (`"avant-hier"`), `-1` (`"hier"`), `0` (`"aujourd’hui"`),
+  `1` (`"demain"`), `2` (`"après-demain"`).
+- `ja` carries `-2` (`"一昨日"`), `-1` (`"昨日"`), `0` (`"今日"`), `1`
+  (`"明日"`), `2` (`"明後日"`).
+
+### 1. `date_field_name(field, locale = "en-US")`
+
+Returns `entry["displayName"]` (`"day"`, `"jour"`, `"月"`).
+- Unknown `field` ∉ `DATE_FIELDS` → loud `CldrError`:
+  `unknown date field <inspect> (year, quarter, month, week, day, weekday, hour, minute, second)`.
+- Locale miss → `nil`.
+- Missing `displayName` on a resolved field → loud `CldrError`:
+  `no display name for field "<field>" (locale "<key>")`.
+
+### 2. `relative_date(field, offset, locale = "en-US")`
+
+Returns the exact lexical relative for `(field, offset)` or `nil` when the
+locale has no exact word for that offset (lookup miss).
+
+#### Normative canonical-offset guard (the `i32` native binding law)
+
+In the Ruby reference, `(entry["relative"] || {})[offset.to_s]` performs an
+exact string key lookup against canonical integer keys (`"-2"`, `"-1"`, `"0"`,
+`"1"`, `"2"`). Native Rust/magnus/PyO3/napi bindings type `offset` as `i32`.
+Naively calling `offset.to_i` in a dynamic wrapper would coerce `"01"` → `1`,
+`"abc"` → `0` (`"today"`!), or `1.5` → `1` (`"tomorrow"`!) — diverging silently
+from the reference's lookup-miss law.
+
+Therefore, every dynamic-language wrapper routing to a typed `i32` native
+binding MUST apply the canonical integer guard:
+
+```ruby
+# Ruby Native.relative_date wrapper:
+def relative_date(field, offset, locale = "en-US")
+  str = offset.to_s
+  return nil unless str.match?(/\A-?(?:0|[1-9]\d*)\z/)
+
+  invoke(:cldr, :relative_date, field.to_s, Integer(str, 10), locale.to_s)
+end
+```
+
+Consequences:
+- `relative_date("day", 0)` → `"today"`
+- `relative_date("day", "-1")` → `"yesterday"`
+- `relative_date("day", -2)` → `nil` (en-US) / `"avant-hier"` (fr)
+- `relative_date("day", "01")` → `nil` (non-canonical leading zero)
+- `relative_date("day", "abc")` → `nil` (never coerced to `0` → `"today"`)
+- `relative_date("decade", 0)` → loud `CldrError` (field validation ALWAYS runs
+  before offset lookup, even on non-canonical offsets when using the reference).
+
+### 3. `relative_time_pattern(field, count:, locale: "en-US", direction: :future)`
+
+Returns the plural-selected relative-time template (`"in {0} day"`,
+`"{0} days ago"`, `"il y a {0} jours"`, `"{0} 週間後"`).
+
+1. Validate `direction.to_s` ∈ `{"future", "past"}`; else raise `CldrError`:
+   `unknown relative direction "<dir>" (future, past)`.
+2. Validate `field` ∈ `DATE_FIELDS` and resolve `locale` (miss → `nil`).
+3. Derive `category = count_category(count, locale)` (same dual-mode
+   numeric-or-category resolver as units/currencies; unknown category → loud
+   `CldrError`).
+4. Look up `table = entry.dig("relativeTime", direction) || {}`.
+5. Return `table[category] || table["other"]`; if absent, raise `CldrError`:
+   `no "<category>" <direction> pattern for field "<field>" (locale "<key>")`.
+
+#### Normative `weekday` single-message law
+
+In CLDR 49, `"weekday"` is **name-only**: its JSON entry contains
+`{"displayName": "day of the week"}` and NO `"relativeTime"` object. All four
+legs MUST treat the absent `"relativeTime"` / direction map as an empty lookup
+falling through to step 5 — producing the **single uniform message**:
+
+```
+no "one" future pattern for field "weekday" (locale "en-US")
+```
+
+Ports MUST NOT emit a separate `"no future patterns"` message branch.
+
+## Exact error contract
+
+| Condition | Result | Exact message |
+|---|---|---|
+| Unknown `kind` in `date_pattern` | `CldrError` | `unknown date kind "<k>" (date, time, datetime)` |
+| Unknown `format` in `date_pattern` | `CldrError` | `unknown date format "<f>" (full, long, medium, short)` |
+| Unknown `field` in date-field APIs | `CldrError` | `unknown date field "<f>" (year, quarter, month, week, day, weekday, hour, minute, second)` |
+| Unknown `direction` in `relative_time_pattern` | `CldrError` | `unknown relative direction "<d>" (future, past)` |
+| Unknown plural `count` category | `CldrError` | `unknown plural category "<c>"` |
+| Missing relative-time pattern (incl. `weekday`) | `CldrError` | `no "<cat>" <dir> pattern for field "<f>" (locale "<k>")` |
+| Unknown locale (any function) | `nil` / `None` / `null` | — |
+| Unknown skeleton (`date_skeleton`) | `nil` / `None` / `null` | — |
+| Absent relative offset (`relative_date`) | `nil` / `None` / `null` | — |
+
+## Cross-leg API surface
+
+| Surface | Ruby (`Rhoella` / `Rhoella::Cldr`) | Rust (`rhoella::cldr_data`) | TypeScript (`rhoella`) | Python (`rhoella`) |
+|---|---|---|---|---|
+| Calendar symbols | `calendar_symbols(locale)` | `calendar_symbols(locale) -> Result<Option<Value>>` | `calendarSymbols(locale)` | `calendar_symbols(locale)` |
+| Standard pattern | `date_pattern(locale = "en-US", kind: "date", format: "long")` | `date_pattern(locale, kind, format) -> Result<Option<String>>` | `datePattern(locale?, kind?, format?)` | `date_pattern(locale="en-US", kind="date", format="long")` |
+| Skeleton | `date_skeleton(locale = "en-US", skeleton)` | `date_skeleton(locale, skeleton) -> Result<Option<String>>` | `dateSkeleton(locale, skeleton)` | `date_skeleton(locale="en-US", skeleton="")` |
+| Field name | `date_field_name(field, locale = "en-US")` | `date_field_name(field, locale) -> Result<Option<String>>` | `dateFieldName(field, locale?)` | `date_field_name(field, locale="en-US")` |
+| Exact relative | `relative_date(field, offset, locale = "en-US")` | `relative_date(field, offset: i32, locale) -> Result<Option<String>>` | `relativeDate(field, offset, locale?)` | `relative_date(field, offset, locale="en-US")` |
+| Relative-time pattern | `relative_time_pattern(field, count:, locale: "en-US", direction: :future)` | `relative_time_pattern(field, count, locale, direction) -> Result<Option<String>>` | `relativeTimePattern(field, count, locale?, direction?)` | `relative_time_pattern(field, count, locale="en-US", direction="future")` |
+
+## Verification and oracle gates
+
+1. **Calendar parity**: `cldr-oracle.json` (`calendar` section, refreshed via
+   `tools/cldr_oracle_calendar_refresh.rb`) deep-compares `calendar_symbols`
+   including `quarters` and plain-key `eras` across Ruby, Rust, TS, and Python.
+2. **Date-formats oracle** (`tools/date_formats_oracle.rb`): verifies all 12
+   `kind × format` cells plus skeleton lookups (including `U+202F` preservation
+   and `en-AU` → `en` / `no` → `null`) in `rhoella-rs/tests/date_formats.rs`,
+   `rhoella-ts/test_date_formats.ts`, and `rhoella-py/test_date_formats.py`.
+3. **Date-fields oracle** (`tools/date_fields_oracle.rb`): **2,958 value cases**
+   covering `date_field_name`, `relative_date` (offsets `-2..2`), and
+   `relative_time_pattern` (both directions, numeric + category counts). The
+   generator rescues `CldrError` on `weekday` and skips it; the single-message
+   loud law for `weekday` is explicitly pinned by each leg's unit test suite.
+
+## Not in scope
+
+- Non-Gregorian calendars (`buddhist`, `japanese`, `islamic`, `hebrew`).
+- Parsing or evaluating LDML date format tokens (`EEEE`, `MMMM`, `zzzz`) against
+  timestamps or timezones.
+- Interval formats (`dateTimeFormats/intervalFormats`) and flexible timezone
+  exemplar cities.

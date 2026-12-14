@@ -1,0 +1,345 @@
+# The sealed CLDR data package (`rhoella-cldr`)
+
+`rhoella#24` (the architecture decision), `rhoella#33` (the delta), `rhoella-cldr#1`
+(the plurimath reader surface). This document specifies the package layout, the
+manifest schema, the seal, the loader resolution order, locale resolution, the
+two-tier error law, and the bake/embed pipeline that keeps the four legs
+byte-identical. It is the consumer contract for every artifact family under
+`data/`; the per-family reading rules live in the sibling specs
+(`number-format.md`, `dates.md`, `units-and-currencies.md`, `collation.md`,
+`locale-surfaces.md`) and `punctuation-profile.md`.
+
+## Boundary
+
+- **The engine ships code only.** `rhoella` (the Ruby gem), the `rhoella` crate,
+  the npm package and the PyPI package contain no CLDR data. Core Fluent
+  resolution never reads the package; a pattern without locale surfaces resolves
+  with the data source completely absent.
+- **The data is optional and sealed.** `rhoella-cldr` is a separate package on
+  each registry (RubyGem, npm, PyPI, crates.io) carrying baked, checksum-sealed
+  JSON. A consumer without it gets loud errors only on the locale surfaces —
+  never silent en-US substitution.
+- **A render never generates data.** Every artifact is committed and verified;
+  nothing is computed at load time, nothing is written at runtime. The bake
+  happens offline, deliberately, at a pinned release.
+- **Numbers render in plurimath** (rhoella#36, owner ruling 2026-12-03). The
+  package carries the number CONFIG — symbols, patterns, grouping sizes — and
+  the vocabulary whose `{0}` placeholders stay the host's to fill. It carries no
+  number renderer, and the 0.3.0 removal of the number-profile renderer
+  (`render_number`, `Rhoella::Profiles`, `resolve*`) must not be reintroduced.
+
+## Package anatomy
+
+```
+rhoella-cldr/
+├── data/
+│   ├── manifest.json          # the seal (schema below)
+│   ├── delta.json             # machine-readable delta vs the previous tag
+│   ├── plural-rules.json      # 1 file, all locales
+│   ├── number-symbols.json    # 1 file, all locales
+│   ├── list-patterns.json     # 1 file, all locales
+│   ├── calendars/<locale>.json        # 96 files
+│   ├── rbnf/<locale>.json             # 90 files
+│   ├── collation/root.json            # UCA 16 root (DUCET)
+│   ├── collation/<locale>.json        # 65 tailorings
+│   ├── display-names/<locale>.json    # 97 files
+│   ├── units/<locale>.json            # 97 files
+│   ├── currencies/<locale>.json       # 97 files
+│   ├── date-formats/<locale>.json     # 97 files
+│   ├── date-fields/<locale>.json      # 97 files
+│   └── delimiters/<locale>.json       # 97 files
+├── tools/                     # the offline bake + verify tooling
+└── python/ rust/ …            # the per-registry wrapper packages
+```
+
+At CLDR 49.0.0 the inventory is **838 artifacts, 22,494,040 bytes**:
+
+| family | files | bytes | baked by |
+|---|---|---:|---:|
+| `collation/` | 66 | 8,299,382 | `tools/bake_collation.rb` |
+| `units/` | 97 | 7,019,702 | `tools/bake_units.rb` |
+| `currencies/` | 97 | 3,406,235 | `tools/bake_currencies.rb` |
+| `display-names/` | 97 | 2,255,217 | `tools/bake_display_names.rb` |
+| `rbnf/` | 90 | 885,927 | `tools/bake_cldr.rb` |
+| `date-fields/` | 97 | 226,336 | `tools/bake_date_fields.rb` |
+| `calendars/` | 96 | 121,232 | `tools/bake_cldr.rb` |
+| `date-formats/` | 97 | 171,525 | `tools/bake_date_formats.rb` |
+| `list-patterns.json` | 1 | 30,412 | `tools/bake_cldr.rb` |
+| `number-symbols.json` | 1 | 28,017 | `tools/bake_cldr.rb` |
+| `plural-rules.json` | 1 | 15,906 | `tools/bake_cldr.rb` |
+| `delimiters/` | 97 | 28,320 | `tools/bake_delimiters.rb` |
+| `delta.json` | 1 | 5,829 | `tools/bake_delta.rb` |
+
+The locale set is `BAKE_LOCALES` in `tools/bake_cldr.rb` — THE checked-in
+constant, the union of three named tiers:
+
+```ruby
+CORE_LOCALES     = %w[en ja zh zh-Hant fr de es ru ar ko it pt]  # the audited engine surface
+CONSUMER_LOCALES = [ … ]   # the fleet's consumer set
+PLURIMATH_LOCALES = [ … ] # the plurimath number-symbols migration set
+BAKE_LOCALES     = (CORE_LOCALES + CONSUMER_LOCALES + PLURIMATH_LOCALES).uniq  # 96
+```
+
+Extending the package is one edit to `BAKE_LOCALES` plus a re-bake and a delta;
+it is never a hand-edited artifact.
+
+### `manifest.json` — the seal
+
+```json
+{
+  "cldr_release": "49.0.0",
+  "locales": ["en", "ja", "zh", "zh-Hant", "…96 total"],
+  "artifacts": {
+    "calendars/en-US.json": { "sha256": "…64 hex…", "bytes": 1157 },
+    "collation/root.json":  { "sha256": "…", "bytes": 2331620 }
+  }
+}
+```
+
+- `cldr_release` — the pinned CLDR release every artifact was baked from.
+- `locales` — the package's advertised locale set (used to render the remedy in
+  loud errors: `"package carries: en, ja, …"`).
+- `artifacts` — path → `{sha256, bytes}`. Paths are package-relative POSIX. The
+  manifest carries itself-adjacent families only via explicit entries; a file
+  on disk that is NOT in the manifest is invisible to the loaders (the seal is
+  closed: manifest ⊇ disk is not required, but disk ⇒ manifest is enforced by
+  `tools/verify_cldr.rb`'s inventory sweep).
+
+### `delta.json` — the release delta
+
+`tools/bake_delta.rb <previous-tag>` diffs the current tree against the
+previous package tag and writes a compact delta (added locales, added/
+removed/changed artifacts per family). CI fails when the committed
+`delta.json` is stale relative to `manifest.json` — the release notes render
+the human view with `tools/delta_report.rb`. **Trap:** a release's version
+bump changes a file the delta records (`to` versions), so after every gem
+release the delta must be re-baked on main by the follow-up PR, or the next
+CI run fails on staleness.
+
+## The loader contract
+
+### Resolution order (fixed, everywhere)
+
+Both `Rhoella::Cldr` and `Rhoella::Collation` resolve their data in the same
+fixed order; the first candidate that exists wins:
+
+```ruby
+# Rhoella::Cldr.resolved_package_dir
+@data_path ||                    # explicit: Rhoella::Cldr.data_path = dir
+gem_data_path ||                 # the installed rhoella-cldr gem's data/
+ENV["RHOELLA_CLDR_DATA"]         # environment
+```
+
+Semantics per candidate (`check_candidate`):
+
+1. `nil` candidate → skipped (falls through).
+2. Nonexistent path → `nil`, **falls through to the next source** (an absent
+   override is not an error).
+3. Exists but carries no `manifest.json` → **loud**:
+
+   ```
+   the CLDR data path "/tmp/broken" carries no manifest.json — not a sealed
+   package (point data_path:/RHOELLA_CLDR_DATA at the package directory, or
+   reinstall the rhoella-cldr gem)
+   ```
+
+   A source that exists but is broken must never silently substitute different
+   data — the loudness is the point.
+4. Exists with a manifest → the package directory, memoized (`reset!` clears;
+   `data_path=` resets and re-seeds the native core).
+
+Nothing resolves → the first locale-surface call raises:
+
+```
+no CLDR data package found — install the rhoella-cldr gem (or set
+RHOELLA_CLDR_DATA, or pass Rhoella::Cldr.data_path = ...)
+```
+
+Gem discovery (`gem_data_path`) is deliberately cheap: the
+`Rhoella::Cldr::Data::PATH` constant when the companion is already loaded,
+else `Gem.loaded_specs`, else a `$LOAD_PATH` probe for
+`rhoella/cldr/data.rb`, else (outside Bundler) a max-version glob over
+`Gem.path`'s `gems/rhoella-cldr-[0-9]*/data`. A full RubyGems stub scan is
+avoided because it costs seconds outside Bundler.
+
+Collation mirrors this with `RHOELLA_COLLATION_DATA` and one difference: its
+explicit-path candidate may be a **bare `root.json` file** (a table without a
+package → no tailorings, root sorting only) or a package directory
+(`check_root_candidate` accepts either; `sealed_package_dir` walks up two
+directories looking for a `manifest.json`).
+
+### Artifact loading (the seal, on every read)
+
+```ruby
+def load_artifact(path)
+  entry = manifest.dig("artifacts", path) or
+    raise CldrError, "artifact #{path.inspect} is not in the package manifest"
+  raw = File.binread(File.join(dir, path))
+  actual = Digest::SHA256.hexdigest(raw)
+  unless actual == entry["sha256"]
+    raise CldrError, "checksum mismatch for #{path.inspect}: expected " \
+                     "#{entry['sha256']}, got #{actual} — the sealed package " \
+                     "was modified; re-run tools/bake_cldr.rb"
+  end
+  deep_freeze(JSON.parse(raw.force_encoding(Encoding::UTF_8)))
+end
+```
+
+Properties the ports must reproduce:
+
+- **Verify on load, not on install.** Any tampered byte under `data/` fails the
+  FIRST read of that artifact — there is no separate "trust on first use".
+- **Memoize per (directory, path)**; parsed artifacts are deep-frozen
+  (`Hash`/`Array`/leaf all `.freeze`) so a consumer cannot mutate the shared
+  cache into a lie.
+- **Manifest-missing is loud** even when the file exists on disk — an unsealed
+  file is not data.
+
+`Rhoella::Cldr.verify!` loads every manifest entry (the CI gate; the same
+`tools/verify_cldr.rb` sweep also checks disk ⊇ manifest so an orphaned file
+fails the inventory).
+
+### Locale resolution — the subtag ladder
+
+```ruby
+def resolve(locale, available)
+  parts = locale.to_s.tr("_", "-").split("-")
+  until parts.empty?
+    candidate = parts.join("-")
+    return candidate if available.include?(candidate)
+    parts.pop
+  end
+  nil
+end
+```
+
+Exact match first, then subtags stripped from the right: `"en-AU"` → `"en"`;
+`"zh-Hant-TW"` → `"zh-Hant"` → `"zh"`; `"no"` → `nil` (the package carries no
+Norwegian unless baked). `_` normalizes to `-` on entry. A miss is a **lookup
+miss**, not an error — see the error law. Every family keeps its own locale
+index (grep over `manifest["artifacts"]` keys: `rbnf/` has 90 locales,
+`calendars/` 96, the rest 97 because `root` is included where CLDR defines it).
+
+### The error law (two tiers, exactly)
+
+| tier | condition | behavior |
+|---|---|---|
+| **nil** (lookup miss) | the locale (through the ladder) is not in the package; the code/unit-carrying accessor's specific value is absent (`date_skeleton` with an unknown skeleton, `relative_date` with an offset the locale lacks) | return `nil` / `None` / `null` |
+| **loud `CldrError`** | no data package at all; a broken package (no manifest); a checksum mismatch; an artifact missing from the manifest; an unknown **form** (`long/short/narrow`, `standard/narrow`), **kind** (`date/time/datetime`, `full/long/medium/short`, display-name kind), **direction** (`future/past`), **style**, **conjunction**, **field** (date fields), **compound** (`per/times/power2/power3`), **plural category** name; a unit or currency the package does not carry; an unknown RBNF ruleset | raise `CldrError` naming the input and the valid set |
+
+The shape of the law: **locateness is quiet, vocabulary is loud.** A consumer
+passing locale `"xx"` gets `nil` (it may fall back however it likes); a
+consumer passing `form: "compact"` gets an exception, because there is no
+correct behavior to guess. Two deliberate exceptions sharpen the rule:
+
+- `unit_name`/`unit_pattern` for a unit the package does not carry is **loud** —
+  there is no English fallback for a missing unit; a silent nil would render an
+  unlocalized pattern downstream.
+- The Fluent functions (`NUMBER` with `locale:`) are loud for a locale the
+  package lacks — inside a render there is no caller to hand a nil to.
+
+### Port loader seams
+
+The production core (`rhoella-rs`) reads the same directory through its own
+loader (`src/cldr.rs`): `load_cldr_data(path)` seeds an explicit directory,
+`RHOELLA_CLDR_DATA` is honored, and the Ruby binding's `Native.set_data_dir`
+seeds it before a bound call because the core knows nothing of installed gems.
+Every artifact read re-verifies the seal. The TS (`src/cldr.ts`) and Python
+(`rhoella/cldr.py`) readers are **pure TS/Py, not bindings** — they mirror the
+same resolution order, seal verification, ladder and error law against their
+own registries (`useNodeCldrData(dir)` / `load_cldr_data(path)` /
+`set_cldr_data(reader)`), because the browser build cannot load a napi addon
+and pure-Python is a supported fallback lane.
+
+## The bake pipeline
+
+Baking is offline tooling run on the owner's machine; CI verifies only.
+
+```bash
+cd rhoella-cldr
+ruby tools/bake_cldr.rb                 # pin = CLDR_RELEASE (49.0.0); base families
+ruby tools/bake_collation.rb            # UCA 16 allkeys + CLDR tailorings
+ruby tools/bake_display_names.rb
+ruby tools/bake_units.rb
+ruby tools/bake_currencies.rb
+ruby tools/bake_date_formats.rb
+ruby tools/bake_date_fields.rb
+ruby tools/bake_delimiters.rb
+ruby tools/bake_delta.rb <previous-tag>
+ruby tools/verify_cldr.rb               # the CI gate
+```
+
+Order matters and is load-bearing: `bake_cldr.rb` rewrites `manifest.json`
+with **only the base families** (plural-rules, calendars, rbnf, list-patterns,
+number-symbols), so every family bake must re-run after it, in the order
+above, and the delta last. The collation bake additionally needs the UCA
+`allkeys.txt`, `UnicodeData.txt` and the cldr-common zip in the offline cache
+(`tools/cache_dir.rb` resolves `RHOELLA_CACHE_DIR` → OS cache dir). After any
+edit: re-bake → verify → commit — never hand-edit a file under `data/`.
+
+The named-collation-variant trap lives in `bake_collation.rb`:
+`EXTRA_VARIANTS = %w[de-u-co-phonebk]` bakes German phonebook (DIN 5007-2,
+ä = ae) alongside the per-locale default tailorings, addressable as locale
+`"de-u-co-phonebk"`.
+
+## The embed pipeline (how the four legs stay identical)
+
+1. **Ruby reference** (`rhoella`): the monorepo vendors a dev/test fixture at
+   `vendor/cldr/`, pinned to a `rhoella-cldr` tag via CI's `CLDR_PACKAGE_REF`
+   (currently `v0.2.7`). The gate is `diff -r -x .git testsuite ../rhoella-testsuite`
+   and a fixtures-verify against the vendor. **Trap:** the vendor must be
+   ALL-FROM-TAG — the cldr release follow-up re-bakes `delta.json` on main
+   after the tag, so main's manifest+delta differ from the tag's; vendor the
+   tag's `manifest.json` AND `delta.json` together (a split vendor fails the
+   seal locally AND the gate).
+2. **Rust core** (`rhoella-rs`): integration tests point `load_cldr_data` at a
+   fixture directory; family oracles are generated from the Ruby reference and
+   committed under `tests/`.
+3. **TS** (`rhoella-ts`): the pure reader resolves a directory; the napi addon
+   shares the Rust core.
+4. **Python** (`rhoella-py`): the pure reader plus the PyO3 addon; the addon is
+   optional and `_native_call` falls back to pure Python when absent.
+5. **Conformance** lives in ONE place: `rhoella-testsuite` (a published
+   snapshot; `manifest.json` + `semantics/` vectors + `upstream/` Fluent
+   fixtures). Sibling legs vendor it pinned to `TESTSUITE_REF` in CI; the
+   vendored `testsuite/VERSION` must equal the snapshot's.
+
+A family change therefore travels: bake in `rhoella-cldr` → tag the package →
+re-vendor in `rhoella` (all-from-tag) → regenerate oracles from the Ruby
+reference → port implementations + tests → releases bottom-up
+(core → bindings/wrappers).
+
+## Versioning and release
+
+The package versions independently (`0.2.10` at the relative-dates wave). The
+gem declares `rhoella-cldr >= 0.2.7` style floors in its docs (a runtime
+dependency is NOT declared — the package is optional). Release flow
+(trap chain, learned over the 0.2.7–0.2.10 waves): feature PR → release
+dispatch → hand-open the `release/vX.Y.Z` PR (`GITHUB_TOKEN` cannot create
+PRs) → merge (tag fires, OIDC trusted publishing) → ONE follow-up PR (delta
+re-bake + crate manifest/lock + `package.json` + `pyproject.toml` version
+syncs) → dispatch the npm/PyPI/crates releases → hand-create the GitHub
+Release with the `delta_report.rb` section appended.
+
+## Acceptance
+
+1. `tools/verify_cldr.rb` passes: every manifest entry loads and hashes true;
+   disk inventory ⊆ manifest.
+2. Every loader read verifies the seal (the checksum-mismatch spec loads a
+   corrupted fixture and asserts the exact message).
+3. The resolution-order spec exercises: explicit path wins, ENV fallback, gem
+   fallback, broken-path loudness, total absence → the install hint.
+4. The ladder spec pins `"en-AU"→"en"`, `"zh-Hant-TW"→"zh-Hant"`, `"no"→nil`
+   per family.
+5. The ports' loaders reproduce messages byte-identically (`parse-errors.json`
+   pins parser text; the cldr error vectors pin these).
+
+## Not in scope
+
+- Serving data over a network, partial packages, or per-family packages: the
+  seal is one directory, one manifest, all-or-nothing.
+- Mutable/user-supplied locale data: `RULES`-style override tables exist only
+  where the domain model has a pluggability contract (`PluralRules::RULES`);
+  the package itself is read-only by construction.
+- CLDR's non-gregorian calendars, `root` calendar symbols, RBNF duration/
+  numbering-system rulesets: not baked, not read, not specified here.
