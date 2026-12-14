@@ -149,6 +149,24 @@ module Rhoella
         load_artifact("display-names/#{key}.json").dig(table, code.to_s)
       end
 
+      # The per-locale CLDR delimiters (rhoella#93): the four quotation
+      # marks cldr-misc-full bakes, snake_case per the artifact schema
+      # (quotation_start, quotation_end, alternate_quotation_start,
+      # alternate_quotation_end). nil for a locale the package lacks
+      # through the subtag ladder — the locale-function fallback law.
+      def delimiters(locale)
+        key = resolve(locale, delimiters_locales)
+        return unless key
+
+        deep_freeze(load_artifact("delimiters/#{key}.json")["delimiters"])
+      end
+
+      def delimiters_locales
+        @delimiters_locales ||= manifest["artifacts"].keys
+                                   .grep(%r{\Adelimiters/(.+)\.json\z}) { Regexp.last_match(1) }
+                                   .reject { |key| key == "manifest" }
+      end
+
       def display_name_locales
         @display_name_locales ||= manifest["artifacts"].keys
                                          .grep(%r{\Adisplay-names/(.+)\.json\z}) { Regexp.last_match(1) }

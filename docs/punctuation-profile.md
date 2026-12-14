@@ -341,8 +341,11 @@ gem, `ENV["RHOELLA_PUNCTUATION_DATA"]`; none found →
 profiles lack raises the same error, naming what is available — never a
 silent fallback to another locale's punctuation.
 
-The surface is Ruby-reference-only today; the sibling runtimes close to it
-in their own repositories.
+The sibling runtimes mirror the surface in their own repositories: the
+Rust core (rhoella-rs 0.3.23) carries `resolve`/`metadata` natively, and
+rhoella-ts 0.3.22 / rhoella-py 0.3.21 mirror them over their pure
+loaders (`punctuationResolve`/`punctuationMetadata`;
+`rhoella.punctuation_resolve`/`rhoella.punctuation_metadata`).
 
 ## The profiles, byte-exactly
 

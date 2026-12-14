@@ -4,6 +4,14 @@ Every notable change is documented here, newest first. The GitHub
 Release objects are the canonical record — this file mirrors them
 (rhoella/rhoella).
 
+## [v0.3.25](https://github.com/rhoella/rhoella/releases/tag/v0.3.25) — 2026-12-14
+
+Punctuation `resolve` / `metadata` (rhoella#162): silent-nil structural identity resolution (`Rhoella::Punctuation.resolve(locale, script:, region:)` — never raises or warns on a miss), the scriptful `structured_match` fix (a single country-agnostic candidate resolves whether or not a script or non-splitting region was stated — `en-Latn`, `en-Latn-US`, `ja-Jpan`, `ja-Jpan-JP`; ambiguous `zh-Hant`/`zh-Hant-MO`/`zho` and script-crossing `zh-Hant-CN` still refuse), and the `reading_comma` role across all 11 profiles. The rhoella-testsuite snapshot moves to v0.1.17; rhoella-rs 0.3.23, rhoella-ts 0.3.22 and rhoella-py 0.3.21 mirror the wave, and metanorma/metanorma#1712 lands against this release.
+
+## [v0.3.26](https://github.com/rhoella/rhoella/releases/tag/v0.3.26) — 2026-12-14
+
+The Ruby reference gains `Rhoella.delimiters(locale)` / `Rhoella::Cldr.delimiters(locale)` — the four CLDR quotation marks (`quotation_start`/`end`, `alternate_quotation_start`/`end`) the sibling legs have exposed since the rhoella-cldr 0.2.7 bake (rhoella#93). The arbiter now carries the surface its ports carry: `nil` through the subtag ladder for a locale the package lacks, deep-frozen record otherwise; the magnus binding dispatches through the Rust core (`rhoella::cldr_data::delimiters`) with the reference reader as the fallback lane. The docs' cross-leg table reflects the surface everywhere, and `docs/punctuation-profile.md` records the ports' `resolve`/`metadata` mirrors.
+
 ## [v0.3.24](https://github.com/rhoella/rhoella/releases/tag/v0.3.24) — 2026-12-14
 
 - **Punctuation role vocabulary alignment (`rhoella#158`):** every profile's every variant (11 profiles, 13 variants) now binds the complete role vocabulary explicitly — `pause.roles` (core + optional set), `range.roles` (`numeric_range`, `related_item_span`, `compound_name`, `word_internal_join` — fixing the seven Latin/Arabic/Cyrillic profiles' dangling `en_dash_no_spaces`/`hyphen` targets to `one_char`/`short` with `no_spaces: true`, and adding `forms`/`roles` to `jpn-Jpan` and `zho-Hant-TW`), `dash.roles` (`flow_break`), `ellipsis.roles` (`omission`), and `boundary_spacing.roles` (`cjk_latin_separator`, with explicit `between: [cjk, latin]` rules — `gap: aki` in Japanese, `gap: none` in Chinese). Where a tradition genuinely lacks a construct (`jpn-Jpan/jis` dash, the optional pause roles, the CJK–Latin separator), the role binds explicitly to `null` rather than being omitted. `docs/punctuation-profile.md` carries the complete pack-delegation table for the `metanorma/metanorma#1704` second mapping slice.

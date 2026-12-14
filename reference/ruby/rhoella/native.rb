@@ -141,6 +141,10 @@ module Rhoella
         invoke(cldr, :currency_pattern, code.to_s, count.to_s, locale.to_s)
       end
 
+      def delimiters(locale)
+        parse(invoke(cldr, :delimiters, locale.to_s))
+      end
+
       def date_pattern(locale = "en-US", kind = "date", format = "long")
         invoke(cldr, :date_pattern, locale.to_s, kind.to_s, format.to_s)
       end

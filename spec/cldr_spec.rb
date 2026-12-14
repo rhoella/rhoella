@@ -112,6 +112,32 @@ RSpec.describe Rhoella::Cldr do
     end
   end
 
+  describe "delimiters (rhoella#93)" do
+    it "returns the four quotation marks per locale" do
+      expect(Rhoella.delimiters("en")).to eq(
+        "quotation_start" => "\u201C", "quotation_end" => "\u201D",
+        "alternate_quotation_start" => "\u2018", "alternate_quotation_end" => "\u2019"
+      )
+      expect(Rhoella.delimiters("de")["quotation_start"]).to eq("\u201E")
+      expect(Rhoella.delimiters("ja")["quotation_start"]).to eq("\u300C")
+      expect(Rhoella.delimiters("ja")["alternate_quotation_end"]).to eq("\u300F")
+      expect(Rhoella.delimiters("zh-Hant")["quotation_start"]).to eq("\u300C")
+    end
+
+    it "resolves through the subtag ladder" do
+      expect(Rhoella.delimiters("en-AU")).to eq(Rhoella.delimiters("en"))
+      expect(Rhoella.delimiters("zh-Hant-TW")).to eq(Rhoella.delimiters("zh-Hant"))
+    end
+
+    it "returns nil for locales the package does not carry" do
+      expect(Rhoella.delimiters("no")).to be_nil
+    end
+
+    it "returns frozen data (the package is sealed)" do
+      expect(Rhoella.delimiters("en")).to be_frozen
+    end
+  end
+
   describe "LIST" do
     it "joins with the baked listPatterns" do
       expect(Rhoella.list(["a", "b", "c"])).to eq("a, b, and c")
