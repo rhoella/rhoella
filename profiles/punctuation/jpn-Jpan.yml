@@ -59,6 +59,7 @@ variants:
         roles:
           # 句の切れ目は読点（コンマ），語（単語及び複合語）の切れ目は中点
           clause_boundary: clause
+          reading_comma: clause
           # 並列する文は読点で結ぶ — この伝統にセミコロンはない（；は H.4.2.1 が禁ず）
           parallel_clauses: clause
           word_boundary: word
@@ -278,6 +279,7 @@ variants:
         word: "・" # U+30FB KATAKANA MIDDLE DOT — ナカテン
         roles:
           clause_boundary: clause
+          reading_comma: clause
           # 並列する文は読点（、）で結ぶ — 公用文にセミコロンはない
           parallel_clauses: clause
           # 「・」は，並列する語，外来語や人名などの区切り，箇条書の冒頭等に用いる

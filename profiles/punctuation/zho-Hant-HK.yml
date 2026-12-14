@@ -63,6 +63,7 @@ variants:
         clause_separator: "；" # U+FF1B 分號
         roles:
           clause_boundary: clause
+          reading_comma: clause
           word_boundary: word
           parallel_clauses: clause_separator
           enumerated_items: word            # 並列詞語之間是頓號 — a running enumeration
@@ -274,6 +275,7 @@ variants:
         clause_separator: "；" # U+FF1B
         roles:
           clause_boundary: clause
+          reading_comma: clause
           word_boundary: word
           parallel_clauses: clause_separator
           enumerated_items: word            # 並列詞語之間是頓號 — a running enumeration

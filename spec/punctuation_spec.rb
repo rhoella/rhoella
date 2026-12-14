@@ -138,8 +138,9 @@ RSpec.describe Rhoella::Punctuation do
   it "binds every standard pause role explicitly in every variant — dereference or nil (rhoella#158)" do
     # The optional set is never omitted: an engine reads roles[key] and gets
     # either a mark key or nil ("not used here"), never "not modelled yet".
-    pause_roles = %w[clause_boundary parallel_clauses word_boundary enumerated_items
-                     itemized_items ordinal_after list_item_open foreign_name_separator]
+    pause_roles = %w[clause_boundary reading_comma parallel_clauses word_boundary
+                     enumerated_items itemized_items ordinal_after list_item_open
+                     foreign_name_separator]
     Dir.glob(File.expand_path("../profiles/punctuation/*.yml", __dir__)).sort.each do |path|
       data = YAML.safe_load(File.read(path))
       data["variants"].each do |name, variant|
@@ -441,12 +442,71 @@ RSpec.describe Rhoella::Punctuation do
     it "resolves the structured components: script exact, country refines" do
       expect(Rhoella.punctuation("zh-TW")).to eq(Rhoella.punctuation("zho-Hant-TW"))
       expect(Rhoella.punctuation("zh-HK")).to eq(Rhoella.punctuation("zho-Hant-HK"))
+      # scriptful tags with a unique country-agnostic profile resolve structurally
+      expect(Rhoella.punctuation("en-Latn")).to eq(Rhoella.punctuation("eng-Latn"))
+      expect(Rhoella.punctuation("en-Latn-US")).to eq(Rhoella.punctuation("eng-Latn"))
+      expect(Rhoella.punctuation("ja-Jpan")).to eq(Rhoella.punctuation("jpn-Jpan"))
+      expect(Rhoella.punctuation("ja-Jpan-JP")).to eq(Rhoella.punctuation("jpn-Jpan"))
       # a bare language or bare script alone is the named miss
       expect { Rhoella.punctuation("zho") }.to raise_error(
         Rhoella::Punctuation::Error, /no punctuation profile for locale "zho"/
       )
       # a script-crossing request never reaches the wrong script's profile
       expect(Rhoella.punctuation("zh-Hant-TW")).to eq(Rhoella.punctuation("zho-Hant-TW"))
+      expect { Rhoella.punctuation("zh-Hant-CN") }.to raise_error(
+        Rhoella::Punctuation::Error, /no punctuation profile for locale "zh-Hant-CN"/
+      )
+    end
+
+    it "exposes resolve and metadata for structural component lookup without raising or warning" do
+      expect do
+        expect(described_class.resolve("zh", script: "Hant", region: "zh-HK")).to eq("zho-Hant-HK")
+        expect(described_class.resolve("zh", script: "Hant", region: "HK")).to eq("zho-Hant-HK")
+        expect(described_class.resolve("zh", script: "Hant", region: "TW")).to eq("zho-Hant-TW")
+        expect(described_class.resolve("zh-TW")).to eq("zho-Hant-TW")
+        expect(described_class.resolve("zh-HK")).to eq("zho-Hant-HK")
+        expect(described_class.resolve("zh", script: "Hans", region: "zh-CN")).to eq("zho-Hans")
+        expect(described_class.resolve("en", script: "Latn", region: "US")).to eq("eng-Latn")
+        expect(described_class.resolve("ja", script: "Jpan")).to eq("jpn-Jpan")
+        expect(described_class.resolve("zh", script: "Hant")).to be_nil
+        expect(described_class.resolve("zh", script: "Hant", region: "MO")).to be_nil
+        expect(described_class.resolve("zh", script: "Hant", region: "CN")).to be_nil
+        expect(described_class.resolve("ko", script: "Kore")).to be_nil
+        expect(described_class.resolve(nil)).to be_nil
+      end.not_to output.to_stderr
+
+      expect(described_class.metadata("zh-TW")).to eq(
+        "locale" => "zho-Hant-TW",
+        "languageCode" => "zho",
+        "scriptCode" => "Hant",
+        "countryCode" => "TW",
+        "default_variant" => "moe"
+      )
+      expect(described_class.metadata("zh", script: "Hant", region: "zh-HK")).to eq(
+        "locale" => "zho-Hant-HK",
+        "languageCode" => "zho",
+        "scriptCode" => "Hant",
+        "countryCode" => "HK",
+        "default_variant" => "chinese_traditional"
+      )
+      expect(described_class.metadata("zh", script: "Hant")).to be_nil
+    end
+
+    it "binds pause.roles.reading_comma across every tradition" do
+      %w[ara-Arab deu-Latn eng-Latn est-Latn fra-Latn rus-Cyrl spa-Latn].each do |loc|
+        pause = Rhoella.punctuation(loc).dig("constructs", "pause")
+        expect(pause[pause.dig("roles", "reading_comma")]).to eq(pause["word"])
+      end
+      expect(Rhoella.punctuation("jpn-Jpan", variant: :jis).dig("constructs", "pause")).to satisfy do |p|
+        p[p.dig("roles", "reading_comma")] == "\u{FF0C}"
+      end
+      expect(Rhoella.punctuation("jpn-Jpan", variant: :koumbun).dig("constructs", "pause")).to satisfy do |p|
+        p[p.dig("roles", "reading_comma")] == "\u{3001}"
+      end
+      %w[zho-Hans zho-Hant-HK zho-Hant-TW].each do |loc|
+        pause = Rhoella.punctuation(loc).dig("constructs", "pause")
+        expect(pause[pause.dig("roles", "reading_comma")]).to eq("\u{FF0C}")
+      end
     end
 
     it "applies the document override tier and freezes the result" do

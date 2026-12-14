@@ -70,6 +70,7 @@ variants:
         word: "," # U+002C COMMA
         roles:
           clause_boundary: clause
+          reading_comma: word
           parallel_clauses: clause
           enumerated_items: word
           itemized_items: clause
