@@ -135,6 +135,84 @@ RSpec.describe Rhoella::Punctuation do
       .to eq("clause")
   end
 
+  it "binds every standard pause role explicitly in every variant — dereference or nil (rhoella#158)" do
+    # The optional set is never omitted: an engine reads roles[key] and gets
+    # either a mark key or nil ("not used here"), never "not modelled yet".
+    pause_roles = %w[clause_boundary parallel_clauses word_boundary enumerated_items
+                     itemized_items ordinal_after list_item_open foreign_name_separator]
+    Dir.glob(File.expand_path("../profiles/punctuation/*.yml", __dir__)).sort.each do |path|
+      data = YAML.safe_load(File.read(path))
+      data["variants"].each do |name, variant|
+        pause = variant.dig("constructs", "pause")
+        roles = pause["roles"]
+        expect(roles.keys.sort).to eq(pause_roles.sort),
+          "#{data['locale']}/#{name}: the standard pause vocabulary must be fully bound"
+        roles.each do |role, target|
+          next if target.nil?
+
+          expect(pause[target]).to(be_a(String).and(satisfy { |s| !s.empty? }),
+            "#{data['locale']}/#{name}: pause.roles.#{role} -> #{target} unresolved")
+        end
+      end
+    end
+  end
+
+  it "binds the range, dash, ellipsis and boundary-spacing roles explicitly (rhoella#158)" do
+    range_roles = %w[numeric_range related_item_span compound_name word_internal_join]
+    Dir.glob(File.expand_path("../profiles/punctuation/*.yml", __dir__)).sort.each do |path|
+      data = YAML.safe_load(File.read(path))
+      data["variants"].each do |name, variant|
+        constructs = variant["constructs"]
+        range = constructs["range"]
+        expect(range["roles"].keys & range_roles).to match_array(range_roles),
+          "#{data['locale']}/#{name}: the canonical range roles must be bound"
+        range["roles"].each do |role, form|
+          next if form.nil?
+
+          mark = range.dig("forms", form) || range["mark"]
+          mark = mark["mark"] if mark.is_a?(Hash)
+          expect(mark).to(be_a(String).and(satisfy { |s| !s.empty? }),
+            "#{data['locale']}/#{name}: range.roles.#{role} -> #{form} unresolved")
+        end
+        expect(constructs.dig("dash", "roles")).to have_key("flow_break")
+        expect(constructs.dig("ellipsis", "roles")).to have_key("omission")
+        expect(constructs.dig("boundary_spacing", "roles")).to have_key("cjk_latin_separator")
+      end
+    end
+  end
+
+  it "binds the isodoc pack keys to the marks the traditions name (rhoella#158)" do
+    # enum-comma -> pause.roles.enumerated_items: ja's pack byte ，diverges;
+    # JIS H.4.2.4 prescribes the 中点 between parallel items.
+    expect(Rhoella.punctuation("en").dig("constructs", "pause", "word")).to eq(",")
+    expect(Rhoella.punctuation("ja").dig("constructs", "pause", "word")).to eq("・")
+    expect(Rhoella.punctuation("zh-CN").dig("constructs", "pause", "word")).to eq("、")
+    # number-en-dash / en-dash -> range.roles.numeric_range / related_item_span
+    en_range = Rhoella.punctuation("en").dig("constructs", "range")
+    expect(en_range.dig("roles", "numeric_range")).to eq("one_char")
+    expect(en_range.dig("roles", "related_item_span")).to eq("one_char")
+    expect(en_range["no_spaces"]).to be(true)
+    expect(Rhoella.punctuation("ja").dig("constructs", "range", "roles", "numeric_range")).to eq("wave")
+    expect(Rhoella.punctuation("zh-CN").dig("constructs", "range", "roles", "numeric_range")).to eq("wave")
+    expect(Rhoella.punctuation("zh-Hant-TW").dig("constructs", "range", "roles", "numeric_range")).to eq("em_dash")
+    expect(Rhoella.punctuation("zh-Hant-TW").dig("constructs", "range", "roles", "related_item_span")).to eq("em_dash")
+    # em-dash -> dash.roles.flow_break: JIS prescribes no dash construct —
+    # the explicit absence, never an omission.
+    expect(Rhoella.punctuation("en").dig("constructs", "dash", "mark")).to eq("—")
+    expect(Rhoella.punctuation("zh-CN").dig("constructs", "dash", "mark")).to eq("——")
+    expect(Rhoella.punctuation("ja").dig("constructs", "dash", "roles", "flow_break")).to be_nil
+    expect(Rhoella.punctuation("ja", variant: :koumbun).dig("constructs", "dash", "roles", "flow_break")).to eq("mark")
+    # ellipse -> ellipsis.roles.omission
+    expect(Rhoella.punctuation("zh-CN").dig("constructs", "ellipsis", "mark")).to eq("……")
+    expect(Rhoella.punctuation("ja").dig("constructs", "ellipsis", "roles", "omission")).to eq("mark")
+    # cjk-latin-separator -> boundary_spacing.roles.cjk_latin_separator
+    expect(Rhoella.punctuation("zh-CN").dig("constructs", "boundary_spacing", "roles", "cjk_latin_separator")).to be_nil
+    expect(Rhoella.punctuation("en").dig("constructs", "boundary_spacing", "roles", "cjk_latin_separator")).to be_nil
+    ja_rule = Rhoella.punctuation("ja").dig("constructs", "boundary_spacing", "rules")
+      &.find { |r| r["between"] == %w[cjk latin] }
+    expect(ja_rule["gap"]).to eq("aki") # a typeset gap — never the pack's U+2005 character
+  end
+
   it "zh-CN assigns forms to roles and avoids nesting the same form" do
       expect(marks(gbt, "parenthetical")).to eq([["\u{FF08}", "\u{FF09}"]])
       expect(gbt.dig("constructs", "parenthetical", "nesting_avoided")).to be(true)

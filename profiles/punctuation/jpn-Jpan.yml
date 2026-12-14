@@ -66,6 +66,9 @@ variants:
           enumerated_items: word
           # 分項列挙（各項が句をなす列挙）の項間は読点 — この伝統にセミコロンはない
           itemized_items: clause
+          ordinal_after: null
+          list_item_open: null
+          foreign_name_separator: null
         word_mark_notes:
           # 中点を用いる場合，通常，後の語に"など"を付けない (H.4.2.4)
           no_trailing_etc_after_word_mark: true
@@ -124,6 +127,13 @@ variants:
       range:
         authority: "H.4.4"
         mark: "～" # U+FF5E FULLWIDTH TILDE — 連続符号
+        forms:
+          wave: "～" # U+FF5E FULLWIDTH TILDE — 連続符号
+        roles:
+          numeric_range: wave       # H.4.4 連続符号 — 数値の範囲
+          related_item_span: wave   # H.4.4 — 起点と終点の範囲
+          compound_name: null       # JIS prescribes no compound-name connector mark
+          word_internal_join: null  # JIS prescribes no word-internal join mark
         inclusive: true
         unit_repeated: true
         note: "連続符号で表す範囲には，前後の数値などを含める。単位を示す必要がある数値の場合には，いずれの数値の後にも単位記号を表記する。"
@@ -132,6 +142,8 @@ variants:
         authority: "H.4.6"
         mark: "…" # U+2026 HORIZONTAL ELLIPSIS — 省略符号, single
         doubled: false
+        roles:
+          omission: mark
 
       repetition:
         authority: "H.4.5"
@@ -141,6 +153,9 @@ variants:
         # 附属書 H prescribes no dash construct; the dashes in the standard's
         # own text are table rules and typography, not a punctuation mark.
         unused: true
+        mark: null
+        roles:
+          flow_break: null # explicitly absent in JIS Z 8301:2019 附属書 H (rhoella#158)
 
       emphasis:
         unused: true # JIS prescribes no positional emphasis mark
@@ -220,11 +235,16 @@ variants:
           - between: [cjk, fullwidth_mark]
             gap: "none" # no space beside a full-width mark
             evidence: "attested throughout; both Japanese traditions agree"
+          - between: [cjk, latin]
+            gap: "aki" # 和欧間アキ — typeset gap, never a baked separator character (rhoella#93/#158)
+            evidence: "JIS X 4051 / JLReq sets the inter-script gap as aki; no clause prescribes a character"
         numeral_group_separator:
           mark: " " # U+0020 — 3 桁ごとにまとめ，間に半角スペースを入れて表記する
           forbidden: "，" # U+FF0C — 半角スペースの代わりに，コンマなどで区切ってはならない
           authority: "9.2.2"
           note: "The grouping ALGORITHM (sizes, budgets) is the number renderer's; this is the locale's separator character only."
+        roles:
+          cjk_latin_separator: null # between [cjk, latin] is typeset aki — no character emitted
 
       position:
         # Neither Japanese source prescribes mark position or line-break
@@ -267,6 +287,7 @@ variants:
           itemized_items: clause
           list_item_open: word
           foreign_name_separator: word
+          ordinal_after: null
 
       forbidden_marks: []
 
@@ -335,6 +356,13 @@ variants:
       range:
         authority: "Ⅰ-5(2) イ"
         mark: "～" # U+FF5E FULLWIDTH TILDE — 波形: 起点と終点を表す
+        forms:
+          wave: "～" # U+FF5E FULLWIDTH TILDE — 波形
+        roles:
+          numeric_range: wave       # Ⅰ-5(2) イ — 10 時～12 時
+          related_item_span: wave   # Ⅰ-5(2) イ — 東京～京都
+          compound_name: null       # 公用文 prescribes no compound-name connector mark
+          word_internal_join: null  # 公用文 prescribes no word-internal join mark
         inclusive: true
         examples: ["10 時～12 時", "東京～京都", "価格：3,000 円～", "～10 月 4 日"]
 
@@ -342,11 +370,15 @@ variants:
         authority: "Ⅰ-5(2) イ"
         mark: "…" # U+2026 HORIZONTAL ELLIPSIS — 3 点リーダー
         doubled: optional # 又は二つ重ねる「……」
+        roles:
+          omission: mark
 
       dash:
         authority: "Ⅰ-5(2) イ"
         mark: "―" # U+2015 HORIZONTAL BAR — ダッシュ: 文の流れを切り，間を置く
         doubled: optional # 又は二つ重ねる「――」
+        roles:
+          flow_break: mark
 
       repetition:
         authority: "Ⅰ-6 イ"
@@ -431,6 +463,9 @@ variants:
           - between: [numeral, cjk_label]
             gap: "aki" # a typeset gap, never a baked separator string
             evidence: "attested in the 解説's own text"
+          - between: [cjk, latin]
+            gap: "aki" # 和欧間アキ — typeset gap, never a baked separator character (rhoella#93/#158)
+            evidence: "the 解説 sets the inter-script gap as aki; no clause prescribes a character"
         numeral_group_separator:
           mark: "," # U+002C ASCII COMMA — 大きな数は，三桁ごとにコンマで区切る
           example: "62,250 円; 1,254,372 人"
@@ -440,6 +475,8 @@ variants:
           mark: "‐" # U+2010 HYPHEN — 数字やローマ字による表記の区切りやつなぎ
           examples: ["〒100‐8959", "03‐5253‐****"]
           authority: "Ⅰ-5(2) イ"
+        roles:
+          cjk_latin_separator: null # between [cjk, latin] is typeset aki — no character emitted
 
       position:
         # 公用文 prescribes the one-cell paragraph indent (Ⅰ-6 ア), not mark

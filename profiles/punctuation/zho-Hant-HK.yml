@@ -67,6 +67,9 @@ variants:
           parallel_clauses: clause_separator
           enumerated_items: word            # 並列詞語之間是頓號 — a running enumeration
           itemized_items: clause_separator  # 分項列舉的各項之間是分號 — the itemized enumeration # 分條說明時每條末尾用分號，以及 before the last
+          ordinal_after: null
+          list_item_open: null
+          foreign_name_separator: null
         word_mark_omitted_between:
           - bound_compound # 聯繫十分緊密、讀時無須停頓：漁農業、父母、兩三年
         long_phrases_upgrade: "如並列的詞組較長，則改用逗號"
@@ -143,9 +146,13 @@ variants:
             label: 浪紋線
             mark: "～" # U+FF5E — numeric ranges
         roles:
-          numeric_range: wave
-          related_item_span: one_char
-          compound_or_number: short
+          numeric_range: wave         # 4.13.3.2 b) (GB/T by reference)
+          related_item_span: one_char # 4.13.3.2 a)
+          compound_name: short        # 4.13.3.1 a) 化合物的名称或表格、插图的编号
+          number_concatenation: short # 4.13.3.1 b) 门牌号码、电话号码、年月日
+          compound_noun: short        # 4.13.3.1 c) 复合名词中起连接作用
+          product_model: short        # 4.13.3.1 d) 产品名称和型号
+          word_internal_join: short   # 4.13.3.1 e) 汉语拼音、外来语内部的分合
 
       ellipsis:
         authority: "CSB 附錄一 §9–12"
@@ -155,6 +162,8 @@ variants:
         english_form: "…" # U+2026 ×1 — the English ellipsis, one cell
         same_role_as_deng: "表示列舉未盡與「等」相同 — the ellipsis and 等 must not be used together"
         deng_as_generalizer_not_replaceable: "用「等」來總括一類事物時，省略號不能取代「等」"
+        roles:
+          omission: mark
 
       dash:
         authority: "CSB 附錄一 §5–6 — the form is stated, not referenced"
@@ -164,6 +173,8 @@ variants:
         uses: [annotation_before_or_around, subtitle, attribution_after_quotation] # ── 諸葛亮《誡子書》
         not_brackets: "破折號帶出的註釋較重要，是正文的一部分；括號內的資料則是補充說明，可刪" # §6
         census: "the manual: 20 U+2500, 0 U+2014 — GB/T's —— is not the house form"
+        roles:
+          flow_break: mark
 
       title:
         authority: "CSB 附錄一 §3"
@@ -225,8 +236,12 @@ variants:
         rules:
           - between: [cjk, fullwidth_mark]
             gap: none # a mark occupies its own cell
+          - between: [cjk, latin]
+            gap: none # CSB prescribes no character between CJK and Latin text
         numeral_group_separator:
           note: "not prescribed — the number renderer owns it"
+        roles:
+          cjk_latin_separator: null # no character emitted between CJK and Latin
 
       position:
         marks_may_not_open_line: [clause, declarative] # 逗號和句號 (CSB para 14)
@@ -263,6 +278,9 @@ variants:
           parallel_clauses: clause_separator
           enumerated_items: word            # 並列詞語之間是頓號 — a running enumeration
           itemized_items: clause_separator  # 分項列舉的各項之間是分號 — the itemized enumeration
+          ordinal_after: null
+          list_item_open: null
+          foreign_name_separator: null
         word_mark_omitted_between:
           - bound_compound
           - quoted_item
@@ -336,9 +354,13 @@ variants:
             label: 浪紋線
             mark: "～" # U+FF5E
         roles:
-          numeric_range: wave
-          related_item_span: one_char
-          compound_or_number: short
+          numeric_range: wave         # 4.13.3.2 b) (GB/T by reference)
+          related_item_span: one_char # 4.13.3.2 a)
+          compound_name: short        # 4.13.3.1 a) 化合物的名称或表格、插图的编号
+          number_concatenation: short # 4.13.3.1 b) 门牌号码、电话号码、年月日
+          compound_noun: short        # 4.13.3.1 c) 复合名词中起连接作用
+          product_model: short        # 4.13.3.1 d) 产品名称和型号
+          word_internal_join: short   # 4.13.3.1 e) 汉语拼音、外来语内部的分合
 
       ellipsis:
         authority: "CSB 附錄一 §9–12"
@@ -348,6 +370,8 @@ variants:
         english_form: "…"
         same_role_as_deng: "表示列舉未盡與「等」相同 — not used together"
         deng_as_generalizer_not_replaceable: "用「等」來總括一類事物時，省略號不能取代「等」"
+        roles:
+          omission: mark
 
       dash:
         authority: "CSB 附錄一 §5–6"
@@ -356,6 +380,8 @@ variants:
         unbreakable: true
         uses: [annotation_before_or_around, subtitle, attribution_after_quotation]
         not_brackets: "破折號帶出的註釋是正文的一部分；括號內是可刪的補充說明"
+        roles:
+          flow_break: mark
 
       title:
         authority: "CSB 附錄一 §3"
@@ -417,8 +443,12 @@ variants:
         rules:
           - between: [cjk, fullwidth_mark]
             gap: none
+          - between: [cjk, latin]
+            gap: none # CSB prescribes no character between CJK and Latin text
         numeral_group_separator:
           note: "not prescribed — the number renderer owns it"
+        roles:
+          cjk_latin_separator: null # no character emitted between CJK and Latin
 
       position:
         marks_may_not_open_line: [clause, declarative]

@@ -63,6 +63,9 @@ variants:
           enumerated_items: word
           itemized_items: clause
           word_boundary: word
+          ordinal_after: null
+          list_item_open: null
+          foreign_name_separator: null
         spacing: after
       forbidden_marks: [] # English forbids nothing outright; the unused CJK
                            # marks live in unused_marks
@@ -119,11 +122,12 @@ variants:
       range:
         authority: "ISO House Style: ranges take the en dash with NO spaces"
         mark: "–" # U+2013 EN DASH
+        no_spaces: true # the range dash binds with no surrounding spaces in this tradition
         roles:
-          numeric_range: en_dash_no_spaces
-          word_internal_join: hyphen
-          compound_name: hyphen
-          related_item_span: en_dash_no_spaces
+          numeric_range: one_char
+          word_internal_join: short
+          compound_name: short
+          related_item_span: one_char
         forms:
           one_char: "–" # U+2013 EN DASH
           short: "-" # U+002D HYPHEN-MINUS
@@ -131,6 +135,8 @@ variants:
       ellipsis:
         authority: "the engines' current en bytes"
         mark: "…" # U+2026 HORIZONTAL ELLIPSIS
+        roles:
+          omission: mark
         three_periods: "..." # the typewritten alternative
       repetition:
         unused: true # English has no ditto mark convention in print
@@ -139,6 +145,8 @@ variants:
         mark: "—" # U+2014 EM DASH
         doubled_is_standard: false
         unbreakable: false
+        roles:
+          flow_break: mark
       emphasis:
         unused: true # typographic styling (italics) owns emphasis; no mark
       proper_name:
@@ -193,6 +201,8 @@ variants:
             PROFILE'S — Directives Part 2:2021's decimal-comma rule is document
             style data (standoc-models en-iso), and the choice stays overridable
             at the document level."
+        roles:
+          cjk_latin_separator: null # non-CJK tradition; no CJK-Latin separator
       position:
         authority: "conventional English typography"
         opening_may_not_end_line: (quote, parenthetical)

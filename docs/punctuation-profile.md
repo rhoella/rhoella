@@ -269,6 +269,53 @@ An optional role is part of the standard vocabulary — a renderer may
 bind it wherever it is present — but no profile is required to carry
 it: the tradition decides, and the census records the decision.
 
+## The pack delegation vocabulary (the second mapping slice)
+
+`rhoella#158`. An engine maps ITS keys — an enumeration comma, a range dash,
+an ellipsis — onto **roles**, never onto glyphs. The #134 pause settlement
+covered the enumeration separator; this section completes the vocabulary for
+the remaining pack-carried keys (the metanorma/metanorma#1704 second mapping
+slice), under one uniform law:
+
+**Every role in every variant is bound explicitly. A role value dereferences
+to a mark — the construct's mark key (`pause`) or a `forms:` entry (`range`,
+`dash`, `ellipsis`) — or is `null`: the tradition genuinely has no such
+construct. There is no third state: "not used here" is data; "not modelled
+yet" is a profile error.**
+
+| Construct | Canonical roles | Value dereferences to |
+|---|---|---|
+| `pause` | the five-role core + the optional set (`ordinal_after`, `list_item_open`, `foreign_name_separator`) | the pause mark keys (`clause` / `word` / `clause_separator`) |
+| `range` | `numeric_range`, `related_item_span`, `compound_name`, `word_internal_join` (+ GB/T's `number_concatenation`, `compound_noun`, `product_model` where the tradition assigns them) | the range `forms:` keys |
+| `dash` | `flow_break` | the dash mark |
+| `ellipsis` | `omission` | the ellipsis mark |
+| `boundary_spacing` | `cjk_latin_separator` | the gap between CJK and Latin runs — `space` + `space_character`, `none`, or `aki` (no character emitted) |
+
+### The isodoc pack-key mapping (the table, not a judgement)
+
+| pack key | rhoella source | en | ja (jis / koumbun) | zho-Hans | zho-Hant-TW (moe) |
+|---|---|---|---|---|---|
+| `enum-comma` | `pause.roles.enumerated_items` | `,` | `・` / `・` | `、` | `、` |
+| `number-en-dash` | `range.roles.numeric_range` | `–` unspaced | `～` / `～` | `～` | `—` (乙式 `～` via the override tier) |
+| `en-dash` | `range.roles.related_item_span` | `–` unspaced | `～` / `～` | `—` | `—` |
+| `em-dash` | `dash.roles.flow_break` | `—` | **absent** (JIS: no dash construct) / `―` | `——` | `──` |
+| `ellipse` | `ellipsis.roles.omission` | `…` | `…` / `…` | `……` | `……` |
+| `cjk-latin-separator` | `boundary_spacing.roles.cjk_latin_separator` | `null` (non-CJK) | **aki** — a typeset gap, never a character | `none` | `none` |
+
+The ja rows are the settlement the issue asked for. The pack's current
+`enum-comma` `，` and `cjk-latin-separator` `U+2005` are the engines'
+CURRENT bytes, not the traditions': JIS H.4.2.4 prescribes the 中点 `・`
+between parallel items, and the inter-script gap is typeset アキ (the
+rhoella#93 ruling: baking the 図 2 gap as a separator string produces a wrong
+profile and a wrong renderer). Under the binding the packs delegate their
+bytes wholesale and the marks follow one tradition whole — the precondition
+for metanorma/metanorma#1704's second mapping slice.
+
+The Latin profiles' retired `en_dash_no_spaces` / `hyphen` role values are
+now uniform `forms:` references (`one_char` / `short`) with the unspaced rule
+carried as `range.no_spaces: true` — role values dereference one way
+everywhere.
+
 ## Loader surface
 
 `Rhoella::Punctuation` — lazy, checksum-verified against

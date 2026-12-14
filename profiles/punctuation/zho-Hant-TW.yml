@@ -59,6 +59,8 @@ variants:
           enumerated_items: word # 頓號：句子內部並列詞語之間 — a running enumeration
           itemized_items: clause_separator # 分號：分項列舉的項目之間 — the itemized enumeration
           ordinal_after: word # 標示條列次序的文字之後：一、二、三、甲、乙、丙、１、２、３、
+          list_item_open: null
+          foreign_name_separator: null
         quoted_items_take_word_mark: true # 「閉月羞花」、「明眸皓齒」和「國色天香」
         word_mark_alternative:
           # 附注二：亦可在數字旁用小圓點標示，不占格 — 1. 2. 3.
@@ -138,6 +140,11 @@ variants:
         position: "居正中"
         uses: [time_or_place_span, quantity_range, page_range] # 西元 1811—1872 年；臺北—左營；81—93；1～1.6
         census: "—7（連接號甲式及 531—？）／～5／－1（一例作 1－1.6，U+FF0D）"
+        roles:
+          numeric_range: em_dash      # 甲式 — 81—93; 乙式 ～ (1～1.6) selectable via override tier
+          related_item_span: em_dash  # 甲式 — 臺北—左營; 西元 1811—1872 年
+          compound_name: null         # MOE handbook prescribes no compound-name connector
+          word_internal_join: null    # MOE handbook prescribes no word-internal join
 
       ellipsis:
         authority: "刪節號"
@@ -145,6 +152,8 @@ variants:
         cells: 2
         position: "占行中二格"
         uses: [omission, unfinished_sentence, intermittent_speech]
+        roles:
+          omission: mark
 
       dash:
         authority: "破折號"
@@ -152,6 +161,8 @@ variants:
         cells: 2
         position: "占行中二格"
         uses: [meaning_turn, sound_continuation, supplementary_after_pause]
+        roles:
+          flow_break: mark
 
       title:
         authority: "書名號 — 甲、乙式可自由選用"
@@ -221,8 +232,12 @@ variants:
           - between: [cjk, fullwidth_mark]
             gap: none # a mark occupies its own cell; no space is written beside it
             authority: "占一個字的位置"
+          - between: [cjk, latin]
+            gap: none # the MOE handbook prescribes no character between CJK and Latin text
         numeral_group_separator:
           note: "not prescribed by the handbook — the number renderer owns it"
+        roles:
+          cjk_latin_separator: null # no character emitted between CJK and Latin
 
       position:
         single_cell_marks: "居正中（centered in the cell）— GB/T's lower-left placement does not apply"
