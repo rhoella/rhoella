@@ -4,6 +4,11 @@ Every notable change is documented here, newest first. The GitHub
 Release objects are the canonical record — this file mirrors them
 (rhoella/rhoella).
 
+## [v0.3.24](https://github.com/rhoella/rhoella/releases/tag/v0.3.24) — 2026-12-14
+
+- **Punctuation role vocabulary alignment (`rhoella#158`):** every profile's every variant (11 profiles, 13 variants) now binds the complete role vocabulary explicitly — `pause.roles` (core + optional set), `range.roles` (`numeric_range`, `related_item_span`, `compound_name`, `word_internal_join` — fixing the seven Latin/Arabic/Cyrillic profiles' dangling `en_dash_no_spaces`/`hyphen` targets to `one_char`/`short` with `no_spaces: true`, and adding `forms`/`roles` to `jpn-Jpan` and `zho-Hant-TW`), `dash.roles` (`flow_break`), `ellipsis.roles` (`omission`), and `boundary_spacing.roles` (`cjk_latin_separator`, with explicit `between: [cjk, latin]` rules — `gap: aki` in Japanese, `gap: none` in Chinese). Where a tradition genuinely lacks a construct (`jpn-Jpan/jis` dash, the optional pause roles, the CJK–Latin separator), the role binds explicitly to `null` rather than being omitted. `docs/punctuation-profile.md` carries the complete pack-delegation table for the `metanorma/metanorma#1704` second mapping slice.
+- **Normative specification suite in `docs/`:** seven technical specifications (`fluent-engine.md`, `locale-data-package.md`, `number-format.md`, `collation.md`, `units-and-currencies.md`, `dates.md`, `locale-surfaces.md`) plus `docs/README.md`, packaged in the gem via `rhoella.gemspec` (`docs/**/*.md`).
+
 ## [v0.3.23](https://github.com/rhoella/rhoella/releases/tag/v0.3.23) — 2026-12-14
 
 The gem ships `docs/punctuation-profile.md` — the pause role vocabulary's consumer contract (rhoella#134) now reaches the installed gem, not only the repository. The profiles themselves carried the completed roles from 0.3.21; a renderer binding its own keys onto roles can now read the definitions where it reads the profiles.
