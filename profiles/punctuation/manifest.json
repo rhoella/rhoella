@@ -3,47 +3,47 @@
   "profiles": {
     "ara-Arab": {
       "file": "ara-Arab.yml",
-      "sha256": "98de53e4458c9d93a708b353b7af014d4a317c701014b9a1837ebd9a8836f6a3"
+      "sha256": "37272fa18e4e57eda9a2ce7dc3af08e336d5f2b2ab0acacd210aca94a2bb4522"
     },
     "deu-Latn": {
       "file": "deu-Latn.yml",
-      "sha256": "cde177ad9dcdd794a7ec4e1e96caff2ed8c31afdc0615d85e817de78333e25b6"
+      "sha256": "5aab4239ebf4b5ff4073b8567e74a65dc61aa83f1ebaf56d0bddd31f7b641c6d"
     },
     "eng-Latn": {
       "file": "eng-Latn.yml",
-      "sha256": "2200a33f996dac003e250edaedccfb52c01c723c0a85fbdcaf2df34de053a4d5"
+      "sha256": "8c878039189e2ffd9cb2143aa5cfad2dc5d6292f8b46d81a3459cbbd58f906f7"
     },
     "est-Latn": {
       "file": "est-Latn.yml",
-      "sha256": "81208ab7735bead7e1fb4663a108e048401fc02d41912aeafb31cd2ea7a5ef1d"
+      "sha256": "4814f8afa93221dc80c3214fd35a1b2cad9ae6f614d5671d09dd41d5d8f1ba04"
     },
     "fra-Latn": {
       "file": "fra-Latn.yml",
-      "sha256": "fa07e44e5ef20527eb762a17608f79c3c21424f20c37db1d9d11755c34651a88"
+      "sha256": "212f6aa15255c397074456bae05b4e855da5594983b96d877ef9580a35d79c43"
     },
     "jpn-Jpan": {
       "file": "jpn-Jpan.yml",
-      "sha256": "2e84e116785d069c07b430cc238a15458bdccfc57e7fec570d76990b90ea71f2"
+      "sha256": "e2c6e6b8e5d6156e2d851e6eb68693d6517bb3b54c4db8af536e9269cbf1ccfb"
     },
     "rus-Cyrl": {
       "file": "rus-Cyrl.yml",
-      "sha256": "ede7a07addbca1d66e99d747cd7eb7208547356e638825e1caee4144ea5b49b5"
+      "sha256": "0da2d388c246c9617ea6d9821078435d6a849dffced839951fddf32a7e42f58d"
     },
     "spa-Latn": {
       "file": "spa-Latn.yml",
-      "sha256": "0793bd8869ac91269fc55335d07e5386a6f51acfb49ce3285d8c15d9e3663df6"
+      "sha256": "ab1b32e542a2ba531caba48575af741eb454be43cf4a0b61b2f0d20a0a295956"
     },
     "zho-Hans": {
       "file": "zho-Hans.yml",
-      "sha256": "216fc94209070760771df7024b821a8b51bbbaad67d65b7735dfca1d2d9629a2"
+      "sha256": "d7fe00fa73911d4acba0c55c676c8d494fccabe53bdc5decbcb283a3f84352f4"
     },
     "zho-Hant-HK": {
       "file": "zho-Hant-HK.yml",
-      "sha256": "1d6c01c536c11b61592752560462822a87c04e4585701184d378171b7bcce584"
+      "sha256": "59a5d6b700d9ce894ae8fe57740e64dfab4a2ffc4ff28b5992d4c5eb65009bb5"
     },
     "zho-Hant-TW": {
       "file": "zho-Hant-TW.yml",
-      "sha256": "1add7361edbde7474ef3cbfba4079b9a842c9342e809848e29dae0b53e3a212a"
+      "sha256": "c69294b32cddfb95518ee18991fd37a2f3759b513e904f2a9ec90d551b722f16"
     }
   },
   "legacy": {

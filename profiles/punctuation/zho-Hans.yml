@@ -54,6 +54,7 @@ variants:
         clause_separator: "；" # U+FF1B FULLWIDTH SEMICOLON — 分号: 并列关系分句之间
         roles:
           clause_boundary: clause          # 4.4.3.1 复句内各分句之间的停顿
+          reading_comma: clause
           word_boundary: word              # 4.5.3.1 并列词语之间
           enumerated_items: word           # 4.5.3.1 并列词语 — a running enumeration
           ordinal_after: word              # 4.5.3.3 不带括号的汉字数字或“天干地支”类次序语之后

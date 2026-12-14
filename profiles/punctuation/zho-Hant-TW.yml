@@ -54,6 +54,7 @@ variants:
         clause_separator: "；" # U+FF1B FULLWIDTH SEMICOLON — 分號
         roles:
           clause_boundary: clause # 隔開複句內各分句，或標示句子內語氣的停頓
+          reading_comma: clause
           word_boundary: word # 並列連用的詞、語之間
           parallel_clauses: clause_separator # 分開複句中平列的句子
           enumerated_items: word # 頓號：句子內部並列詞語之間 — a running enumeration

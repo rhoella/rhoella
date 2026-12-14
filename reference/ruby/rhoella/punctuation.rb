@@ -65,7 +65,37 @@ module Rhoella
       # The traditions a locale carries, in profile order (ja carries
       # jis and koumbun; zh-CN carries one).
       def variants(locale)
-        load_profile(resolve(locale) || miss(locale))["variants"].keys
+        load_profile(resolve_key(locale, warn_legacy: true) || miss(locale))["variants"].keys
+      end
+
+      # Resolve a written-language identity to its canonical profile key
+      # (e.g. "zho-Hant-HK", "jpn-Jpan", "eng-Latn"), or nil when no profile
+      # matches unambiguously. Accepts a full BCP-47 / ISO 24229 tag and
+      # optional separate script:/region: components (region: accepts either
+      # a bare ISO 3166-1 / UN M.49 code like "HK" or a full tag like
+      # "zh-HK"). Pure lookup — never raises on a miss and never warns.
+      def resolve(locale, script: nil, region: nil)
+        return nil if locale.nil? || locale.to_s.empty?
+
+        tag = compose_tag(locale, script: script, region: region)
+        resolve_key(tag, warn_legacy: false)
+      end
+
+      # Canonical identity metadata for a resolvable locale: locale,
+      # languageCode, scriptCode, countryCode (when region-bound), and
+      # default_variant. Returns nil when unresolvable.
+      def metadata(locale, script: nil, region: nil)
+        key = resolve(locale, script: script, region: region)
+        return nil unless key
+
+        data = load_profile(key)
+        {
+          "locale" => data["locale"],
+          "languageCode" => data["languageCode"],
+          "scriptCode" => data["scriptCode"],
+          "countryCode" => data["countryCode"],
+          "default_variant" => data["default_variant"],
+        }.compact.freeze
       end
 
       # The profile for a locale: the default variant by default, or a named
@@ -75,7 +105,7 @@ module Rhoella
       # fallback to another locale's punctuation: the traditions disagree
       # about the comma itself).
       def profile(locale, variant: nil, overrides: nil)
-        key = resolve(locale) || miss(locale)
+        key = resolve_key(locale, warn_legacy: true) || miss(locale)
         data = load_profile(key)
 
         name = variant ? variant.to_s : data["default_variant"]
@@ -299,17 +329,57 @@ module Rhoella
       #      is a refusal by construction (`zh-Hant-*` can never reach
       #      `zho-Hans`); a bare language or bare script alone is a named
       #      miss; an unresolvable country ambiguity is a named miss too.
-      def resolve(locale)
+      def resolve_key(locale, warn_legacy:)
         key = locale.to_s.tr("_", "-")
         return key if manifest["profiles"].key?(key)
 
         if (legacy = legacy_map[key])
-          warn "rhoella: the punctuation profile #{key.inspect} is legacy — " \
-               "resolve #{legacy.inspect} instead (the seal's legacy map)"
+          if warn_legacy
+            warn "rhoella: the punctuation profile #{key.inspect} is legacy — " \
+                 "resolve #{legacy.inspect} instead (the seal's legacy map)"
+          end
           return legacy
         end
 
         structured_match(key)
+      end
+
+      def compose_tag(locale, script:, region:)
+        raw = locale.to_s.tr("_", "-")
+        return raw if script.nil? && region.nil?
+
+        parts = raw.split("-")
+        language = parts.shift
+        return raw unless language
+
+        tag_script = parts.find { |t| script_subtag?(t) }
+        tag_country = parts.find { |t| country_subtag?(t) }
+        reg_script, reg_country = parse_region_arg(region)
+        arg_script = script.to_s
+        eff_script = tag_script || reg_script || (arg_script if script_subtag?(arg_script))
+        eff_country = tag_country || reg_country
+        [language, eff_script, eff_country].compact.join("-")
+      end
+
+      def parse_region_arg(region)
+        return [nil, nil] if region.nil? || region.to_s.empty?
+
+        parts = region.to_s.tr("_", "-").split("-")
+        if parts.length == 1
+          code = parts.first
+          return [nil, country_subtag?(code) ? code : nil]
+        end
+        rest = parts[1..]
+        [rest.find { |t| script_subtag?(t) }, rest.find { |t| country_subtag?(t) }]
+      end
+
+      def script_subtag?(tag)
+        tag.length == 4 && tag.match?(/\A[A-Z][a-z]{3}\z/)
+      end
+
+      def country_subtag?(tag)
+        (tag.length == 2 && tag.match?(/\A[A-Z]{2}\z/)) ||
+          (tag.length == 3 && tag.match?(/\A\d{3}\z/))
       end
 
       # The seal's legacy map: {legacy tag => profile key}, part of the
@@ -338,10 +408,9 @@ module Rhoella
       # The lanes: an explicit script filters EXACTLY (a script-crossing
       # request refuses by construction); the country refines first (a
       # region identifies its tradition — and its script, when the request
-      # names none); a script-less, country-less request resolves only
-      # when the language's candidates agree on one script and one code
-      # (jpn → Jpan; zho alone is ambiguous between Hans and Hant and
-      # stays a named miss).
+      # names none); a single country-agnostic candidate resolves whether or
+      # not a script or non-splitting region was stated (en-Latn, en-Latn-US,
+      # ja-Jpan → unambiguous; zho, zh-Hant, zh-Hant-MO stay named misses).
       def structured_match(request)
         tags = request.split("-")
         language = tags.shift
@@ -362,9 +431,8 @@ module Rhoella
           return by_country if by_country
         end
 
-        if script.nil?
-          scripts = candidates.map { |key| load_profile(key)["scriptCode"] }.uniq
-          return candidates.first if scripts.length == 1 && candidates.length == 1
+        if candidates.length == 1 && load_profile(candidates.first)["countryCode"].nil?
+          return candidates.first
         end
 
         nil # ambiguous: the script or the region is undecidable — named miss

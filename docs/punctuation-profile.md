@@ -240,6 +240,7 @@ five (rhoella#134):**
 | role | definition | en | zh | ja |
 |---|---|---|---|---|
 | `clause_boundary` | the pause between clauses within one sentence | `;`* | `，` | `，`/`、` |
+| `reading_comma` | the inline reading comma mark — consumers bind their comma key here without script switches | `,` | `，` | `，`/`、` |
 | `parallel_clauses` | the pause between coordinate clauses — the semicolon family where the tradition has one | `;` | `；` | the reading comma |
 | `word_boundary` | the pause between parallel words or short phrases | `,` | `、` | `・` |
 | `enumerated_items` | the separator between items of a **running** (inline, word-level) enumeration | `,` | `、` | `・` |
@@ -326,8 +327,10 @@ recomputes it), deep-frozen, read-only:
 Rhoella.punctuation("ja")                      # the default variant (jis)
 Rhoella.punctuation("ja", variant: :koumbun)   # the government-document tradition
 Rhoella.punctuation("zho-Hant-HK", variant: :english_influenced)
+Rhoella::Punctuation.resolve("zh", script: "Hant", region: "zh-HK") # => "zho-Hant-HK"
+Rhoella::Punctuation.metadata("zh-TW")         # => {"locale"=>"zho-Hant-TW", "languageCode"=>"zho", "scriptCode"=>"Hant", "countryCode"=>"TW", "default_variant"=>"moe"}
 Rhoella::Punctuation.variants("ja")            # ["jis", "koumbun"]
-Rhoella::Punctuation.locales                   # ["ja", "zh-CN", "zho-Hant-HK", "zho-Hant-TW"]
+Rhoella::Punctuation.locales                   # ["ara-Arab", ..., "zho-Hant-TW"]
 Rhoella::Punctuation.verify!                   # the seal (spec-run in CI)
 ```
 
