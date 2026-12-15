@@ -72,10 +72,15 @@ RSpec.describe "the RBNF ruleset discovery surface" do
       .to raise_error(Rhoella::CldrError, /no baked rbnf data for locale "xx"/)
   end
 
-  it "carries the reference's fractional message through both surfaces" do
-    expect { Rhoella.spellout(1.5) }
-      .to raise_error(Rhoella::Rbnf::UnsupportedRuleError, "not an integer: 1.5")
-    expect { Rhoella.ordinal(1.5) }
-      .to raise_error(Rhoella::Rbnf::UnsupportedRuleError, "not an integer: 1.5")
+  it "spells fractions through the fraction rules (rhoella#170)" do
+    expect(Rhoella.spellout(1.5)).to eq("one point five")
+    expect(Rhoella.ordinal(1.5)).to eq("1.5")
+    expect(Rhoella.spellout(0.5, locale: "uk")).to eq("пʼять десятих")
+    expect(Rhoella.spellout(3.5, locale: "ja")).to eq("三・五")
+    expect(Rhoella.spellout("123.456", locale: "en"))
+      .to eq("one hundred twenty-three point four five six")
+    expect { Rhoella.spellout(1.5, ruleset: "spellout-numbering") }
+      .to raise_error(Rhoella::Rbnf::UnsupportedRuleError,
+                      "no fraction rule for 1.5 in %spellout-numbering (x.x, 0.x or x.0)")
   end
 end

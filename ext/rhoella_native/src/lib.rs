@@ -244,6 +244,16 @@ fn currency_pattern_inner(code: String, count: String, locale: String) -> Result
     rhoella::cldr_data::currency_pattern(&code, &count, &locale).map_err(|e| core_error(&ruby, e))
 }
 
+fn spellout_decimal_inner(number: String, locale: String, ruleset: String) -> Result<String, Error> {
+    let ruby = Ruby::get().expect("ruby initialized");
+    rhoella::spellout_decimal(&number, &locale, &ruleset).map_err(|e| core_error(&ruby, e))
+}
+
+fn ordinal_decimal_inner(number: String, locale: String, ruleset: String) -> Result<String, Error> {
+    let ruby = Ruby::get().expect("ruby initialized");
+    rhoella::ordinal_decimal(&number, &locale, &ruleset).map_err(|e| core_error(&ruby, e))
+}
+
 fn spellout_inner(number: i64, locale: String, ruleset: String) -> Result<String, Error> {
     let ruby = Ruby::get().expect("ruby initialized");
     rhoella::spellout(number as i128, &locale, &ruleset).map_err(|e| core_error(&ruby, e))
@@ -392,6 +402,8 @@ fn init(ruby: &Ruby) -> Result<(), Error> {
     cldr.define_module_function("currency_pattern", function!(currency_pattern_inner, 3))?;
     cldr.define_module_function("spellout", function!(spellout_inner, 3))?;
     cldr.define_module_function("ordinal", function!(ordinal_inner, 3))?;
+    cldr.define_module_function("spellout_decimal", function!(spellout_decimal_inner, 3))?;
+    cldr.define_module_function("ordinal_decimal", function!(ordinal_decimal_inner, 3))?;
     cldr.define_module_function("rbnf_rulesets", function!(rbnf_rulesets_inner, 1))?;
     cldr.define_module_function("set_data_dir", function!(set_data_dir_inner, 1))?;
     cldr.define_module_function("load_data_dir", function!(load_data_dir_inner, 1))?;

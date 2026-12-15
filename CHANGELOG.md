@@ -4,6 +4,10 @@ Every notable change is documented here, newest first. The GitHub
 Release objects are the canonical record — this file mirrors them
 (rhoella/rhoella).
 
+## [v0.3.31](https://github.com/rhoella/rhoella/releases/tag/v0.3.31) — 2026-12-15
+
+The RBNF fraction subset (rhoella/rhoella#170): `Rhoella.spellout` / `Rhoella.ordinal` accept decimal numbers — canonical decimal text ("3.5") or a finite float — riding the `x.x` improper and `0.x` proper fraction rules (the integral part, the fraction digits, decimal patterns and referenced fraction rule sets render; a ruleset with no fraction rule is loud: `no fraction rule for … in … (x.x, 0.x or x.0)`). The magnus bridge dispatches through the Rust core 0.3.28; the 5,360-case rbnf-fractions oracle pins the four legs; `docs/number-format.md` documents the subset.
+
 ## [v0.3.30](https://github.com/rhoella/rhoella/releases/tag/v0.3.30) — 2026-12-15
 
 The composed-unit vocabulary (rhoella/rhoella#168): `unit_sequence(items, locale:, form:)` composes already-localized unit quantities over the locale's unit listPattern at the width the form names (long → `unit`, short → `unit-short`, narrow → `unit-narrow`; the list law's `", "` join on a locale miss); `duration_pattern(type, locale)` reads the durationUnit patterns (hm/hms/ms → "h:mm"/"h:mm:ss"/"m:ss"); `coordinate_unit_name(locale, form:)` and `coordinate_unit_pattern(direction, locale, form:)` read the coordinateUnit display names and the east/north/south/west templates. Quiet nil lookups; loud for an unknown form, duration type, or direction. The vendor fixture moves to rhoella-cldr **v0.2.15**; the magnus bridge dispatches through the Rust core 0.3.27; the 882-case oracle pins the four legs; `docs/units-and-currencies.md` gains the vocabulary.
