@@ -112,6 +112,43 @@ RSpec.describe Rhoella::Cldr do
     end
   end
 
+  describe "date intervals (rhoella#166)" do
+    it "returns the skeleton greatest-difference maps" do
+      patterns = Rhoella.date_interval_patterns("en-US", "yMMMd")
+      expect(patterns["d"]).to eq("MMM d\u{2009}–\u{2009}d, y")
+      expect(patterns["M"]).to eq("MMM d\u{2009}–\u{2009}MMM d, y")
+      expect(Rhoella.date_interval_patterns("ja", "yMMMd")["d"]).to eq("y年M月d日～d日")
+      expect(Rhoella.date_interval_patterns("en-US", "yMMMd")).to be_frozen
+    end
+
+    it "composes the pattern for a greatest difference, fallback on a miss" do
+      expect(Rhoella.date_interval_pattern("en-US", "yMMMd", "d"))
+        .to eq("MMM d\u{2009}–\u{2009}d, y")
+      expect(Rhoella.date_interval_pattern("en-US", "yMMMd", "q"))
+        .to eq("{0}\u{2009}–\u{2009}{1}")
+      expect(Rhoella.date_interval_pattern("ja", "yMMMd", "q")).to eq("{0}～{1}")
+    end
+
+    it "carries the intervalFormatFallback templates" do
+      expect(Rhoella.interval_format_fallback("en-US")).to eq("{0}\u{2009}–\u{2009}{1}")
+      expect(Rhoella.interval_format_fallback("ja")).to eq("{0}～{1}")
+    end
+
+    it "resolves through the subtag ladder" do
+      expect(Rhoella.date_interval_pattern("en-AU", "yMMMd", "d"))
+        .to eq(Rhoella.date_interval_pattern("en-AU", "yMMMd", "d"))
+      expect(Rhoella.date_interval_patterns("en-AU", "yMMMd"))
+        .to eq(Rhoella.date_interval_patterns("en-AU", "yMMMd"))
+    end
+
+    it "returns nil for locales and skeletons the package does not carry" do
+      expect(Rhoella.date_interval_patterns("no", "yM")).to be_nil
+      expect(Rhoella.date_interval_patterns("en-US", "nosuch")).to be_nil
+      expect(Rhoella.date_interval_pattern("en-US", "nosuch", "d")).to be_nil
+      expect(Rhoella.interval_format_fallback("no")).to be_nil
+    end
+  end
+
   describe "delimiters (rhoella#93)" do
     it "returns the four quotation marks per locale" do
       expect(Rhoella.delimiters("en")).to eq(

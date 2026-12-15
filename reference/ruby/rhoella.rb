@@ -251,6 +251,34 @@ module Rhoella
     Cldr.delimiters(locale)
   end
 
+  # The date interval formats (rhoella/rhoella#166):
+  # Rhoella.date_interval_patterns("en-US", "yMMMd") → the skeleton's
+  # greatest-difference map ({"d" => "MMM d – d, y", …}); nil for a
+  # locale or skeleton the package lacks.
+  def self.date_interval_patterns(locale, skeleton)
+    return Native.date_interval_patterns(locale, skeleton) if Native.active?
+
+    Cldr.date_interval_patterns(locale, skeleton)
+  end
+
+  # The interval pattern for two datetimes whose greatest difference is
+  # +greatest_difference+ ("y"/"M"/"d"/"H"/"m"/"a"/…): the skeleton's
+  # pattern for that component, or the locale's intervalFormatFallback
+  # when the skeleton lacks the component. The {0}/{1} placeholders stay
+  # the host's to fill.
+  def self.date_interval_pattern(locale, skeleton, greatest_difference)
+    return Native.date_interval_pattern(locale, skeleton, greatest_difference) if Native.active?
+
+    Cldr.date_interval_pattern(locale, skeleton, greatest_difference)
+  end
+
+  # The locale's intervalFormatFallback template ("{0} – {1}").
+  def self.interval_format_fallback(locale)
+    return Native.interval_format_fallback(locale) if Native.active?
+
+    Cldr.interval_format_fallback(locale)
+  end
+
   # The unit vocabulary (the units-domain model): the localized display
   # names, per-count patterns and compound patterns a renderer needs to
   # localize a measurement — the number itself renders in plurimath
