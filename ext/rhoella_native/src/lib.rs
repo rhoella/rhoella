@@ -67,9 +67,9 @@ fn plural_category_inner(
     rhoella::plural_category(&number, &locale, &plural_type).map_err(|e| core_error(&ruby, e))
 }
 
-fn calendar_symbols_inner(locale: String) -> Result<Option<String>, Error> {
+fn calendar_symbols_inner(locale: String, calendar: String) -> Result<Option<String>, Error> {
     let ruby = Ruby::get().expect("ruby initialized");
-    rhoella::cldr_data::calendar_symbols(&locale)
+    rhoella::cldr_data::calendar_symbols_in(&locale, &calendar)
         .map(|value| value.map(|v| v.to_string()))
         .map_err(|e| core_error(&ruby, e))
 }
@@ -373,7 +373,7 @@ fn init(ruby: &Ruby) -> Result<(), Error> {
     cldr.define_module_function("verify", function!(verify_inner, 0))?;
     cldr.define_module_function("plural_rules", function!(plural_rules_inner, 2))?;
     cldr.define_module_function("plural_category", function!(plural_category_inner, 3))?;
-    cldr.define_module_function("calendar_symbols", function!(calendar_symbols_inner, 1))?;
+    cldr.define_module_function("calendar_symbols", function!(calendar_symbols_inner, 2))?;
     cldr.define_module_function("list_patterns", function!(list_patterns_inner, 0))?;
     cldr.define_module_function("list", function!(list_inner, 4))?;
     cldr.define_module_function("number_symbols", function!(number_symbols_inner, 1))?;

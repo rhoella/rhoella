@@ -94,8 +94,9 @@ upstream.
 The locale data is a sealed package baked offline from
 unicode-org/cldr-json at a pinned release (CLDR 49 as shipped — the pin
 is the `CLDR_RELEASE` constant in `tools/bake_cldr.rb`, env-overridable
-for the owner's final call): plural rule strings, gregorian calendar
-symbols, RBNF spellout/ordinal rule sets and list patterns for en, ja,
+for the owner's final call): plural rule strings, calendar symbol tables
+for the seventeen CLDR calendars (gregorian plus the sixteen non-gregorian
+calendars), RBNF spellout/ordinal rule sets and list patterns for en, ja,
 zh, zh-Hant, fr, de, es, ru, ar, ko, it, pt. The bake writes
 `manifest.json` with a sha256 per artifact — the seal — and every
 engine read is lazy and checksum-verified against it; a corrupted
@@ -136,7 +137,8 @@ fixture and the package can never drift.
 
 The engine API (Kaleidl-style module functions): `Rhoella.spellout(n,
 locale:, ruleset:)`, `Rhoella.ordinal(n, locale:, ruleset:)`,
-`Rhoella.calendar_symbols(locale)`, `Rhoella.plural_category(n,
+`Rhoella.calendar_symbols(locale, calendar: :gregorian)`,
+`Rhoella.plural_category(n,
 locale:, type:)` and `Rhoella.list(items, locale:, conj:, style:)`.
 Rule syntax the RBNF evaluator does not implement raises
 `Rhoella::Rbnf::UnsupportedRuleError` — the evaluator renders the

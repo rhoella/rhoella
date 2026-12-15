@@ -42,6 +42,10 @@ RSpec.describe "the Rust engine binding", if: Rhoella::Native.available? do
     %w[en fr ja].each do |locale|
       expect(Rhoella::Native.calendar_symbols(locale))
         .to eq(with_ruby_engine { Rhoella::Cldr.calendar_symbols(locale) })
+      %w[buddhist chinese hebrew islamic japanese roc].each do |calendar|
+        expect(Rhoella::Native.calendar_symbols(locale, calendar))
+          .to eq(with_ruby_engine { Rhoella::Cldr.calendar_symbols(locale, calendar: calendar) })
+      end
       expect(Rhoella::Native.number_symbols(locale))
         .to eq(with_ruby_engine { Rhoella::Cldr.number_symbols(locale) })
       expect(Rhoella::Native.number_format(locale))
@@ -55,6 +59,8 @@ RSpec.describe "the Rust engine binding", if: Rhoella::Native.available? do
     expect(Rhoella::Native.plural_rules("ru"))
       .to eq(with_ruby_engine { Rhoella::Cldr.plural_rules("ru") })
     expect(Rhoella::Native.rbnf("ja")).to eq(with_ruby_engine { Rhoella::Cldr.rbnf("ja") })
+    expect { Rhoella::Native.calendar_symbols("en", "mayan") }
+      .to raise_error(Rhoella::CldrError, /unknown calendar "mayan"/)
   end
 
   it "matches the reference collation keys and comparisons" do

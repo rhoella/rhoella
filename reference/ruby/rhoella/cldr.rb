@@ -28,6 +28,14 @@ module Rhoella
     LIST_TYPES = { "and" => "standard", "or" => "or", "unit" => "unit" }.freeze
     LIST_STYLES = %w[standard short narrow].freeze
 
+    # The calendar ids the package bakes (rhoella/rhoella#169):
+    # gregorian plus the sixteen non-gregorian CLDR calendars.
+    CALENDARS = %w[
+      gregorian buddhist chinese coptic dangi ethiopic ethiopic-amete-alem
+      hebrew indian islamic islamic-civil islamic-rgsa islamic-tbla
+      islamic-umalqura japanese persian roc
+    ].freeze
+
     class << self
       # The explicit data-path seam (hosts/tests): point the loader at a
       # sealed package directory, bypassing the gem/ENV resolution.
@@ -75,13 +83,21 @@ module Rhoella
         table[resolve(locale, table.keys)]
       end
 
-      # The gregorian calendar symbol tables for a locale (months,
-      # days, dayPeriods — wide/abbreviated contexts, CLDR keys).
-      def calendar_symbols(locale)
+      # The symbol tables for a calendar in a locale: months, days,
+      # dayPeriods, quarters, eras — the gregorian table by default
+      # (rhoella/rhoella#169 widens the surface to the sixteen
+      # non-gregorian CLDR calendars). nil for a locale the package
+      # lacks; an unknown calendar name is a loud CldrError.
+      def calendar_symbols(locale, calendar: :gregorian)
+        name = calendar.to_s
+        unless CALENDARS.include?(name)
+          raise CldrError, "unknown calendar #{name.inspect} (#{CALENDARS.join(', ')})"
+        end
+
         key = resolve(locale, calendar_locales)
         return unless key
 
-        load_artifact("calendars/#{key}.json")["gregorian"]
+        load_artifact("calendars/#{key}.json")[name]
       end
 
       # The baked listPattern tables ({locale => {"types" => …}}) —

@@ -109,6 +109,36 @@ RSpec.describe Rhoella::Cldr do
     it "returns nil for locales the package does not carry" do
       expect(Rhoella.calendar_symbols("xx")).to be_nil
     end
+
+    it "reads the sixteen non-gregorian calendars (rhoella#169)" do
+      expect(Rhoella::Cldr::CALENDARS.length).to eq(17)
+      expect(Rhoella.calendar_symbols("en", calendar: :buddhist).dig("months", "format", "wide", "1"))
+        .to eq("January")
+      expect(Rhoella.calendar_symbols("en", calendar: :hebrew).dig("months", "format", "wide", "1"))
+        .to eq("Tishri")
+      expect(Rhoella.calendar_symbols("en", calendar: "islamic").dig("months", "format", "wide", "1"))
+        .to eq("Muharram")
+      expect(Rhoella.calendar_symbols("en", calendar: :japanese).dig("eras", "abbreviated", "236"))
+        .to eq("Reiwa")
+      expect(Rhoella.calendar_symbols("zh", calendar: :chinese).dig("months", "format", "wide", "1"))
+        .to eq("正月")
+      expect(Rhoella.calendar_symbols("en", calendar: :"ethiopic-amete-alem").dig("eras", "wide", "0"))
+        .to eq("AA")
+      expect(Rhoella.calendar_symbols("ja", calendar: :roc).dig("months", "format", "wide", "1"))
+        .to eq("1月")
+      # The subtag ladder resolves inherited locales for every calendar.
+      expect(Rhoella.calendar_symbols("en-US", calendar: :buddhist).dig("months", "format", "wide", "1"))
+        .to eq("January")
+      # The default calendar is gregorian: the legacy call is unchanged.
+      expect(Rhoella.calendar_symbols("en")).to eq(Rhoella.calendar_symbols("en", calendar: :gregorian))
+    end
+
+    it "stays loud for an unknown calendar and quiet for an unknown locale" do
+      expect { Rhoella.calendar_symbols("en", calendar: :mayan) }
+        .to raise_error(Rhoella::CldrError, /unknown calendar "mayan" \(gregorian, buddhist, /)
+      expect(Rhoella.calendar_symbols("xx", calendar: :buddhist)).to be_nil
+      expect(Rhoella.calendar_symbols("en", calendar: :chinese)).to be_frozen
+    end
   end
 
   describe "display-name kinds (rhoella#171)" do

@@ -38,7 +38,7 @@ rhoella-cldr/
 │   ├── plural-rules.json      # 1 file, all locales
 │   ├── number-symbols.json    # 1 file, all locales
 │   ├── list-patterns.json     # 1 file, all locales
-│   ├── calendars/<locale>.json        # 96 files
+│   ├── calendars/<locale>.json        # 96 files (17 calendar tables each)
 │   ├── rbnf/<locale>.json             # 90 files
 │   ├── collation/root.json            # UCA 16 root (DUCET)
 │   ├── collation/<locale>.json        # 65 tailorings
@@ -47,28 +47,30 @@ rhoella-cldr/
 │   ├── currencies/<locale>.json       # 97 files
 │   ├── date-formats/<locale>.json     # 97 files
 │   ├── date-fields/<locale>.json      # 97 files
+│   ├── date-intervals/<locale>.json   # 97 files
 │   └── delimiters/<locale>.json       # 97 files
 ├── tools/                     # the offline bake + verify tooling
 └── python/ rust/ …            # the per-registry wrapper packages
 ```
 
-At CLDR 49.0.0 the inventory is **838 artifacts, 22,494,040 bytes**:
+At CLDR 49.0.0 the inventory is **935 artifacts, 25,380,181 bytes**:
 
 | family | files | bytes | baked by |
 |---|---|---:|---:|
 | `collation/` | 66 | 8,299,382 | `tools/bake_collation.rb` |
-| `units/` | 97 | 7,019,702 | `tools/bake_units.rb` |
+| `units/` | 97 | 7,059,867 | `tools/bake_units.rb` |
 | `currencies/` | 97 | 3,406,235 | `tools/bake_currencies.rb` |
-| `display-names/` | 97 | 2,255,217 | `tools/bake_display_names.rb` |
+| `display-names/` | 97 | 2,948,899 | `tools/bake_display_names.rb` |
+| `calendars/` | 96 | 1,959,237 | `tools/bake_cldr.rb` |
 | `rbnf/` | 90 | 885,927 | `tools/bake_cldr.rb` |
+| `date-intervals/` | 97 | 264,463 | `tools/bake_date_intervals.rb` |
 | `date-fields/` | 97 | 226,336 | `tools/bake_date_fields.rb` |
-| `calendars/` | 96 | 121,232 | `tools/bake_cldr.rb` |
 | `date-formats/` | 97 | 171,525 | `tools/bake_date_formats.rb` |
-| `list-patterns.json` | 1 | 30,412 | `tools/bake_cldr.rb` |
+| `list-patterns.json` | 1 | 83,186 | `tools/bake_cldr.rb` |
 | `number-symbols.json` | 1 | 28,017 | `tools/bake_cldr.rb` |
 | `plural-rules.json` | 1 | 15,906 | `tools/bake_cldr.rb` |
 | `delimiters/` | 97 | 28,320 | `tools/bake_delimiters.rb` |
-| `delta.json` | 1 | 5,829 | `tools/bake_delta.rb` |
+| `delta.json` | 1 | 2,881 | `tools/bake_delta.rb` |
 
 The locale set is `BAKE_LOCALES` in `tools/bake_cldr.rb` — THE checked-in
 constant, the union of three named tiers:
@@ -225,7 +227,7 @@ index (grep over `manifest["artifacts"]` keys: `rbnf/` has 90 locales,
 | tier | condition | behavior |
 |---|---|---|
 | **nil** (lookup miss) | the locale (through the ladder) is not in the package; the code/unit-carrying accessor's specific value is absent (`date_skeleton` with an unknown skeleton, `relative_date` with an offset the locale lacks) | return `nil` / `None` / `null` |
-| **loud `CldrError`** | no data package at all; a broken package (no manifest); a checksum mismatch; an artifact missing from the manifest; an unknown **form** (`long/short/narrow`, `standard/narrow`), **kind** (`date/time/datetime`, `full/long/medium/short`, display-name kind), **direction** (`future/past`), **style**, **conjunction**, **field** (date fields), **compound** (`per/times/power2/power3`), **plural category** name; a unit or currency the package does not carry; an unknown RBNF ruleset | raise `CldrError` naming the input and the valid set |
+| **loud `CldrError`** | no data package at all; a broken package (no manifest); a checksum mismatch; an artifact missing from the manifest; an unknown **form** (`long/short/narrow`, `standard/narrow`), **kind** (`date/time/datetime`, `full/long/medium/short`, display-name kind), **calendar** (anything outside the seventeen baked CLDR calendars), **direction** (`future/past`), **style**, **conjunction**, **field** (date fields), **compound** (`per/times/power2/power3`), **plural category** name; a unit or currency the package does not carry; an unknown RBNF ruleset | raise `CldrError` naming the input and the valid set |
 
 The shape of the law: **locateness is quiet, vocabulary is loud.** A consumer
 passing locale `"xx"` gets `nil` (it may fall back however it likes); a
@@ -264,6 +266,7 @@ ruby tools/bake_units.rb
 ruby tools/bake_currencies.rb
 ruby tools/bake_date_formats.rb
 ruby tools/bake_date_fields.rb
+ruby tools/bake_date_intervals.rb
 ruby tools/bake_delimiters.rb
 ruby tools/bake_delta.rb <previous-tag>
 ruby tools/verify_cldr.rb               # the CI gate
@@ -286,7 +289,7 @@ The named-collation-variant trap lives in `bake_collation.rb`:
 
 1. **Ruby reference** (`rhoella`): the monorepo vendors a dev/test fixture at
    `vendor/cldr/`, pinned to a `rhoella-cldr` tag via CI's `CLDR_PACKAGE_REF`
-   (currently `v0.2.7`). The gate is `diff -r -x .git testsuite ../rhoella-testsuite`
+   (currently `v0.2.16`). The gate is `diff -r -x .git testsuite ../rhoella-testsuite`
    and a fixtures-verify against the vendor. **Trap:** the vendor must be
    ALL-FROM-TAG — the cldr release follow-up re-bakes `delta.json` on main
    after the tag, so main's manifest+delta differ from the tag's; vendor the
@@ -341,5 +344,5 @@ Release with the `delta_report.rb` section appended.
 - Mutable/user-supplied locale data: `RULES`-style override tables exist only
   where the domain model has a pluggability contract (`PluralRules::RULES`);
   the package itself is read-only by construction.
-- CLDR's non-gregorian calendars, `root` calendar symbols, RBNF duration/
-  numbering-system rulesets: not baked, not read, not specified here.
+- CLDR's `root` calendar symbols and RBNF duration/numbering-system rulesets:
+  not baked, not read, not specified here.
