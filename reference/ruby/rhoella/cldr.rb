@@ -139,6 +139,8 @@ module Rhoella
       DISPLAY_KINDS = {
         language: "languages", script: "scripts", territory: "territories",
         languages: "languages", scripts: "scripts", territories: "territories",
+        # The setting vocabulary (rhoella/rhoella#171).
+        key: "keys", keys: "keys", type: "types", types: "types",
       }.freeze
 
       def display_name(code, locale = "en-US", kind: :language)
@@ -148,7 +150,34 @@ module Rhoella
         key = resolve(locale, display_name_locales)
         return unless key
 
-        load_artifact("display-names/#{key}.json").dig(table, code.to_s)
+        artifact = load_artifact("display-names/#{key}.json")
+        if table == "types"
+          # A setting VALUE is addressed by its compound "key@value"
+          # code ("calendar@buddhist") — the types map is nested.
+          parts = code.to_s.split("@", 2)
+          return nil unless parts.length == 2
+
+          artifact.dig("types", parts[0], parts[1])
+        else
+          artifact.dig(table, code.to_s)
+        end
+      end
+
+      # The code pattern for a display-name kind (rhoella/rhoella#171):
+      # "Language: {0}" / "Script: {0}" / "Region: {0}" — the {0} stays
+      # the host's to fill. nil for a locale the package lacks.
+      CODE_PATTERN_KINDS = %w[language script territory].freeze
+
+      def code_pattern(kind, locale = "en-US")
+        name = kind.to_s
+        unless CODE_PATTERN_KINDS.include?(name)
+          raise CldrError, "unknown code pattern kind #{kind.inspect} (language, script, territory)"
+        end
+
+        key = resolve(locale, display_name_locales)
+        return unless key
+
+        load_artifact("display-names/#{key}.json").dig("code_patterns", name)
       end
 
       # The per-locale CLDR delimiters (rhoella#93): the four quotation

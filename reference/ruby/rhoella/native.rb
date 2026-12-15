@@ -116,6 +116,10 @@ module Rhoella
         invoke(cldr, :display_name, code.to_s, locale.to_s, kind.to_s)
       end
 
+      def code_pattern(kind, locale = "en-US")
+        invoke(cldr, :code_pattern, kind.to_s, locale.to_s)
+      end
+
       def unit_name(unit, locale = "en-US", form: "long")
         invoke(cldr, :unit_name, unit.to_s, locale.to_s, form.to_s)
       end

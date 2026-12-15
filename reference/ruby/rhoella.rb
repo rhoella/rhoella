@@ -239,6 +239,14 @@ module Rhoella
     Cldr.display_name(code, locale, kind: kind)
   end
 
+  # The code pattern for a display-name kind (rhoella/rhoella#171):
+  # "Language: {0}" — the {0} stays the host's to fill.
+  def self.code_pattern(kind, locale = "en-US")
+    return Native.code_pattern(kind, locale) if Native.active?
+
+    Cldr.code_pattern(kind, locale)
+  end
+
   # The per-locale CLDR delimiters (rhoella#93): the four quotation marks
   # the sealed package bakes from cldr-misc-full — quotation_start/end,
   # alternate_quotation_start/end. nil for a locale the package lacks

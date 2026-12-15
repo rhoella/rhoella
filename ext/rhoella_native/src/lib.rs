@@ -109,6 +109,11 @@ fn rbnf_inner(locale: String) -> Result<Option<String>, Error> {
         .map_err(|e| core_error(&ruby, e))
 }
 
+fn code_pattern_inner(kind: String, locale: String) -> Result<Option<String>, Error> {
+    let ruby = Ruby::get().expect("ruby initialized");
+    rhoella::cldr_data::code_pattern(&kind, &locale).map_err(|e| core_error(&ruby, e))
+}
+
 fn display_name_inner(code: String, locale: String, kind: String) -> Result<Option<String>, Error> {
     let ruby = Ruby::get().expect("ruby initialized");
     rhoella::cldr_data::display_name(&code, &locale, &kind).map_err(|e| core_error(&ruby, e))
@@ -338,6 +343,7 @@ fn init(ruby: &Ruby) -> Result<(), Error> {
     cldr.define_module_function("number_format", function!(number_format_inner, 1))?;
     cldr.define_module_function("rbnf", function!(rbnf_inner, 1))?;
     cldr.define_module_function("display_name", function!(display_name_inner, 3))?;
+    cldr.define_module_function("code_pattern", function!(code_pattern_inner, 2))?;
     cldr.define_module_function("unit_name", function!(unit_name_inner, 3))?;
     cldr.define_module_function("unit_pattern", function!(unit_pattern_inner, 4))?;
     cldr.define_module_function("unit_compound_pattern", function!(unit_compound_pattern_inner, 4))?;

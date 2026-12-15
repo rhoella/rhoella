@@ -12,8 +12,9 @@ authored punctuation profiles, cross-leg APIs, and oracle gates.
 ## Part I: Display names (`data/display-names/<locale>.json`)
 
 Baked offline by `tools/bake_display_names.rb` from
-`cldr-localenames-full/main/<loc>/{languages,scripts,territories}.json` at CLDR
-49.0.0: **97 files (96 locales + `manifest.json`), 2,255,217 bytes**.
+`cldr-localenames-full/main/<loc>/{languages,scripts,territories}.json` and
+`localeDisplayNames.json` (`keys`, `types`, `codePatterns`) at CLDR 49.0.0:
+**97 files (96 locales + `manifest.json`), 2,948,899 bytes**.
 
 ### Artifact schema
 
@@ -63,6 +64,15 @@ Kind normalization table (`DISPLAY_KINDS`):
 | `:language`, `"language"`, `:languages`, `"languages"` | `"languages"` | BCP 47 / ISO 639 (`"ja"`, `"zh-Hans"`, `"ar-001"`) |
 | `:script`, `"script"`, `:scripts`, `"scripts"` | `"scripts"` | ISO 15924 (`"Latn"`, `"Hant"`, `"Jpan"`) |
 | `:territory`, `"territory"`, `:territories`, `"territories"` | `"territories"` | ISO 3166-1 alpha-2 / UN M.49 (`"JP"`, `"US"`, `"419"`) |
+| `:key`, `"key"`, `:keys`, `"keys"` | `"keys"` | BCP 47 extension keys (`"calendar"` → `"Calendar"`) — rhoella#171 |
+| `:type`, `"type"`, `:types`, `"types"` | `"types"` | compound `"key@value"` codes (`"calendar@buddhist"` → `"Buddhist Calendar"`) — the types map is nested and CLDR's `_core` alt sub-maps are stripped at bake time |
+
+The setting vocabulary (rhoella#171): `keys` are the BCP 47 extension-key
+display names; a `types` value is addressed by its compound `key@value`
+code (one `@`; a malformed compound is a quiet nil, like any code miss);
+`code_pattern(kind, locale)` reads the locale's `"Language: {0}"` /
+`"Script: {0}"` / `"Region: {0}"` templates — unknown pattern kind is
+loud, the `{0}` stays the host's to fill.
 
 Resolution algorithm:
 1. Map `kind.to_sym` through `DISPLAY_KINDS`. If absent → raise `CldrError`:
@@ -89,7 +99,9 @@ Examples:
 
 Baked offline by `tools/bake_cldr.rb` from
 `cldr-misc-full/main/<loc>/listPatterns.json`: **1 file carrying all 96 locales,
-30,412 bytes**.
+83,186 bytes**. Each locale's `types` map carries the nine baked type keys
+(`standard`, `or`, `unit` × the base form, `-short`, `-narrow`, e.g.
+`standard-short` → `{ "end": "{0}, & {1}", "2": "{0} & {1}" }` in `en`).
 
 ### Artifact schema
 
@@ -176,8 +188,12 @@ Baked offline by `tools/bake_cldr.rb` from
 ### `list(items, locale: "en-US", conj: "and", style: "standard")`
 
 Closed option maps:
-- `style`: MUST equal `"standard"`; any other value raises `CldrError`:
-  `unknown list style <inspect>`.
+- `style`: one of `"standard"`, `"short"`, `"narrow"` (rhoella#167); any other
+  value raises `CldrError`: `unknown list style <inspect> (standard, short, narrow)`.
+  `"short"` / `"narrow"` address the conjunction's width-variant type
+  (`standard-short`, `or-narrow`, `unit-short`, …); a locale lacking the
+  variant falls back to the conjunction's base type, then to the bare `", "`
+  join.
 - `conj`: mapped through `LIST_TYPES = { "and" => "standard", "or" => "or", "unit" => "unit" }`;
   any other value raises `CldrError`: `unknown list conjunction <inspect>`.
 
@@ -244,6 +260,10 @@ inspecting raw pattern templates.
 # Ruby
 Rhoella::Cldr.list(["Masao", "Beate", "Sandra"], locale: "ja", conj: "and")
 # "Masao、Beate、Sandra"            (the standard type's "end"/"middle" pairs are identical 、)
+Rhoella::Cldr.list(%w[A B C], locale: "en-US", conj: "and", style: "short")
+# "A, B, & C"                       (the width variant: standard-short)
+Rhoella::Cldr.list(%w[A B C], locale: "en-US", conj: "and", style: "narrow")
+# "A, B, C"                         (standard-narrow)
 Rhoella::Cldr.list(["Tokyo", "Kyoto", "Osaka"], locale: "ja", conj: "or")
 # "Tokyo、Kyoto、またはOsaka"        (the or type's "end" pair carries または)
 Rhoella::Cldr.list(["2L", "12 pt", "A4"], locale: "zh", conj: "unit")
@@ -388,9 +408,10 @@ All three families follow the deterministic offline bake architecture (see
      both `data/display-names/manifest.json` and the root `data/manifest.json`.
 2. **List patterns (`tools/bake_cldr.rb`)**:
    - Extracts `main.<loc>.listPatterns` for `listPattern-type-standard`,
-     `listPattern-type-or`, and `listPattern-type-unit`, mapping each type to
-     its 4-key object `{"start", "middle", "end", "2"}` inside one consolidated
-     `data/list-patterns.json` file (30,412 bytes).
+     `listPattern-type-or`, and `listPattern-type-unit` and their `-short` /
+     `-narrow` width variants (nine types where CLDR defines them), mapping
+     each type to its 4-key object `{"start", "middle", "end", "2"}` inside
+     one consolidated `data/list-patterns.json` file (83,186 bytes).
 3. **Delimiters (`tools/bake_delimiters.rb`)**:
    - Resolves each of the 96 locales through `cldr-misc-full/main/<loc>/delimiters.json`.
    - Normalizes CLDR's camelCase keys (`quotationStart`, `quotationEnd`,
@@ -407,7 +428,7 @@ All three families follow the deterministic offline bake architecture (see
 | `display_name` | Invalid `kind` | `CldrError` | `unknown display-name kind <inspect>` |
 | `display_name` | Locale miss | `nil` / `None` / `null` | — |
 | `display_name` | Unknown code in resolved locale | `nil` / `None` / `null` | — |
-| `list` | `style != "standard"` | `CldrError` | `unknown list style <inspect>` |
+| `list` | `style` ∉ `{"standard", "short", "narrow"}` | `CldrError` | `unknown list style <inspect> (standard, short, narrow)` |
 | `list` | `conj` ∉ `{"and", "or", "unit"}` | `CldrError` | `unknown list conjunction <inspect>` |
 | `list` | Locale miss | `items.join(", ")` | — |
 | `delimiters` | Locale miss | `None` / `null` | — |
@@ -432,7 +453,9 @@ All three families follow the deterministic offline bake architecture (see
 2. **List parity**: `cldr-oracle.json` (`list` section) verifies 0-, 1-, 2-, 3-,
    and 4-item compositions across `and`, `or`, and `unit` conjunctions for
    English, Japanese, Chinese, French, German, Arabic, Russian, and missing
-   locales (`", "` fallback).
+   locales (`", "` fallback). The width variants are pinned by the 855-case
+   `list-styles` oracle (`rhoella-rs/tests/list_styles.rs`,
+   `rhoella-ts/test_list_styles.ts`, `rhoella-py/test_list_styles.py`).
 3. **Delimiters parity**: `rhoella-rs/tests/cldr.rs`, `rhoella-ts/test_cldr.ts`,
    and `rhoella-py/test_cldr.py` assert exact UTF-8 bytes for `en`, `de`, `fr`,
    `ja`, `zh`, `zh-Hant`, subtag fallback (`en-AU` → `en`), and miss (`no` →
@@ -440,8 +463,6 @@ All three families follow the deterministic offline bake architecture (see
 
 ## Not in scope
 
-- CLDR `listPatterns` `short` and `narrow` style variants (only `standard`
-  style is baked; passing any other style is a loud `CldrError`).
 - CLDR currency or measurement-unit display names via `display_name` (served by
   `currency_name` and `unit_name` in `units-and-currencies.md`).
 - Nested quotation depth ladders or terminator placement (served by
