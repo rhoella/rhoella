@@ -49,6 +49,7 @@ module Rhoella
         @currency_locales = nil
         @date_format_locales = nil
         @date_field_locales = nil
+        @date_intervals_locales = nil
         @groups = nil
         nil
       end
@@ -154,6 +155,47 @@ module Rhoella
       # (quotation_start, quotation_end, alternate_quotation_start,
       # alternate_quotation_end). nil for a locale the package lacks
       # through the subtag ladder — the locale-function fallback law.
+      # ---- The date interval formats (cldr-dates-full's intervalFormats,
+      # rhoella/rhoella#166) ----
+      # The skeleton-keyed greatest-difference maps a host composes
+      # localized date ranges from: for two datetimes differing most
+      # significantly in component "d", skeleton "yMMMd" carries
+      # "MMM d – d, y". Rhoella owns the PATTERNS: the {0}/{1}
+      # placeholders stay the host's to fill (the number-boundary law's
+      # sibling, rhoella#36). The fallback law holds for LOCALES (nil
+      # through the subtag ladder) and SKELETONS (nil, like
+      # date_skeleton); a difference key the skeleton lacks resolves to
+      # the locale's intervalFormatFallback (ICU's composition law) —
+      # nil when the locale prescribes none.
+      def date_interval_patterns(locale, skeleton)
+        key = resolve(locale.to_s, date_intervals_locales)
+        return unless key
+
+        load_artifact("date-intervals/#{key}.json").dig("skeletons", skeleton.to_s)
+      end
+
+      def date_interval_pattern(locale, skeleton, greatest_difference)
+        patterns = date_interval_patterns(locale, skeleton)
+        return unless patterns
+
+        patterns[greatest_difference.to_s] || load_artifact(
+          "date-intervals/#{resolve(locale.to_s, date_intervals_locales)}.json"
+        )["fallback"]
+      end
+
+      def interval_format_fallback(locale)
+        key = resolve(locale.to_s, date_intervals_locales)
+        return unless key
+
+        load_artifact("date-intervals/#{key}.json")["fallback"]
+      end
+
+      def date_intervals_locales
+        @date_intervals_locales ||= manifest["artifacts"].keys
+                                       .grep(%r{\Adate-intervals/(.+)\.json\z}) { Regexp.last_match(1) }
+                                       .reject { |key| key == "manifest" }
+      end
+
       def delimiters(locale)
         key = resolve(locale, delimiters_locales)
         return unless key

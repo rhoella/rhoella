@@ -394,10 +394,94 @@ Ports MUST NOT emit a separate `"no future patterns"` message branch.
    generator rescues `CldrError` on `weekday` and skips it; the single-message
    loud law for `weekday` is explicitly pinned by each leg's unit test suite.
 
+---
+
+## Part IV: Date interval formats (`data/date-intervals/<locale>.json`)
+
+Baked offline by `tools/bake_date_intervals.rb` from `cldr-dates-full`'s
+`dateTimeFormats.intervalFormats` at CLDR 49.0.0 (rhoella-cldr **v0.2.12**,
+`rhoella/rhoella#166`): **97 files (96 locales + `manifest.json`)**.
+
+### Artifact schema
+
+```json
+{
+  "locale": "en-US",
+  "inherited_from": "en",
+  "fallback": "{0} – {1}",
+  "ranges": { "mixed": "{0} – {1}", "non-numeric": "{0} – {1}", "numeric": "{0}–{1}" },
+  "skeletons": {
+    "yM":   { "y": "M/y – M/y", "M": "M/y – M/y" },
+    "yMMMd": { "d": "MMM d – d, y", "M": "MMM d – MMM d, y", "y": "MMM d, y – MMM d, y" },
+    "Hm":   { "H": "HH:mm – HH:mm", "m": "HH:mm – HH:mm" }
+  }
+}
+```
+
+Structural invariants (normative):
+
+- Each `skeletons` entry maps a **greatest-difference component** (`"y"`, `"M"`,
+  `"d"`, `"H"`, `"m"`, `"a"`, …) to the pattern for two datetimes differing most
+  significantly in that component — verbatim CLDR bytes (en-US carries **U+2009
+  THIN SPACE** around the en dash: `"MMM d – d, y"` is
+  `MMM d\u{2009}–\u{2009}d, y`).
+- `fallback` is the locale's `intervalFormatFallback` template (`"{0} – {1}"`;
+  ja `"{0}～{1}"`); `ranges` is CLDR's `intervalFormatRanges` selection metadata.
+- The `{0}`/`{1}` placeholders stay the host's to fill — rhoella owns the
+  patterns, never the date arithmetic (the number-boundary law's sibling).
+
+### 1. `date_interval_patterns(locale, skeleton)`
+
+The skeleton's whole greatest-difference map (a frozen hash); `nil` for a
+locale the package lacks (subtag ladder) or an unknown skeleton (lookup miss,
+like `date_skeleton`).
+
+### 2. `date_interval_pattern(locale, skeleton, greatest_difference)`
+
+The composed pattern string: `patterns[greatest_difference]`, or the locale's
+`fallback` when the skeleton lacks the component (ICU's composition law — the
+fallback is the LOCALE's own template, never a cross-locale substitute); `nil`
+when the locale prescribes no fallback.
+
+### 3. `interval_format_fallback(locale)`
+
+The locale's `intervalFormatFallback` template, or `nil`.
+
+Worked composition (en-US, `yMMMd`, dates differing only in day-of-month):
+the host computes greatest difference `"d"`, renders `{0}` as `"Jan 6"` and
+`{1}` as the end-day `"9"` per the pattern's own shape, and composes
+`"MMM d – d, y"` → `"Jan 6 – 9, 2026"`.
+
+## Exact error contract
+
+The interval family adds no loud surfaces: every miss is a quiet `nil` —
+locateness (subtag ladder) and skeletonness are lookups; the fallback
+composition degrades to the locale's own template, never another locale's.
+
+## Cross-leg API surface (intervals)
+
+| Surface | Ruby | Rust (`cldr_data`) | TypeScript | Python |
+|---|---|---|---|---|
+| Skeleton map | `date_interval_patterns(locale, skeleton)` | `date_interval_patterns(locale, skeleton) -> Result<Option<Value>>` | `dateIntervalPatterns(locale, skeleton)` | `date_interval_patterns(locale, skeleton)` |
+| Composed pattern | `date_interval_pattern(locale, skeleton, greatest_difference)` | `date_interval_pattern(locale, skeleton, greatest_difference) -> Result<Option<String>>` | `dateIntervalPattern(locale, skeleton, greatestDifference?)` | `date_interval_pattern(locale, skeleton, greatest_difference=None)` |
+| Fallback template | `interval_format_fallback(locale)` | `interval_format_fallback(locale) -> Result<Option<String>>` | `intervalFormatFallback(locale)` | `interval_format_fallback(locale)` |
+
+## Verification (intervals)
+
+- **Oracle**: `tools/date_intervals_oracle.rb` — **1,692 cases** (patterns maps,
+  composed patterns across six difference components, fallback templates across
+  the script set, subtag-ladder and unknown-skeleton nil rows), consumed as
+  `date-intervals-oracle.json` by `rhoella-rs/tests/date_intervals.rs`,
+  `rhoella-ts/test_date_intervals.ts`, and `rhoella-py/test_date_intervals.py`.
+- **Fixture**: all three ports sync `tests|fixtures/cldr-data` all-from-tag at
+  rhoella-cldr **v0.2.12**.
+
 ## Not in scope
 
-- Non-Gregorian calendars (`buddhist`, `japanese`, `islamic`, `hebrew`).
+- Non-Gregorian calendars (`buddhist`, `japanese`, `islamic`, `hebrew`) — the
+  bake/scope decision is tracked in `rhoella/rhoella#169`.
 - Parsing or evaluating LDML date format tokens (`EEEE`, `MMMM`, `zzzz`) against
-  timestamps or timezones.
-- Interval formats (`dateTimeFormats/intervalFormats`) and flexible timezone
-  exemplar cities.
+  timestamps or timezones; performing the interval date arithmetic itself (the
+  host computes the two datetimes and their greatest difference — rhoella owns
+  the patterns).
+- Flexible timezone exemplar cities.

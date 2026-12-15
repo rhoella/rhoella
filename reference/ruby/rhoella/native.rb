@@ -145,6 +145,19 @@ module Rhoella
         parse(invoke(cldr, :delimiters, locale.to_s))
       end
 
+      def date_interval_patterns(locale, skeleton)
+        parse(invoke(cldr, :date_interval_patterns, locale.to_s, skeleton.to_s))
+      end
+
+      def date_interval_pattern(locale, skeleton, greatest_difference)
+        invoke(cldr, :date_interval_pattern, locale.to_s, skeleton.to_s,
+               greatest_difference.to_s)
+      end
+
+      def interval_format_fallback(locale)
+        invoke(cldr, :interval_format_fallback, locale.to_s)
+      end
+
       def date_pattern(locale = "en-US", kind = "date", format = "long")
         invoke(cldr, :date_pattern, locale.to_s, kind.to_s, format.to_s)
       end
