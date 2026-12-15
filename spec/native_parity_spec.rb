@@ -157,6 +157,35 @@ RSpec.describe "the Rust engine binding", if: Rhoella::Native.available? do
     end
   end
 
+  it "matches the reference composed-unit vocabulary" do
+    %w[en-US fr de ja ru ar].each do |locale|
+      %w[long short narrow].each do |form|
+        items = %w[1\ m 30\ cm 5\ mm]
+        expect(Rhoella::Native.unit_sequence(items, locale, form: form))
+          .to eq(with_ruby_engine { Rhoella.unit_sequence(items, locale: locale, form: form) })
+        expect(Rhoella::Native.coordinate_unit_name(locale, form: form))
+          .to eq(with_ruby_engine { Rhoella.coordinate_unit_name(locale, form: form) })
+        %w[east north south west].each do |direction|
+          expect(Rhoella::Native.coordinate_unit_pattern(direction, locale, form: form))
+            .to eq(with_ruby_engine do
+              Rhoella.coordinate_unit_pattern(direction, locale, form: form)
+            end)
+        end
+      end
+      %w[hm hms ms].each do |type|
+        expect(Rhoella::Native.duration_pattern(type, locale))
+          .to eq(with_ruby_engine { Rhoella.duration_pattern(type, locale) })
+      end
+    end
+    expect(Rhoella::Native.unit_sequence(["1 m", "30 cm"], "xx")).to eq("1 m, 30 cm")
+    expect(Rhoella::Native.duration_pattern("hm", "no")).to be_nil
+    [
+      -> { Rhoella::Native.unit_sequence(["1 m"], "en-US", form: "wide") },
+      -> { Rhoella::Native.duration_pattern("msx", "en-US") },
+      -> { Rhoella::Native.coordinate_unit_pattern("up", "en-US", form: "long") },
+    ].each { |call| expect { call.call }.to raise_error(Rhoella::CldrError) }
+  end
+
   it "matches the reference relative-date vocabulary" do
     %w[en-US fr de ja ru be ar pl no].each do |locale|
       %w[year month week day hour].each do |field|

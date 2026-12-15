@@ -311,6 +311,69 @@ module Rhoella
         counts&.dig(count_category(count, locale)) || counts&.dig("other") || table[name]
       end
 
+      # The mixed-unit composition (rhoella/rhoella#168, TR35 Unit
+      # Sequences): join already-localized unit quantities with the
+      # locale's unit listPattern at the width the form names — long
+      # uses <listPattern type="unit">, short unit-short, narrow
+      # unit-narrow. The ", " join is the fallback on a locale miss
+      # (the list law).
+      UNIT_SEQUENCE_STYLES = { "long" => "standard", "short" => "short", "narrow" => "narrow" }.freeze
+
+      def unit_sequence(items, locale: "en-US", form: "long")
+        form = unit_form(form)
+        list(items, locale: locale, conj: "unit", style: UNIT_SEQUENCE_STYLES[form])
+      end
+
+      # The durationUnit pattern (rhoella/rhoella#168): the CLDR
+      # durationUnitPattern for a duration type — "hm" → "h:mm",
+      # "hms" → "h:mm:ss", "ms" → "m:ss". nil for a locale the package
+      # lacks; an unknown type is loud.
+      DURATION_TYPES = %w[hm hms ms].freeze
+
+      def duration_pattern(type, locale = "en-US")
+        name = type.to_s
+        unless DURATION_TYPES.include?(name)
+          raise CldrError, "unknown duration type #{name.inspect} (hm, hms, ms)"
+        end
+
+        key = resolve(locale.to_s, unit_locales)
+        return unless key
+
+        load_artifact("units/#{key}.json").dig("duration_patterns", name)
+      end
+
+      # The coordinate-unit display name ("cardinal direction" /
+      # "direction") and the direction templates ("{0} east" /
+      # "東経{0}") per form (rhoella/rhoella#168).
+      COORDINATE_DIRECTIONS = %w[east north south west].freeze
+
+      def coordinate_unit_name(locale = "en-US", form: "long")
+        table = coordinate_unit_table(locale, form)
+        return unless table
+
+        table["displayName"]
+      end
+
+      def coordinate_unit_pattern(direction, locale = "en-US", form: "long")
+        name = direction.to_s
+        unless COORDINATE_DIRECTIONS.include?(name)
+          raise CldrError, "unknown coordinate direction #{name.inspect} (east, north, south, west)"
+        end
+
+        table = coordinate_unit_table(locale, form)
+        return unless table
+
+        table[name]
+      end
+
+      private def coordinate_unit_table(locale, form)
+        form = unit_form(form)
+        key = resolve(locale.to_s, unit_locales)
+        return unless key
+
+        load_artifact("units/#{key}.json").dig("coordinate_unit", form)
+      end
+
       def unit_locales
         @unit_locales ||= manifest["artifacts"].keys
                             .grep(%r{\Aunits/(.+)\.json\z}) { Regexp.last_match(1) }

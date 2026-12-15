@@ -133,6 +133,22 @@ module Rhoella
                count&.to_s, locale.to_s, form.to_s)
       end
 
+      def unit_sequence(items, locale = "en-US", form: "long")
+        invoke(cldr, :unit_sequence, JSON.generate(Array(items).map(&:to_s)), locale.to_s, form.to_s)
+      end
+
+      def duration_pattern(type, locale = "en-US")
+        invoke(cldr, :duration_pattern, type.to_s, locale.to_s)
+      end
+
+      def coordinate_unit_name(locale = "en-US", form: "long")
+        invoke(cldr, :coordinate_unit_name, locale.to_s, form.to_s)
+      end
+
+      def coordinate_unit_pattern(direction, locale = "en-US", form: "long")
+        invoke(cldr, :coordinate_unit_pattern, direction.to_s, locale.to_s, form.to_s)
+      end
+
       def currency_name(code, locale = "en-US")
         invoke(cldr, :currency_name, code.to_s, locale.to_s)
       end

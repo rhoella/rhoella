@@ -70,7 +70,7 @@ or currency.
 ## Part I: Measurement units (`data/units/<locale>.json`)
 
 Baked offline by `tools/bake_units.rb` from `cldr-units-full/main/<loc>/units.json`
-at CLDR 49.0.0: **97 files (96 baked locales + `manifest.json`), 7,019,702 bytes**.
+at CLDR 49.0.0: **97 files (96 baked locales + `manifest.json`), 7,059,867 bytes**.
 
 ### Artifact schema
 
@@ -132,6 +132,34 @@ at CLDR 49.0.0: **97 files (96 baked locales + `manifest.json`), 7,019,702 bytes
       "power2": "{0}²",
       "power3": "{0}³"
     }
+  },
+  "duration_patterns": {
+    "hm": "h:mm",
+    "hms": "h:mm:ss",
+    "ms": "m:ss"
+  },
+  "coordinate_unit": {
+    "long": {
+      "displayName": "cardinal direction",
+      "east": "{0} east",
+      "north": "{0} north",
+      "south": "{0} south",
+      "west": "{0} west"
+    },
+    "short": {
+      "displayName": "direction",
+      "east": "{0} E",
+      "north": "{0} N",
+      "south": "{0} S",
+      "west": "{0} W"
+    },
+    "narrow": {
+      "displayName": "direction",
+      "east": "{0}E",
+      "north": "{0}N",
+      "south": "{0}S",
+      "west": "{0}W"
+    }
   }
 }
 ```
@@ -142,6 +170,14 @@ Schema invariants:
   `"duration-second"`, `"acceleration-meter-per-square-second"`).
 - **Forms**: closed set `UNIT_FORMS = ["long", "short", "narrow"]`.
 - **Compounds**: closed set `UNIT_COMPOUNDS = ["per", "times", "power2", "power3"]`.
+- **Duration patterns** (`rhoella#168`): the closed
+  `DURATION_TYPES = ["hm", "hms", "ms"]` each mapping to the locale's TR35
+  `durationUnitPattern` (`"h:mm"`, `"h:mm:ss"`, `"m:ss"`); all 96 locales carry
+  all three.
+- **Coordinate units** (`rhoella#168`): per form, the `displayName`
+  (`"cardinal direction"` / `"direction"`) and the closed
+  `COORDINATE_DIRECTIONS = ["east", "north", "south", "west"]` as `{0}`
+  templates (`"{0} east"`, `"東経{0}"`); all 96 locales carry all three forms.
 - **Counted compounds**: `COUNTED_COMPOUNDS = ["power2", "power3"]`. Some
   inflected languages (e.g. Russian, French, German) inflect `"square {0}"` /
   `"cubic {0}"` by plural category; these live in `power2_counts` /
@@ -193,6 +229,52 @@ Returns a compound composition template (`"{0} per {1}"`, `"{0}⋅{1}"`,
 6. If `count.nil?`: return `table[name]`.
 7. Otherwise derive `category = count_category(count, locale)` and return:
    `table["#{name}_counts"]&.[](category) || table["#{name}_counts"]&.[]("other") || table[name]`.
+
+#### 4. Composed-unit vocabulary (`rhoella#168`)
+
+TR35 *Unit Sequences (Mixed Units)*: a mixed-unit sequence composes the
+already-localized individual quantities with the locale's unit list pattern —
+`<listPattern type="unit">` (long), `unit-short` (short), `unit-narrow`
+(narrow). Those three tables live in `list-patterns.json` (see
+`locale-surfaces.md`); the remaining per-locale templates come from
+`units.json`.
+
+- **`unit_sequence(items, locale: "en-US", form: "long")`** — joins
+  already-localized quantity strings (`["1 h", "2 min", "3 s"]`) with the unit
+  list pattern at the width `form` names: `long` → list style `standard` over
+  the `unit` type, `short` → `unit-short`, `narrow` → `unit-narrow`. The
+  `{0}`/`{1}` placeholders are the host's to fill: the host localizes each
+  quantity (`unit_pattern` + plurimath) and passes the strings in. The list
+  law holds: 0 items → `""`, 1 item → the item, a locale miss → the bare
+  `", "` join, and a variant the locale lacks falls to the base `unit` type.
+  An unknown form is a loud
+  `CldrError`: `unknown unit form "<f>" (long, short, narrow)`.
+
+  ```ruby
+  Rhoella::Cldr.unit_sequence(["1 h", "2 min", "3 s"], locale: "de")
+  # => "1 h, 2 min und 3 s"
+  Rhoella::Cldr.unit_sequence(["1 m", "30 cm"], locale: "en-US", form: "short")
+  # => "1 m, 30 cm"        (en unit-short 2: "{0}, {1}")
+  ```
+
+- **`duration_pattern(type, locale = "en-US")`** — the `durationUnit` pattern
+  for a skeleton type: `"hm"` → `"h:mm"`, `"hms"` → `"h:mm:ss"`, `"ms"` →
+  `"m:ss"` (the `h`/`m`/`s` field letters are the same LDML skeleton letters as
+  `date_skeleton`; the host fills the digits). Unknown type is loud:
+  `unknown duration type "<t>" (hm, hms, ms)`; locale miss → `nil`.
+
+- **`coordinate_unit_name(locale = "en-US", form: "long")`** — the
+  `coordinateUnit` display name (en long `"cardinal direction"` / short
+  `"direction"`, ja `"方位"`).
+
+- **`coordinate_unit_pattern(direction, locale = "en-US", form: "long")`** —
+  the direction template: `east`/`north`/`south`/`west` → `"{0} east"` (en
+  long), `"{0} E"` (en short), `"{0}E"` (en narrow), ja `"東経{0}"` long/short
+  and `"{0}E"` narrow. The host composes the degree-minute-second sequence
+  (`unit_sequence` over `angle-degree`/`angle-arc-minute`/`angle-arc-second`)
+  and substitutes it for `{0}`. Unknown direction is loud:
+  `unknown coordinate direction "<d>" (east, north, south, west)`; unknown
+  form → the unit form error; locale miss → `nil`.
 
 ### Worked unit composition trace (plurimath integration)
 
@@ -340,6 +422,8 @@ invalid `form`, `compound`, or counted-compound call is always loud even when
 | Unknown unit `form` | `CldrError` | `unknown unit form "<f>" (long, short, narrow)` |
 | Unknown unit `compound` | `CldrError` | `unknown unit compound "<c>" (per, times, power2, power3)` |
 | `count` passed to `per`/`times` | `CldrError` | `unit compound "<c>" takes no count` |
+| Unknown duration type | `CldrError` | `unknown duration type "<t>" (hm, hms, ms)` |
+| Unknown coordinate direction | `CldrError` | `unknown coordinate direction "<d>" (east, north, south, west)` |
 | Unknown currency `form` | `CldrError` | `unknown currency form "<f>" (standard, narrow)` |
 | Unknown locale (subtag ladder miss) | `nil` / `None` / `null` | — |
 | Missing unit in resolved locale | `CldrError` | `no unit "<u>" in the package (form "<f>", locale "<k>")` |
@@ -354,6 +438,10 @@ invalid `form`, `compound`, or counted-compound call is always loud even when
 | Unit name | `unit_name(unit, locale: "en-US", form: "long")` | `unit_name(unit, locale, form) -> Result<Option<String>>` | `unitName(unit, locale?, form?)` → `string \| null` | `unit_name(unit, locale="en-US", form="long")` → `str \| None` |
 | Unit pattern | `unit_pattern(unit, count:, locale: "en-US", form: "long")` | `unit_pattern(unit, count, locale, form)` | `unitPattern(unit, count, locale?, form?)` | `unit_pattern(unit, count, locale="en-US", form="long")` |
 | Unit compound | `unit_compound_pattern(compound, count: nil, locale: "en-US", form: "long")` | `unit_compound_pattern(compound, count: Option<&str>, locale, form)` | `unitCompoundPattern(compound, count?, locale?, form?)` | `unit_compound_pattern(compound, count=None, locale="en-US", form="long")` |
+| Unit sequence | `unit_sequence(items, locale: "en-US", form: "long")` | `unit_sequence(items: &[&str], locale, form) -> Result<String>` | `unitSequence(items, locale?, form?)` | `unit_sequence(items, locale="en-US", form="long")` |
+| Duration pattern | `duration_pattern(type, locale = "en-US")` | `duration_pattern(kind, locale) -> Result<Option<String>>` | `durationPattern(type, locale?)` | `duration_pattern(type, locale="en-US")` |
+| Coordinate unit name | `coordinate_unit_name(locale = "en-US", form: "long")` | `coordinate_unit_name(locale, form)` | `coordinateUnitName(locale?, form?)` | `coordinate_unit_name(locale="en-US", form="long")` |
+| Coordinate unit pattern | `coordinate_unit_pattern(direction, locale = "en-US", form: "long")` | `coordinate_unit_pattern(direction, locale, form)` | `coordinateUnitPattern(direction, locale?, form?)` | `coordinate_unit_pattern(direction, locale="en-US", form="long")` |
 | Currency name | `currency_name(code, locale = "en-US")` | `currency_name(code, locale)` | `currencyName(code, locale?)` | `currency_name(code, locale="en-US")` |
 | Currency symbol | `currency_symbol(code, locale = "en-US", form: "standard")` | `currency_symbol(code, locale, form)` | `currencySymbol(code, locale?, form?)` | `currency_symbol(code, locale="en-US", form="standard")` |
 | Currency pattern | `currency_pattern(code, count:, locale: "en-US")` | `currency_pattern(code, count, locale)` | `currencyPattern(code, count, locale?)` | `currency_pattern(code, count, locale="en-US")` |
@@ -377,7 +465,13 @@ exports can never silently bypass the native addon.
    `currency_name`, `currency_symbol` (both `standard` and `narrow`, explicitly
    pinning `CAD`, `TRY`, `RUB`, `ADP` fallback transitions), and
    `currency_pattern` across locales and plural categories in all four legs.
-3. **Native parity** (`spec/native_parity_spec.rb`): exercises both Ruby
+3. **Mixed-units oracle** (`rhoella/tools/mixed_units_oracle.rb`): **882**
+   value-cases across the `unit_sequence` composition (0/1/2/3/4 items × 3 forms ×
+   locales), the duration patterns, the coordinate-unit names and direction
+   templates, the subtag ladder and the misses. Verified in
+   `rhoella-rs/tests/mixed_units.rs`, `rhoella-ts/test_mixed_units.ts`, and
+   `rhoella-py/test_mixed_units.py`.
+4. **Native parity** (`spec/native_parity_spec.rb`): exercises both Ruby
    reference and magnus Rust binding on identical inputs, asserting byte-for-byte
    output and error-message equality.
 

@@ -114,6 +114,33 @@ fn code_pattern_inner(kind: String, locale: String) -> Result<Option<String>, Er
     rhoella::cldr_data::code_pattern(&kind, &locale).map_err(|e| core_error(&ruby, e))
 }
 
+fn unit_sequence_inner(items: String, locale: String, form: String) -> Result<String, Error> {
+    let ruby = Ruby::get().expect("ruby initialized");
+    let items: Vec<String> = serde_json::from_str(&items).map_err(|e| json_error(&ruby, e))?;
+    let refs: Vec<&str> = items.iter().map(String::as_str).collect();
+    rhoella::cldr_data::unit_sequence(&refs, &locale, &form).map_err(|e| core_error(&ruby, e))
+}
+
+fn duration_pattern_inner(kind: String, locale: String) -> Result<Option<String>, Error> {
+    let ruby = Ruby::get().expect("ruby initialized");
+    rhoella::cldr_data::duration_pattern(&kind, &locale).map_err(|e| core_error(&ruby, e))
+}
+
+fn coordinate_unit_name_inner(locale: String, form: String) -> Result<Option<String>, Error> {
+    let ruby = Ruby::get().expect("ruby initialized");
+    rhoella::cldr_data::coordinate_unit_name(&locale, &form).map_err(|e| core_error(&ruby, e))
+}
+
+fn coordinate_unit_pattern_inner(
+    direction: String,
+    locale: String,
+    form: String,
+) -> Result<Option<String>, Error> {
+    let ruby = Ruby::get().expect("ruby initialized");
+    rhoella::cldr_data::coordinate_unit_pattern(&direction, &locale, &form)
+        .map_err(|e| core_error(&ruby, e))
+}
+
 fn display_name_inner(code: String, locale: String, kind: String) -> Result<Option<String>, Error> {
     let ruby = Ruby::get().expect("ruby initialized");
     rhoella::cldr_data::display_name(&code, &locale, &kind).map_err(|e| core_error(&ruby, e))
@@ -347,6 +374,10 @@ fn init(ruby: &Ruby) -> Result<(), Error> {
     cldr.define_module_function("unit_name", function!(unit_name_inner, 3))?;
     cldr.define_module_function("unit_pattern", function!(unit_pattern_inner, 4))?;
     cldr.define_module_function("unit_compound_pattern", function!(unit_compound_pattern_inner, 4))?;
+    cldr.define_module_function("unit_sequence", function!(unit_sequence_inner, 3))?;
+    cldr.define_module_function("duration_pattern", function!(duration_pattern_inner, 2))?;
+    cldr.define_module_function("coordinate_unit_name", function!(coordinate_unit_name_inner, 2))?;
+    cldr.define_module_function("coordinate_unit_pattern", function!(coordinate_unit_pattern_inner, 3))?;
     cldr.define_module_function("date_pattern", function!(date_pattern_inner, 3))?;
     cldr.define_module_function("date_field_name", function!(date_field_name_inner, 2))?;
     cldr.define_module_function("relative_date", function!(relative_date_inner, 3))?;

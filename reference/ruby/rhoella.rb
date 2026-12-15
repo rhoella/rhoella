@@ -313,6 +313,40 @@ module Rhoella
     Cldr.unit_compound_pattern(compound, count: count, locale: locale, form: form)
   end
 
+  # The mixed-unit composition (rhoella/rhoella#168, TR35 Unit
+  # Sequences): join already-localized unit quantities with the
+  # locale's unit listPattern at the width `form` names (long → unit,
+  # short → unit-short, narrow → unit-narrow); the list law's ", "
+  # join is the locale-miss fallback.
+  def self.unit_sequence(items, locale: "en-US", form: "long")
+    return Native.unit_sequence(items, locale, form: form) if Native.active?
+
+    Cldr.unit_sequence(items, locale: locale, form: form)
+  end
+
+  # The durationUnit pattern (rhoella/rhoella#168): the CLDR
+  # durationUnitPattern for a duration type — "hm" → "h:mm", "hms" →
+  # "h:mm:ss", "ms" → "m:ss". nil for a locale the package lacks.
+  def self.duration_pattern(type, locale = "en-US")
+    return Native.duration_pattern(type, locale) if Native.active?
+
+    Cldr.duration_pattern(type, locale)
+  end
+
+  # The coordinate-unit display name and direction patterns
+  # (rhoella/rhoella#168) per form.
+  def self.coordinate_unit_name(locale = "en-US", form: "long")
+    return Native.coordinate_unit_name(locale, form: form) if Native.active?
+
+    Cldr.coordinate_unit_name(locale, form: form)
+  end
+
+  def self.coordinate_unit_pattern(direction, locale = "en-US", form: "long")
+    return Native.coordinate_unit_pattern(direction, locale, form: form) if Native.active?
+
+    Cldr.coordinate_unit_pattern(direction, locale, form: form)
+  end
+
   # The currency vocabulary (cldr-numbers-full): display names, the
   # standard and narrow symbols, and the per-plural-category amount
   # patterns composed as "{0} <name>" — the units family's contract
