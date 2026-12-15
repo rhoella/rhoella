@@ -4,6 +4,10 @@ Every notable change is documented here, newest first. The GitHub
 Release objects are the canonical record — this file mirrors them
 (rhoella/rhoella).
 
+## [v0.3.30](https://github.com/rhoella/rhoella/releases/tag/v0.3.30) — 2026-12-15
+
+The composed-unit vocabulary (rhoella/rhoella#168): `unit_sequence(items, locale:, form:)` composes already-localized unit quantities over the locale's unit listPattern at the width the form names (long → `unit`, short → `unit-short`, narrow → `unit-narrow`; the list law's `", "` join on a locale miss); `duration_pattern(type, locale)` reads the durationUnit patterns (hm/hms/ms → "h:mm"/"h:mm:ss"/"m:ss"); `coordinate_unit_name(locale, form:)` and `coordinate_unit_pattern(direction, locale, form:)` read the coordinateUnit display names and the east/north/south/west templates. Quiet nil lookups; loud for an unknown form, duration type, or direction. The vendor fixture moves to rhoella-cldr **v0.2.15**; the magnus bridge dispatches through the Rust core 0.3.27; the 882-case oracle pins the four legs; `docs/units-and-currencies.md` gains the vocabulary.
+
 ## [v0.3.25](https://github.com/rhoella/rhoella/releases/tag/v0.3.25) — 2026-12-14
 
 Punctuation `resolve` / `metadata` (rhoella#162): silent-nil structural identity resolution (`Rhoella::Punctuation.resolve(locale, script:, region:)` — never raises or warns on a miss), the scriptful `structured_match` fix (a single country-agnostic candidate resolves whether or not a script or non-splitting region was stated — `en-Latn`, `en-Latn-US`, `ja-Jpan`, `ja-Jpan-JP`; ambiguous `zh-Hant`/`zh-Hant-MO`/`zho` and script-crossing `zh-Hant-CN` still refuse), and the `reading_comma` role across all 11 profiles. The rhoella-testsuite snapshot moves to v0.1.17; rhoella-rs 0.3.23, rhoella-ts 0.3.22 and rhoella-py 0.3.21 mirror the wave, and metanorma/metanorma#1712 lands against this release.
