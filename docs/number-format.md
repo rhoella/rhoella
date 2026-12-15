@@ -217,11 +217,13 @@ Rhoella.ordinal(1)                          # "first"
 Rhoella.spellout(2024, ruleset: "spellout-numbering-year")  # "twenty twenty-four"
 ```
 
-- Inputs are INTEGERS. A non-integer raises `UnsupportedRuleError("not an
-  integer: #{number.inspect}")` — the fractions rulesets (`x.x`) are not
-  implemented, and the message pins the inspected value (all four legs
-  aligned to this exact text; the Ruby wrapper and native pre-check must not
-  drift into "1.5 is not an integer" wording).
+- Inputs are integers or DECIMALS (rhoella#170, the fraction subset). A
+  decimal is given as canonical decimal text (`"3.5"`, `"-0.25"`) or a
+  finite float, and becomes a Decimal value: trailing zeros are stripped
+  (`"3.50"` == `"3.5"`; `"1.0"` is the integer 1). A non-number raises
+  `UnsupportedRuleError("not a number: #{number.inspect}")`, and a decimal
+  in a ruleset with no applicable fraction rule raises `UnsupportedRuleError`
+  (`no fraction rule for ... in <ruleset> (x.x, 0.x or x.0)`).
 - Ruleset addressing: `"spellout-cardinal"` / `"spellout-ordinal"` map through
   the artifact's `roles` (the bake resolved each locale's CITATION ruleset —
   masculine where CLDR genders them, e.g. it "spellout-ordinal-masculine");
@@ -257,7 +259,7 @@ citation variant only). The evaluator implements:
 | feature | syntax | semantics |
 |---|---|---|
 | base selection | `"0"`, `"1000"`, `"11000/1000"` | highest base ≤ value; `/radix` sets the rule's radix |
-| special keys | `-x`, `x.x`, `0.x`, `x.0`, `Inf`, `NaN` | `-x` selected for negatives; fraction keys raise (`not an integer`); `Inf`/`NaN` never selected |
+| special keys | `-x`, `x.x`, `0.x`, `x.0`, `Inf`, `NaN` | `-x` selected for negatives; the fraction keys select decimals (see the fraction subset below); `Inf`/`NaN` never selected |
 | `<<` | quotient substitution | `value / divisor` re-rendered (divisor = highest radix power ≤ base, ICU float math verbatim) |
 | `>>` | remainder substitution | `value % divisor` re-rendered; under `-x`, the magnitude |
 | `=%set=` | by-reference | re-render the whole value through `set` (or a decimal format `=#,##0=`) |
@@ -272,10 +274,34 @@ Worked example — en `%spellout-cardinal`, 2024 → rule base 2000
 substitutions whose base is NOT a multiple of its divisor hands an
 even-multiple value to the PREVIOUS rule (en `%%2d-year`-style pairs).
 
-**Unsupported raises.** Fractions, `<<`/brackets/`=X=` inside `-x`, nested
-brackets, an unclosed `[`, an unknown ruleset reference →
-`UnsupportedRuleError < Rhoella::Error` — never silently wrong (the
-normative-output law). The evaluator parses bodies into
+### The fraction subset (rhoella#170)
+
+A DECIMAL value (one with a nonzero fraction part) selects, in order:
+`-x` when negative; the PROPER fraction rule `0.x` when 0 < value < 1; the
+IMPROPER fraction rule `x.x` (any fractional value — ICU's selection picks
+the improper rule for 0 < value < 1 too when no `0.x` exists); the default
+rule `x.0`; otherwise the loud `UnsupportedRuleError` above. Everything else
+(integer selection) is unchanged.
+
+Inside a fraction rule:
+
+| token | fraction meaning |
+|---|---|
+| `<<` (or `<%set<`) | the INTEGRAL part, re-rendered through the (referenced) set — `en "3.5"` → "three" |
+| `>>` without a reference | the fraction DIGITS one at a time through the same set, space-joined — `en "123.456"` → "four five six" |
+| `>%set>` | that set becomes a FRACTION RULE SET: the rule whose base value is the closest denominator for the fraction (the ICU LCM distance search; two consecutive same-base rules give the numerator-1 form the first, the rest the second) is rendered with the numerator = fraction × base — `uk "0.5"` → "пʼять десятих" |
+| `=%set=` | re-render the whole Decimal through the referenced set |
+| `=pattern=` | the decimal pattern with its fraction width (the `0`s the minimum, `0`/`#` the maximum; digits are taken left to right) — `hy` `=0.0=` renders "3.5" |
+| `$(…)…$` | the plural category of the decimal literal (in a fraction rule set, of the numerator) |
+| `[optional]` | a fraction number is never an even multiple of the divisor — the left branch renders |
+
+A fraction rule set rule's `<<` is the numerator (fraction × the rule's
+base); its plural substitution is the category of the numerator.
+
+**Unsupported raises.** `<<`/brackets/`=X=` inside `-x`, nested brackets, an
+unclosed `[`, an unknown ruleset reference, and a decimal in a ruleset
+carrying no fraction rule → `UnsupportedRuleError < Rhoella::Error` — never
+silently wrong (the normative-output law). The evaluator parses bodies into
 `[:text]/[:sub]/[:optional]` trees with a single regex tokenizer; a bare
 decimal pattern outside `=` is plaintext (ICU's spellout rules never rely on
 it).
@@ -330,8 +356,11 @@ transforms `int_str` `"1234"` → `"1.234"`; decimal sign `","` joins `frac_str`
   `number_format`, `plural_category` — `None` quiet; `_native_call` prefers
   the PyO3 addon, falls back to pure Python.
 - **Parity**: `tools/number_format_oracle.rb` (25 derived-record cases),
-  the RBNF oracle (14,920 cases, zero unsupported rows), and the shared
-  parse-error vectors pin all of it per leg.
+  the RBNF oracle (14,920 cases, zero unsupported rows), the RBNF-fractions
+  oracle (`tools/rbnf_fractions_oracle.rb`: 5,360 cases over 90 locales ×
+  public rulesets × 4 fractional samples — 3,028 rendered, 2,332
+  UnsupportedRuleError rows for rulesets with no fraction rule), and the
+  shared parse-error vectors pin all of it per leg.
 
 ## Acceptance
 
@@ -343,7 +372,9 @@ transforms `int_str` `"1234"` → `"1.234"`; decimal sign `","` joins `frac_str`
    `plural_category(100,"ar")=="other"` (`100 % 100 = 0` matches no ar rule),
    `plural_category(11,"ar")=="many"` — the oracle pins the full set.
 3. spellout goldens per locale incl. ja 四十二, the ordinal roles (it→
-   masculine), ruleset-year addressing, and the `not an integer:` message.
+   masculine), ruleset-year addressing, the fraction subset (`en 1.5` →
+   "one point five", `uk 0.5` → "пʼять десятих", `ja 3.5` → "三・五") and the
+   loud `no fraction rule for …` message.
 4. `rbnf_rulesets` excludes `%%`, includes roles, for all 90 rbnf locales.
 5. `NUMBER` grouping honors `minimum_grouping_digits` with localized symbols
    (fr `1 234,5` with U+202F group).
@@ -351,7 +382,9 @@ transforms `int_str` `"1234"` → `"1.234"`; decimal sign `","` joins `frac_str`
 ## Not in scope
 
 - Rendering numbers (plurimath — the boundary above).
-- Fractions/visibility RBNF rulesets, duration units, numbering-system
-  variants (`ar-arab` spellout) — the bake carries the latn default rules.
+- CLDR `DurationRules` and per-numbering-system spellout variants — CLDR 49
+  carries neither (verified: no DurationRules file in the RBNF package, no
+  numbering-system-qualified spellout rulesets); the root
+  `NumberingSystemRules` group (algorithmic numerals) is not baked.
 - Currency/units amount composition — see `units-and-currencies.md`; the
   patterns are vocabulary, the renderer fills `{0}`.

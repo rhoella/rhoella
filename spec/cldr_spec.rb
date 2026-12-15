@@ -60,8 +60,7 @@ RSpec.describe Rhoella::Cldr do
       )
       expect { Rhoella.ordinal(1, locale: "en", ruleset: "nonexistent") }
         .to raise_error(Rhoella::CldrError, /ruleset "nonexistent" not found/)
-      expect { Rhoella.spellout(4.5, locale: "en") }
-        .to raise_error(Rhoella::Rbnf::UnsupportedRuleError, /not an integer/)
+      expect(Rhoella.spellout(4.5, locale: "en")).to eq("four point five")
     end
   end
 

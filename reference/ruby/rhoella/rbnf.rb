@@ -30,6 +30,41 @@ module Rhoella
   module Rbnf
     class UnsupportedRuleError < ::Rhoella::Error; end
 
+    # A fractional value for the fraction subset: the sign, the integer
+    # part and the fraction digits (a string, trailing zeros stripped).
+    # Integer inputs stay Integers; a Decimal exists only when the value
+    # has a nonzero fractional part.
+    class Decimal
+      attr_reader :int_part, :frac_digits
+
+      def initialize(negative, int_part, frac_digits)
+        @negative = negative
+        @int_part = int_part
+        @frac_digits = frac_digits
+      end
+
+      def negative?
+        @negative
+      end
+
+      def abs
+        @negative ? Decimal.new(false, @int_part, @frac_digits) : self
+      end
+
+      def greater_than_one?
+        @int_part >= 1
+      end
+
+      def between_zero_and_one?
+        @int_part.zero?
+      end
+
+      # The decimal literal the plural rules evaluate ("1.5").
+      def to_s
+        "#{@negative ? '-' : ''}#{@int_part}.#{@frac_digits}"
+      end
+    end
+
     class Rule
       attr_reader :key, :text, :radix, :number
 
@@ -53,10 +88,28 @@ module Rhoella
         key == "-x"
       end
 
+      def improper_fraction?
+        key == "x.x"
+      end
+
+      def proper_fraction?
+        key == "0.x"
+      end
+
+      def master?
+        key == "x.0"
+      end
+
+      def fraction?
+        !@number
+      end
+
       # The ICU divisor: the highest power of the radix not exceeding the
       # base value (twitter_cldr's float math verbatim, so selection
       # parity holds).
       def divisor
+        return 1 unless numeric?
+
         @divisor ||= begin
           exp = number.positive? ? (Math.log(number) / Math.log(radix)).ceil : 1
           div = radix**exp
@@ -65,6 +118,8 @@ module Rhoella
       end
 
       def even_multiple_of?(value)
+        return false if value.is_a?(Decimal)
+
         value % divisor == 0
       end
 
@@ -200,6 +255,17 @@ module Rhoella
       # rule (the ICU booster-pair rule). Below the lowest base, the
       # lowest numeric rule applies.
       def rule_for(value)
+        if value.is_a?(Decimal)
+          return negative_rule if value.negative? && negative_rule
+
+          return proper_fraction_rule if value.between_zero_and_one? && proper_fraction_rule
+          return improper_fraction_rule if improper_fraction_rule
+          return master_rule if master_rule
+
+          raise UnsupportedRuleError,
+                "no fraction rule for #{value} in #{name} (x.x, 0.x or x.0)"
+        end
+
         return negative_rule if value.negative? && negative_rule
 
         rule = numeric_rule_for(value.abs)
@@ -216,6 +282,18 @@ module Rhoella
 
       def negative_rule
         rules.find(&:negative?)
+      end
+
+      def improper_fraction_rule
+        rules.find(&:improper_fraction?)
+      end
+
+      def proper_fraction_rule
+        rules.find(&:proper_fraction?)
+      end
+
+      def master_rule
+        rules.find(&:master?)
       end
 
       def previous_rule_for(rule)
@@ -254,7 +332,7 @@ module Rhoella
       def format_number(number, set_name)
         set = @sets[set_name.delete_prefix("%").delete_prefix("%")]
         raise UnsupportedRuleError, "ruleset #{set_name.inspect} is not in this group" unless set
-        raise UnsupportedRuleError, "not an integer: #{number.inspect}" unless number.is_a?(Integer)
+        number = coerce_number(number)
 
         rule = set.rule_for(number)
         raise UnsupportedRuleError, "no rule for #{number} in #{set_name}" unless rule
@@ -289,6 +367,8 @@ module Rhoella
 
       def substitution(node, number, rule, set, negative)
         kind, ref = node[1], node[2]
+        return fraction_substitution(kind, ref, number, rule, set, negative) if number.is_a?(Decimal)
+
         case kind
         when :left
           raise UnsupportedRuleError, "<< is not allowed in a negative rule" if negative
@@ -323,10 +403,162 @@ module Rhoella
         render(rule.tokens, value, rule, target || set, rule.negative?)
       end
 
+      # Coerce the public number argument: an Integer stays itself; a
+      # decimal string (or a finite Float, via its shortest decimal
+      # text) becomes a Decimal when the fraction part is nonzero —
+      # trailing zeros stripped ("3.50" == "3.5"; "1.0" is the integer 1).
+      def coerce_number(number)
+        return number if number.is_a?(Integer)
+
+        text = case number
+               when Float then number.finite? ? number.to_s : nil
+               when String then number
+               end
+        match = text && /\A(-?)(\d+)(?:\.(\d+))?\z/.match(text)
+        raise UnsupportedRuleError, "not a number: #{number.inspect}" unless match
+
+        int_part = Integer(match[2], 10)
+        frac = match[3].to_s.sub(/0+\z/, "")
+        if frac.empty?
+          match[1] == "-" ? -int_part : int_part
+        else
+          Decimal.new(match[1] == "-", int_part, frac)
+        end
+      end
+
+      # The fraction-rule substitutions (the rule is x.x, 0.x or x.0):
+      # << is the integral part; >> the fractional part (digit-by-digit
+      # by default, or a referenced fraction rule set); =pattern= a
+      # decimal format; $(...)$ a plural over the value.
+      def fraction_substitution(kind, ref, number, rule, set, negative)
+        case kind
+        when :left
+          raise UnsupportedRuleError, "<< is not allowed in a negative rule" if negative
+
+          format_value(number.int_part, ref, set)
+        when :right
+          return format_value(number.abs, ref, set) if negative
+
+          fraction_right(number, ref, set)
+        when :equals
+          ref.start_with?("%") ? format_value(number, ref, set) : format_decimal(number, ref)
+        when :decimal
+          format_decimal(number, ref)
+        when :plural
+          type, cases = ref
+          category = PluralRules.category(number.to_s, @locale, type)
+          cases[category] || cases["other"] || ""
+        end
+      end
+
+      # The >> of a fraction rule: without a reference, the fraction
+      # digits one at a time through this ruleset, space-joined (the
+      # TR35 "four five six"); with >%set>, that set becomes a fraction
+      # rule set — its rules' base values are candidate denominators.
+      def fraction_right(number, ref, set)
+        if ref.nil?
+          number.frac_digits.each_char.map do |digit|
+            format_value(Integer(digit, 10), nil, set)
+          end.join(" ")
+        else
+          target = @sets[ref.delete_prefix("%").delete_prefix("%")] ||
+            raise(UnsupportedRuleError, "unknown ruleset reference #{ref.inspect}")
+          frac = Rational(number.frac_digits.to_i, 10**number.frac_digits.length)
+          rule = fraction_rule_for(target, frac)
+          raise UnsupportedRuleError, "no fraction rule in #{ref.inspect}" unless rule
+
+          numerator = (frac * rule.number).round
+          render_fraction_rule(rule.tokens, numerator, rule, target)
+        end
+      end
+
+      # The ICU fraction-rule-set selection: the rule whose base value
+      # is the closest denominator for the fraction (the LCM distance
+      # search); when two consecutive rules share a base value, the
+      # second serves the numerator != 1 cases ("one third" / "two
+      # thirds").
+      def fraction_rule_for(target, frac)
+        rules = target.rules.select(&:numeric?)
+        return nil if rules.empty?
+
+        lcm = rules.reduce(1) { |acc, rule| acc.lcm(rule.number) }
+        numerator = (frac * lcm).round
+        best = nil
+        best_diff = nil
+        rules.each do |rule|
+          diff = (numerator * rule.number) % lcm
+          diff = lcm - diff if lcm - diff < diff
+          if best_diff.nil? || diff < best_diff
+            best = rule
+            best_diff = diff
+            break if diff.zero?
+          end
+        end
+        index = rules.index(best)
+        if index && (following = rules[index + 1]) && following.number == best.number
+          best = following if (frac * best.number).round != 1
+        end
+        best
+      end
+
+      # Render a rule of a fraction rule set: << is the numerator (the
+      # fraction times the rule's base value), $(...)$ the plural over
+      # the numerator.
+      def render_fraction_rule(nodes, numerator, rule, target)
+        nodes.map do |node|
+          case node[0]
+          when :text then node[1]
+          when :optional
+            left, right = node[1], node[2]
+            if rule.even_multiple_of?(numerator)
+              right ? render_fraction_rule(right, numerator, rule, target) : ""
+            else
+              render_fraction_rule(left, numerator, rule, target)
+            end
+          else
+            kind, ref = node[1], node[2]
+            case kind
+            when :left
+              format_value(numerator, ref, target)
+            when :right
+              format_value(numerator, ref, target)
+            when :equals
+              ref.start_with?("%") ? format_value(numerator, ref, target) : format_decimal(numerator, ref)
+            when :decimal
+              format_decimal(numerator, ref)
+            when :plural
+              type, cases = ref
+              category = PluralRules.category(numerator.to_s, @locale, type)
+              cases[category] || cases["other"] || ""
+            end
+          end
+        end.join
+      end
+
+      # The decimal pattern for a Decimal: the integer part as before;
+      # the fraction digits taken left to right up to the pattern's
+      # fraction width (the 0s are the minimum, 0/# the maximum).
+      def format_decimal_decimal(number, pattern)
+        int_digits = number.int_part.to_s.gsub(/(\d)(?=(\d{3})+$)/, '\1,')
+        int_digits = int_digits.delete(",") unless pattern.include?(",")
+        sign = number.negative? ? "-" : ""
+        spec = pattern.split(".", 2)[1]
+        return "#{sign}#{int_digits}" unless spec
+
+        minimum = spec.count("0")
+        maximum = spec.count("0") + spec.count("#")
+        frac = number.frac_digits[0, maximum].to_s.ljust(minimum, "0")
+        return "#{sign}#{int_digits}" if frac.empty? || (minimum.zero? && frac.match?(/\A0+\z/))
+
+        "#{sign}#{int_digits}.#{frac}"
+      end
+
       # A minimal ICU DecimalFormat pattern ("#,##0", "0", "0.0",
       # "#,##0.#"): three-digit grouping, half-up — the same
       # decimal-string math NUMBER uses; spellout feeds it integers.
       def format_decimal(number, pattern)
+        return format_decimal_decimal(number, pattern) if number.is_a?(Decimal)
+
         digits = number.abs.to_s.gsub(/(\d)(?=(\d{3})+$)/, '\1,')
         digits = digits.delete(",") unless pattern.include?(",")
         "#{number.negative? ? '-' : ''}#{digits}"

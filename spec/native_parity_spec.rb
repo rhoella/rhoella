@@ -311,8 +311,9 @@ RSpec.describe "the Rust engine binding", if: Rhoella::Native.available? do
     # number through the citation surfaces.
     expect { Rhoella::Native.rbnf_rulesets("xx") }
       .to raise_error(Rhoella::CldrError, /no baked rbnf data for locale "xx"/)
-    expect { Rhoella::Native.spellout(1.5) }
-      .to raise_error(Rhoella::Rbnf::UnsupportedRuleError, "not an integer: 1.5")
+    expect(Rhoella::Native.spellout(1.5)).to eq(with_ruby_engine { Rhoella.spellout(1.5) })
+    expect(Rhoella::Native.spellout("0.5", "uk"))
+      .to eq(with_ruby_engine { Rhoella.spellout(0.5, locale: "uk") })
   end
 
   it "matches the reference parse-error messages and the argument grammar" do

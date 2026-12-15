@@ -206,15 +206,19 @@ module Rhoella
       end
 
       def spellout(number, locale = "en-US", ruleset = "spellout-cardinal")
-        raise Rhoella::Rbnf::UnsupportedRuleError, "not an integer: #{number.inspect}" unless number.is_a?(Integer)
-
-        invoke(cldr, :spellout, number, locale.to_s, ruleset.to_s)
+        if number.is_a?(Integer)
+          invoke(cldr, :spellout, number, locale.to_s, ruleset.to_s)
+        else
+          invoke(cldr, :spellout_decimal, number.to_s, locale.to_s, ruleset.to_s)
+        end
       end
 
       def ordinal(number, locale = "en-US", ruleset = "spellout-ordinal")
-        raise Rhoella::Rbnf::UnsupportedRuleError, "not an integer: #{number.inspect}" unless number.is_a?(Integer)
-
-        invoke(cldr, :ordinal, number, locale.to_s, ruleset.to_s)
+        if number.is_a?(Integer)
+          invoke(cldr, :ordinal, number, locale.to_s, ruleset.to_s)
+        else
+          invoke(cldr, :ordinal_decimal, number.to_s, locale.to_s, ruleset.to_s)
+        end
       end
 
       def rbnf_rulesets(locale = "en-US")
