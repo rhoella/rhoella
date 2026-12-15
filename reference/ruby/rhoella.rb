@@ -221,12 +221,15 @@ module Rhoella
     Cldr.rbnf_rulesets(locale)
   end
 
-  # The gregorian calendar symbol tables for a locale: months, days,
-  # dayPeriods — wide/abbreviated contexts under their CLDR keys.
-  def self.calendar_symbols(locale)
-    return Native.calendar_symbols(locale) if Native.active?
+  # The symbol tables for a calendar in a locale: months, days,
+  # dayPeriods, quarters, eras — gregorian by default (rhoella/rhoella#169
+  # adds the sixteen non-gregorian CLDR calendars via `calendar:`). nil
+  # for a locale the package lacks; an unknown calendar name is a loud
+  # CldrError.
+  def self.calendar_symbols(locale, calendar: :gregorian)
+    return Native.calendar_symbols(locale, calendar) if Native.active?
 
-    Cldr.calendar_symbols(locale)
+    Cldr.calendar_symbols(locale, calendar: calendar)
   end
 
   # The display name for a code (language, script or territory) in a

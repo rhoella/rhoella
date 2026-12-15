@@ -4,6 +4,10 @@ Every notable change is documented here, newest first. The GitHub
 Release objects are the canonical record — this file mirrors them
 (rhoella/rhoella).
 
+## [v0.3.32](https://github.com/rhoella/rhoella/releases/tag/v0.3.32) — 2026-12-16
+
+The non-gregorian calendars (rhoella/rhoella#169): `Rhoella.calendar_symbols(locale, calendar: :gregorian)` reads the seventeen baked CLDR calendars — gregorian plus the sixteen non-gregorian calendars (`buddhist`, `chinese`, `coptic`, `dangi`, `ethiopic`, `ethiopic-amete-alem`, `hebrew`, `indian`, `islamic`, `islamic-civil`, `islamic-rgsa`, `islamic-tbla`, `islamic-umalqura`, `japanese`, `persian`, `roc`) — each a months/days/dayPeriods/quarters/eras table; the default keeps the legacy gregorian call byte-identical. An unknown calendar name is loud (`unknown calendar "mayan" (gregorian, …)`); a locale the package lacks stays `nil`. The vendor fixture moves to rhoella-cldr **v0.2.16**; the magnus bridge dispatches through the Rust core 0.3.29; the 1,836-case calendar oracle pins the four legs; `docs/dates.md` documents the family and `docs/locale-data-package.md` the widened inventory.
+
 ## [v0.3.31](https://github.com/rhoella/rhoella/releases/tag/v0.3.31) — 2026-12-15
 
 The RBNF fraction subset (rhoella/rhoella#170): `Rhoella.spellout` / `Rhoella.ordinal` accept decimal numbers — canonical decimal text ("3.5") or a finite float — riding the `x.x` improper and `0.x` proper fraction rules (the integral part, the fraction digits, decimal patterns and referenced fraction rule sets render; a ruleset with no fraction rule is loud: `no fraction rule for … in … (x.x, 0.x or x.0)`). The magnus bridge dispatches through the Rust core 0.3.28; the 5,360-case rbnf-fractions oracle pins the four legs; `docs/number-format.md` documents the subset.

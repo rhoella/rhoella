@@ -88,8 +88,8 @@ module Rhoella
         invoke(cldr, :plural_category, number.to_s, locale.to_s, type.to_s)
       end
 
-      def calendar_symbols(locale)
-        parse(invoke(cldr, :calendar_symbols, locale.to_s))
+      def calendar_symbols(locale, calendar = :gregorian)
+        parse(invoke(cldr, :calendar_symbols, locale.to_s, calendar.to_s))
       end
 
       def list_patterns

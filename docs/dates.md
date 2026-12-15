@@ -13,8 +13,10 @@ Like the number boundary (`rhoella#36`), Rhoella owns **localized temporal
 symbols and LDML patterns** — never wall-clock formatting, timezone math, or
 date arithmetic:
 
-- `calendar_symbols(locale)` returns Gregorian month, weekday, day-period,
-  quarter, and era label tables.
+- `calendar_symbols(locale, calendar: :gregorian)` returns the month,
+  weekday, day-period, quarter, and era label tables of the seventeen baked
+  CLDR calendars — gregorian plus the sixteen non-gregorian calendars
+  (rhoella#169).
 - `date_pattern(locale, kind:, format:)` and `date_skeleton(locale, skeleton)`
   return raw LDML pattern strings (`"MMMM d, y"`, `"h:mm:ss a z"`, `"{1}, {0}"`).
   Placeholders (`{1}` = date, `{0}` = time) and LDML format tokens stay the
@@ -30,10 +32,13 @@ date arithmetic:
 
 ---
 
-## Part I: Gregorian calendar symbols (`data/calendars/<locale>.json`)
+## Part I: Calendar symbols (`data/calendars/<locale>.json`)
 
-Baked offline by `tools/bake_cldr.rb` from `cldr-dates-full/main/<loc>/ca-gregorian.json`:
-**96 files (one per `BAKE_LOCALES` entry), 121,232 bytes**.
+Baked offline by `tools/bake_cldr.rb` from `cldr-dates-full/main/<loc>/ca-gregorian.json`
+(gregorian) and the eleven per-calendar `cldr-cal-*-full` packages (the
+sixteen non-gregorian calendars, `rhoella#169`): **96 files (one per
+`BAKE_LOCALES` entry), 1,959,237 bytes**. Every locale record carries all
+seventeen calendar symbol tables.
 
 ### Artifact schema
 
@@ -112,25 +117,153 @@ Structural invariants (normative):
   Locale values are never guessed: for example, French `"narrow"` era `"1"` is
   `"ap. J.-C."` (from CLDR 49), not `"A"`.
 
-### `calendar_symbols(locale)`
+### The sixteen non-gregorian calendars (rhoella#169)
+
+Each locale record carries all seventeen CLDR calendars. The bake reads
+`cldr-cal-*-full` through the same `inherited_json` ladder as gregorian
+(`CALENDAR_SOURCES` in `tools/bake_cldr.rb`); the values quoted below are the
+CLDR 49 English (`en`) exemplars — every locale carries its own translations.
+
+| calendar | CLDR source | months | eras |
+|---|---|---|---|
+| `gregorian` | `dates` `ca-gregorian.json` | 12 | `"0"`/`"1"` (BC/AD) |
+| `buddhist` | `cal-buddhist` `ca-buddhist.json` | 12 (Gregorian names) | `"0"` (BE) |
+| `chinese` | `cal-chinese` `ca-chinese.json` | 12 (`"1"` = "First Month"; zh 正月) | none — empty maps |
+| `coptic` | `cal-coptic` `ca-coptic.json` | 13 (Tout … Nasie) | `"1"` (Anno Martyrum) |
+| `dangi` | `cal-dangi` `ca-dangi.json` | 12 (`"1"` = "First Month") | none — empty maps |
+| `ethiopic` | `cal-ethiopic` `ca-ethiopic.json` | 13 (Meskerem … Pagumen) | `"0"`/`"1"` (AA/AM) |
+| `ethiopic-amete-alem` | `cal-ethiopic` `ca-ethiopic-amete-alem.json` | 13 (Meskerem … Pagumen) | `"0"`/`"1"` |
+| `hebrew` | `cal-hebrew` `ca-hebrew.json` | 13 + `7-yeartype-leap` | `"0"` (AM) |
+| `indian` | `cal-indian` `ca-indian.json` | 12 (Chaitra …) | `"0"` (Śaka) |
+| `islamic` | `cal-islamic` `ca-islamic.json` | 12 (Muharram …) | `"0"`/`"1"` (Anno Hegirae / Before Hijrah) |
+| `islamic-civil` | `cal-islamic` `ca-islamic-civil.json` | 12 (Muharram …) | `"0"`/`"1"` |
+| `islamic-rgsa` | `cal-islamic` `ca-islamic-rgsa.json` | 12 (Muharram …) | `"0"`/`"1"` |
+| `islamic-tbla` | `cal-islamic` `ca-islamic-tbla.json` | 12 (Muharram …) | `"0"`/`"1"` |
+| `islamic-umalqura` | `cal-islamic` `ca-islamic-umalqura.json` | 12 (Muharram …) | `"0"`/`"1"` |
+| `japanese` | `cal-japanese` `ca-japanese.json` | 12 (Gregorian names) | `"232"`–`"236"` (Meiji, Taishō, Shōwa, Heisei, Reiwa) |
+| `persian` | `cal-persian` `ca-persian.json` | 12 (Farvardin …) | `"0"` (AP) |
+| `roc` | `cal-roc` `ca-roc.json` | 12 (Gregorian names) | `"0"`/`"1"` (B.R.O.C. / Minguo) |
+
+The non-gregorian tables are top-level keys of the SAME `calendars/<locale>.json`
+record, in this fixed order after `gregorian`: `buddhist`, `chinese`, `coptic`,
+`dangi`, `ethiopic`, `ethiopic-amete-alem`, `hebrew`, `indian`, `islamic`,
+`islamic-civil`, `islamic-rgsa`, `islamic-tbla`, `islamic-umalqura`,
+`japanese`, `persian`, `roc`; `inherited_from` stays last when present.
+Compact excerpt from `en.json`:
+
+```json
+{
+  "cldr_release": "49.0.0",
+  "locale": "en",
+  "gregorian": { "months": { "format": { "wide": { "1": "January" } } }, "days": {}, "dayPeriods": {}, "quarters": {}, "eras": {} },
+  "buddhist": {
+    "months": { "format": { "wide": { "1": "January" }, "abbreviated": { "1": "Jan" } } },
+    "days": {}, "dayPeriods": {}, "quarters": { "wide": {}, "abbreviated": {} },
+    "eras": { "wide": { "0": "BE" }, "abbreviated": { "0": "BE" }, "narrow": { "0": "BE" } }
+  },
+  "chinese": {
+    "months": { "format": { "wide": { "1": "First Month" } } },
+    "days": {}, "dayPeriods": {}, "quarters": {},
+    "eras": { "wide": {}, "abbreviated": {}, "narrow": {} }
+  },
+  "hebrew": {
+    "months": { "format": { "wide": { "1": "Tishri", "7": "Adar", "7-yeartype-leap": "Adar II", "13": "Elul" } } },
+    "days": {}, "dayPeriods": {}, "quarters": {}, "eras": { "wide": { "0": "AM" } }
+  },
+  "japanese": {
+    "eras": { "wide": { "232": "Meiji", "233": "Taishō", "234": "Shōwa", "235": "Heisei", "236": "Reiwa" } }
+  },
+  "roc": { "eras": { "wide": { "0": "B.R.O.C.", "1": "Minguo" } } }
+}
+```
+
+Structural invariants (non-gregorian, normative):
+
+- **Same shape as gregorian.** Every calendar carries the same five sub-tables
+  — `months` (`format` → `wide`/`abbreviated`), `days` (`format` →
+  `wide`/`abbreviated`), `dayPeriods` (`format` → `wide`), `quarters`
+  (unwrapped `format`, `wide`/`abbreviated`), `eras` (`wide`/`abbreviated`/
+  `narrow`). The bake runs the one `calendar_table` extraction for all
+  seventeen calendars; no calendar gets a bespoke reader path.
+- **Empty eras are still present.** CLDR defines no era table for `chinese`
+  and `dangi`; those tables carry `"eras": {"wide": {}, "abbreviated": {},
+  "narrow": {}}` — never omitted, so consumers read `table["eras"]`
+  unconditionally.
+- **Hebrew's leap-year month key is verbatim.** The month map carries CLDR's
+  `"7-yeartype-leap"` beside `"7"` (en: `"7"` = "Adar", `"7-yeartype-leap"` =
+  "Adar II") — the reader returns the map untouched; the caller selects by
+  year type.
+- **Japanese era keys are numeric.** `"232"`–`"236"` (en: Meiji, Taishō,
+  Shōwa, Heisei, Reiwa; ja: 明治 … 令和) are kept verbatim.
+- **Thirteen-month calendars keep `"13"`** — `coptic` ("Nasie"), `ethiopic`
+  and `ethiopic-amete-alem` ("Pagumen"), `hebrew` ("Elul").
+- **One inheritance head per locale.** A locale inherits every calendar from
+  the same ladder ancestor as gregorian (`inherited_json`); the bake raises if
+  any calendar would resolve to a different ancestor. All 96 `BAKE_LOCALES`
+  carry all seventeen calendars.
+- The whole record remains deep-frozen and seal-verified on every read.
+
+### `calendar_symbols(locale, calendar: :gregorian)`
 
 ```ruby
-def calendar_symbols(locale)
+CALENDARS = %w[gregorian buddhist chinese coptic dangi ethiopic
+               ethiopic-amete-alem hebrew indian islamic islamic-civil
+               islamic-rgsa islamic-tbla islamic-umalqura japanese
+               persian roc].freeze
+
+def calendar_symbols(locale, calendar: :gregorian)
+  name = calendar.to_s
+  unless CALENDARS.include?(name)
+    raise CldrError, "unknown calendar #{name.inspect} (#{CALENDARS.join(', ')})"
+  end
+
   key = resolve(locale, calendar_locales)
   return nil unless key
 
-  load_artifact("calendars/#{key}.json")["gregorian"]
+  load_artifact("calendars/#{key}.json")[name]
 end
 ```
 
-- Resolves `locale` through the subtag ladder (`"en-AU"` → `"en"`,
-  `"zh-Hant-TW"` → `"zh-Hant"`, `"no"` → `nil`).
-- Returns the deep-frozen `"gregorian"` hash or `nil` on locale miss.
-- Because the shared `cldr-oracle.json` deep-compares the entire
-  `calendar_symbols` object across Ruby/Rust/TS/Python, widening the baked
-  calendar schema requires refreshing the calendar section of `cldr-oracle.json`
-  via `tools/cldr_oracle_calendar_refresh.rb` (leaving the spellout/ordinal/
-  list/plural sections untouched).
+- `calendar` accepts a Symbol or String; the default `:gregorian` keeps the
+  legacy call sites byte-identical (`calendar_symbols("en")`).
+- Resolution is the same subtag ladder over the `calendars/` locale set
+  (`"en-AU"` → `"en"`, `"zh-Hant-TW"` → `"zh-Hant"`, `"no"` → `nil`).
+- Returns the deep-frozen calendar table, or `nil` on locale miss.
+- **Unknown calendar name is loud** — `CldrError` with the exact message
+  `unknown calendar "mayan" (gregorian, buddhist, chinese, coptic, dangi,
+  ethiopic, ethiopic-amete-alem, hebrew, indian, islamic, islamic-civil,
+  islamic-rgsa, islamic-tbla, islamic-umalqura, japanese, persian, roc)` —
+  the same bytes from the native core.
+- One artifact read serves any calendar: the seventeen tables live in the one
+  per-locale record.
+
+Cross-leg examples:
+
+```ts
+calendarSymbols("en", "hebrew")?.months?.format?.wide?.["1"]; // "Tishri"
+calendarSymbols("en", "japanese")?.eras?.abbreviated?.["236"]; // "Reiwa"
+calendarSymbols("en"); // the gregorian table (the default)
+```
+
+```python
+calendar_symbols("en", "islamic")["months"]["format"]["wide"]["1"]  # "Muharram"
+calendar_symbols("zh", "chinese")["months"]["format"]["wide"]["1"]  # "正月"
+calendar_symbols("en", calendar="mayan")  # CldrError: unknown calendar "mayan" (...)
+```
+
+```rust
+rhoella::calendar_symbols("en")?;                  // gregorian (default)
+rhoella::calendar_symbols_in("en", "buddhist")?;   // Some(table)
+rhoella::calendar_symbols_in("en", "mayan");       // Err(CldrError ...)
+```
+
+- Because the shared `cldr-oracle.json` calendar section deep-compares the
+  gregorian `calendar_symbols` object across Ruby/Rust/TS/Python, the legacy
+  oracles stay valid. The non-gregorian surface adds `calendar-oracle.json`
+  (`tools/calendar_oracle.rb`): **1,836 cases** — 204 full-table rows (17
+  calendars × the 12 CORE_LOCALES) and 1,632 month-1 probes (96 locales × 17
+  calendars) — consumed by `rhoella-rs/tests/calendar.rs`,
+  `rhoella-ts/test_calendar.ts`, and `rhoella-py/test_calendar.py`.
 
 ---
 
@@ -372,7 +505,7 @@ Ports MUST NOT emit a separate `"no future patterns"` message branch.
 
 | Surface | Ruby (`Rhoella` / `Rhoella::Cldr`) | Rust (`rhoella::cldr_data`) | TypeScript (`rhoella`) | Python (`rhoella`) |
 |---|---|---|---|---|
-| Calendar symbols | `calendar_symbols(locale)` | `calendar_symbols(locale) -> Result<Option<Value>>` | `calendarSymbols(locale)` | `calendar_symbols(locale)` |
+| Calendar symbols | `calendar_symbols(locale, calendar: :gregorian)` | `calendar_symbols(locale)` (gregorian); `calendar_symbols_in(locale, calendar)` | `calendarSymbols(locale, calendar = "gregorian")` | `calendar_symbols(locale, calendar="gregorian")` |
 | Standard pattern | `date_pattern(locale = "en-US", kind: "date", format: "long")` | `date_pattern(locale, kind, format) -> Result<Option<String>>` | `datePattern(locale?, kind?, format?)` | `date_pattern(locale="en-US", kind="date", format="long")` |
 | Skeleton | `date_skeleton(locale = "en-US", skeleton)` | `date_skeleton(locale, skeleton) -> Result<Option<String>>` | `dateSkeleton(locale, skeleton)` | `date_skeleton(locale="en-US", skeleton="")` |
 | Field name | `date_field_name(field, locale = "en-US")` | `date_field_name(field, locale) -> Result<Option<String>>` | `dateFieldName(field, locale?)` | `date_field_name(field, locale="en-US")` |
@@ -382,8 +515,12 @@ Ports MUST NOT emit a separate `"no future patterns"` message branch.
 ## Verification and oracle gates
 
 1. **Calendar parity**: `cldr-oracle.json` (`calendar` section, refreshed via
-   `tools/cldr_oracle_calendar_refresh.rb`) deep-compares `calendar_symbols`
-   including `quarters` and plain-key `eras` across Ruby, Rust, TS, and Python.
+   `tools/cldr_oracle_calendar_refresh.rb`) deep-compares the gregorian
+   `calendar_symbols` including `quarters` and plain-key `eras` across Ruby,
+   Rust, TS, and Python; the calendar oracle (`tools/calendar_oracle.rb`,
+   `calendar-oracle.json`) pins the seventeen calendars — 204 full tables and
+   1,632 month-1 probes — across the same four legs, with the unknown-calendar
+   loudness and the locale-miss nil pinned in each leg's test suite.
 2. **Date-formats oracle** (`tools/date_formats_oracle.rb`): verifies all 12
    `kind × format` cells plus skeleton lookups (including `U+202F` preservation
    and `en-AU` → `en` / `no` → `null`) in `rhoella-rs/tests/date_formats.rs`,
@@ -478,8 +615,6 @@ composition degrades to the locale's own template, never another locale's.
 
 ## Not in scope
 
-- Non-Gregorian calendars (`buddhist`, `japanese`, `islamic`, `hebrew`) — the
-  bake/scope decision is tracked in `rhoella/rhoella#169`.
 - Parsing or evaluating LDML date format tokens (`EEEE`, `MMMM`, `zzzz`) against
   timestamps or timezones; performing the interval date arithmetic itself (the
   host computes the two datetimes and their greatest difference — rhoella owns
