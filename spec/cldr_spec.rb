@@ -112,6 +112,37 @@ RSpec.describe Rhoella::Cldr do
     end
   end
 
+  describe "display-name kinds (rhoella#171)" do
+    it "reads the setting vocabulary: keys and compound type names" do
+      expect(Rhoella.display_name("calendar", locale: "en-US", kind: :key)).to eq("Calendar")
+      expect(Rhoella.display_name("cf", locale: "en-US", kind: :key)).to eq("Currency Format")
+      expect(Rhoella.display_name("calendar@buddhist", locale: "en-US", kind: :type))
+        .to eq("Buddhist Calendar")
+      expect(Rhoella.display_name("numbers@arab", locale: "en-US", kind: :type))
+        .to eq("Arabic-Indic Digits")
+    end
+
+    it "reads the code patterns — the {0} stays the host's" do
+      expect(Rhoella.code_pattern(:language, "en-US")).to eq("Language: {0}")
+      expect(Rhoella.code_pattern("script", "en-US")).to eq("Script: {0}")
+      expect(Rhoella.code_pattern("territory", "en-US")).to eq("Region: {0}")
+    end
+
+    it "treats unknown codes and a malformed compound as quiet lookups" do
+      expect(Rhoella.display_name("nosuch", locale: "en-US", kind: :key)).to be_nil
+      expect(Rhoella.display_name("calendar@nosuch", locale: "en-US", kind: :type)).to be_nil
+      expect(Rhoella.display_name("no-at-sign", locale: "en-US", kind: :type)).to be_nil
+      expect(Rhoella.code_pattern("language", "no")).to be_nil
+    end
+
+    it "stays loud for an unknown kind" do
+      expect { Rhoella.display_name("x", locale: "en-US", kind: :font) }
+        .to raise_error(Rhoella::CldrError, /unknown display-name kind/)
+      expect { Rhoella.code_pattern(:font, "en-US") }
+        .to raise_error(Rhoella::CldrError, /unknown code pattern kind/)
+    end
+  end
+
   describe "list styles (rhoella#167)" do
     it "joins across the width variants" do
       expect(Rhoella::Cldr.list(%w[A B C], locale: "en-US", style: "standard"))
