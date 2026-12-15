@@ -112,6 +112,37 @@ RSpec.describe Rhoella::Cldr do
     end
   end
 
+  describe "list styles (rhoella#167)" do
+    it "joins across the width variants" do
+      expect(Rhoella::Cldr.list(%w[A B C], locale: "en-US", style: "standard"))
+        .to eq("A, B, and C")
+      expect(Rhoella::Cldr.list(%w[A B C], locale: "en-US", style: "short"))
+        .to eq("A, B, & C")
+      expect(Rhoella::Cldr.list(%w[A B C], locale: "en-US", style: "narrow"))
+        .to eq("A, B, C")
+      expect(Rhoella::Cldr.list(%w[A B C], locale: "ja", style: "short"))
+        .to eq("A、B、C")
+      expect(Rhoella::Cldr.list(%w[A B], locale: "ja", conj: "or"))
+        .to eq("AまたはB")
+      expect(Rhoella::Cldr.list(%w[A B], locale: "de", conj: "unit", style: "short"))
+        .to eq("A, B")
+    end
+
+    it "stays loud for an unknown style and conjunction" do
+      expect { Rhoella::Cldr.list(%w[A], style: "compact") }
+        .to raise_error(Rhoella::CldrError,
+                        /unknown list style "compact" \(standard, short, narrow\)/)
+      expect { Rhoella::Cldr.list(%w[A], conj: "nor") }
+        .to raise_error(Rhoella::CldrError, /unknown list conjunction "nor"/)
+    end
+
+    it "falls back gracefully: base type, then the bare join" do
+      # The ladder miss joins with ", " at every style.
+      expect(Rhoella::Cldr.list(%w[A B], locale: "no", style: "short")).to eq("A, B")
+      expect(Rhoella::Cldr.list(%w[A B], locale: "no", style: "narrow")).to eq("A, B")
+    end
+  end
+
   describe "date intervals (rhoella#166)" do
     it "returns the skeleton greatest-difference maps" do
       patterns = Rhoella.date_interval_patterns("en-US", "yMMMd")
@@ -191,7 +222,11 @@ RSpec.describe Rhoella::Cldr do
 
     it "raises on unknown conjunctions and styles" do
       expect { Rhoella.list(["a"], conj: "nor") }.to raise_error(Rhoella::CldrError, /conjunction/)
-      expect { Rhoella.list(["a"], style: "narrow") }.to raise_error(Rhoella::CldrError, /style/)
+      expect { Rhoella.list(["a"], style: "compact") }
+        .to raise_error(Rhoella::CldrError, /unknown list style "compact" \(standard, short, narrow\)/)
+      # rhoella#167: the width variants are valid styles now.
+      expect(Rhoella.list(["a", "b"], style: "narrow")).to eq("a, b")
+      expect(Rhoella.list(["a", "b"], style: "short")).to eq("a & b")
     end
   end
 

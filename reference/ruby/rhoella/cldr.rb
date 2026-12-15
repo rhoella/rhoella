@@ -26,6 +26,7 @@ module Rhoella
 
     # The conjunction option name → the baked listPattern type.
     LIST_TYPES = { "and" => "standard", "or" => "or", "unit" => "unit" }.freeze
+    LIST_STYLES = %w[standard short narrow].freeze
 
     class << self
       # The explicit data-path seam (hosts/tests): point the loader at a
@@ -521,13 +522,21 @@ module Rhoella
       # lacks fall back to the bare ", " join — the same fallback law as
       # plurals.
       def list(items, locale: "en-US", conj: "and", style: "standard")
-        raise CldrError, "unknown list style #{style.inspect}" unless style == "standard"
+        style = style.to_s
+        unless LIST_STYLES.include?(style)
+          raise CldrError, "unknown list style #{style.inspect} (standard, short, narrow)"
+        end
 
-        type = LIST_TYPES[conj]
-        raise CldrError, "unknown list conjunction #{conj.inspect}" unless type
+        base = LIST_TYPES[conj]
+        raise CldrError, "unknown list conjunction #{conj.inspect}" unless base
 
+        # The width variants refine the conjunction's base type (en
+        # standard-short: "{0}, & {1}"); a locale that lacks the variant
+        # falls to the base type, then to the bare ", " join.
+        type = style == "standard" ? base : "#{base}-#{style}"
         key = resolve(locale, list_locales)
-        patterns = key && load_artifact("list-patterns.json").dig("locales", key, "types", type)
+        table = key && load_artifact("list-patterns.json").dig("locales", key, "types")
+        patterns = table && (table[type] || (style == "standard" ? nil : table[base]))
         return items.join(", ") unless patterns
 
         compose_list(items.map(&:to_s), patterns)
