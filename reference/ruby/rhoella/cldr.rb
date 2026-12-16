@@ -89,6 +89,23 @@ module Rhoella
         table[resolve(locale, table.keys)]
       end
 
+      # The plural category for a range (rhoella/rhoella#187): the TR35
+      # plural-ranges table maps a <start, end> plural-category pair to
+      # the category of the range ("1–2 days": one+other → other in en;
+      # ru one+few → few). `start` and `stop` are each a NUMBER (the
+      # category derives through the plural rules) or a category name.
+      # A pair the table omits — or a locale the table does not carry —
+      # falls to the TR35 default: the end category. Never nil; an
+      # unknown category name is a loud CldrError.
+      def plural_range(start, stop, locale = "en-US")
+        start_category = count_category(start, locale)
+        end_category = count_category(stop, locale)
+        table = load_artifact("plural-ranges.json")["locales"]
+        key = resolve(locale, table.keys)
+        record = key && table[key]
+        (record && record["#{start_category}+#{end_category}"]) || end_category
+      end
+
       # The symbol tables for a calendar in a locale: months, days,
       # dayPeriods, quarters, eras — the gregorian table by default
       # (rhoella/rhoella#169 widens the surface to the sixteen

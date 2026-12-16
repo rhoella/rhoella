@@ -13,9 +13,9 @@ jobs:
       # The dev fixture must match the published data package: the
       # rhoella/rhoella-cldr tag whose sealed artifacts this repo's
       # vendor/cldr/ copy is byte-identical to (rhoella-ts's
-      # testsuite-diff-gate pattern). v0.2.17 carries the time zone
-      # names family (time-zones/ + the zone → metazone map).
-      CLDR_PACKAGE_REF: "v0.2.17"
+      # testsuite-diff-gate pattern). v0.2.18 carries the plural ranges
+      # table (plural-ranges.json).
+      CLDR_PACKAGE_REF: "v0.2.18"
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - uses: ruby/setup-ruby@d04e0ade5751d863a3a446549819cebffb0a6973 # v1

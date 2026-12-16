@@ -460,6 +460,17 @@ module Rhoella
     PluralRules.category(number, locale, type)
   end
 
+  # The CLDR plural category for a range (rhoella#187): the plural-ranges
+  # table maps a <start, end> plural-category pair to the category of
+  # the range; each of start/stop is a number (the category derives) or
+  # a category name; a missing pair falls to the TR35 default (the end
+  # category).
+  def self.plural_range(start, stop, locale = "en-US")
+    return Native.plural_range(start, stop, locale) if Native.active?
+
+    Cldr.plural_range(start, stop, locale)
+  end
+
   # Join already-localized items with the locale's baked listPattern
   # (the host localizes; rhoella only joins).
   def self.list(items, locale: "en-US", conj: "and", style: "standard")

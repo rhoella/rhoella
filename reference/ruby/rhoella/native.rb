@@ -88,6 +88,10 @@ module Rhoella
         invoke(cldr, :plural_category, number.to_s, locale.to_s, type.to_s)
       end
 
+      def plural_range(start, stop, locale = "en-US")
+        invoke(cldr, :plural_range, start.to_s, stop.to_s, locale.to_s)
+      end
+
       def calendar_symbols(locale, calendar = :gregorian)
         parse(invoke(cldr, :calendar_symbols, locale.to_s, calendar.to_s))
       end
