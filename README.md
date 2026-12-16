@@ -138,7 +138,9 @@ fixture and the package can never drift.
 The engine API (Kaleidl-style module functions): `Rhoella.spellout(n,
 locale:, ruleset:)`, `Rhoella.ordinal(n, locale:, ruleset:)`,
 `Rhoella.calendar_symbols(locale, calendar: :gregorian)`,
-`Rhoella.plural_category(n,
+`Rhoella.time_zone_name(zone, locale, width:, kind:)` (with
+`time_zone_exemplar_city`, `metazone_name`, `time_zone_formats` and
+`time_zone_metazone`), `Rhoella.plural_category(n,
 locale:, type:)` and `Rhoella.list(items, locale:, conj:, style:)`.
 Rule syntax the RBNF evaluator does not implement raises
 `Rhoella::Rbnf::UnsupportedRuleError` — the evaluator renders the

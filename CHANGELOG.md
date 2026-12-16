@@ -4,6 +4,10 @@ Every notable change is documented here, newest first. The GitHub
 Release objects are the canonical record — this file mirrors them
 (rhoella/rhoella).
 
+## [v0.3.33](https://github.com/rhoella/rhoella/releases/tag/v0.3.33) — 2026-12-16
+
+The time zone names vocabulary (rhoella/rhoella#184): `Rhoella.time_zone_name(zone, locale = "en-US", width: "long", kind: "generic")` — the zone's own table name when the locale carries one (CLDR 49: Etc/UTC), else the name of the zone's current metazone; `time_zone_exemplar_city(zone, locale)`, `metazone_name(metazone, locale, width:, kind:)`, `time_zone_formats(locale)`, and `time_zone_metazone(zone)` (the derived current zone → metazone map, 415 zones). Widths long/short, kinds generic/standard/daylight; an unknown width or kind is loud (`unknown time zone width "wide" (long, short)`), an unknown zone/locale/metazone is `nil`. The vendor fixture moves to rhoella-cldr **v0.2.17**; the magnus bridge dispatches through the Rust core 0.3.30; the 8,197-case oracle pins the four legs; `docs/dates.md` adds Part V.
+
 ## [v0.3.32](https://github.com/rhoella/rhoella/releases/tag/v0.3.32) — 2026-12-16
 
 The non-gregorian calendars (rhoella/rhoella#169): `Rhoella.calendar_symbols(locale, calendar: :gregorian)` reads the seventeen baked CLDR calendars — gregorian plus the sixteen non-gregorian calendars (`buddhist`, `chinese`, `coptic`, `dangi`, `ethiopic`, `ethiopic-amete-alem`, `hebrew`, `indian`, `islamic`, `islamic-civil`, `islamic-rgsa`, `islamic-tbla`, `islamic-umalqura`, `japanese`, `persian`, `roc`) — each a months/days/dayPeriods/quarters/eras table; the default keeps the legacy gregorian call byte-identical. An unknown calendar name is loud (`unknown calendar "mayan" (gregorian, …)`); a locale the package lacks stays `nil`. The vendor fixture moves to rhoella-cldr **v0.2.16**; the magnus bridge dispatches through the Rust core 0.3.29; the 1,836-case calendar oracle pins the four legs; `docs/dates.md` documents the family and `docs/locale-data-package.md` the widened inventory.
