@@ -96,6 +96,10 @@ module Rhoella
         parse(invoke(cldr, :week_data, locale.to_s))
       end
 
+      def currency_fraction(code)
+        parse(invoke(cldr, :currency_fraction, code.to_s))
+      end
+
       def calendar_symbols(locale, calendar = :gregorian)
         parse(invoke(cldr, :calendar_symbols, locale.to_s, calendar.to_s))
       end

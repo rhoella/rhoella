@@ -480,6 +480,15 @@ module Rhoella
     Cldr.week_data(locale)
   end
 
+  # The currency fraction metadata for a code (rhoella#193): the resolved
+  # record — digits, rounding, cash_digits, cash_rounding. A code the
+  # table does not list falls to the default record; never nil.
+  def self.currency_fraction(code)
+    return Native.currency_fraction(code) if Native.active?
+
+    Cldr.currency_fraction(code)
+  end
+
   # Join already-localized items with the locale's baked listPattern
   # (the host localizes; rhoella only joins).
   def self.list(items, locale: "en-US", conj: "and", style: "standard")

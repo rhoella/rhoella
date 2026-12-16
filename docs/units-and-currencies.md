@@ -1,10 +1,12 @@
 # Measurement Units and Currency Vocabularies
 
 `rhoella#72` (units vocabulary), `rhoella#74` (currency vocabulary),
-`rhoella#36` (the number-boundary law). This document specifies the sealed CLDR
-units and currencies artifact schemas, the six lookup and pattern-selection
-functions, the dual-mode `count` resolution contract, the CLDR currency symbol
-fallback chain, exact error messages, cross-leg signatures, and oracle gates.
+`rhoella#36` (the number-boundary law), `rhoella#193` (currency fraction
+metadata). This document specifies the sealed CLDR units and currencies
+artifact schemas, the six lookup and pattern-selection functions, the
+per-currency fraction metadata (`currency_fraction`), the dual-mode `count`
+resolution contract, the CLDR currency symbol fallback chain, exact error
+messages, cross-leg signatures, and oracle gates.
 
 ## Boundary: vocabulary only, never number rendering
 
@@ -411,6 +413,57 @@ Returns the plural-selected currency amount pattern (`"{0} US dollar"`,
    raise `CldrError`:
    `no "<category>" pattern for currency "<code>" (locale "<key>")`.
 
+## Part III: Currency fraction metadata (`data/currency-fractions.json`)
+
+`rhoella#193`, TR35 Part 3 (Numbers) — Supplemental Currency Data: Currency
+Fraction Digits and Rounding. A global artifact (5,062 bytes at CLDR 49):
+
+```json
+{ "cldr_release": "49.0.0",
+  "default": { "digits": 2, "rounding": 0, "cash_digits": 2, "cash_rounding": 0 },
+  "fractions": {
+    "ADP": { "digits": 0, "rounding": 0, "cash_digits": 0, "cash_rounding": 0 },
+    "CAD": { "digits": 2, "rounding": 0, "cash_digits": 2, "cash_rounding": 5 },
+    "DKK": { "digits": 2, "rounding": 0, "cash_digits": 2, "cash_rounding": 50 },
+    "HUF": { "digits": 0, "rounding": 0, "cash_digits": 0, "cash_rounding": 5 },
+    "JPY": { "digits": 0, "rounding": 0, "cash_digits": 0, "cash_rounding": 0 },
+    "MRU": { "digits": 2, "rounding": 0, "cash_digits": 2, "cash_rounding": 20 },
+    … } }
+```
+
+- 75 listed ISO-4217 codes, sorted; the `DEFAULT` entry is the top-level
+  `default` record, not a key of `fractions`.
+- The bake applies TR35's defaults: `digits` (the decimal-digit count, 0–4)
+  and `rounding` (the rounding increment in units of 10^-digits, 0) come from
+  the `fractions` entry; `cash_digits` falls to `digits` and `cash_rounding`
+  to `rounding` when `_cashDigits` / `_cashRounding` are absent.
+- `cash_rounding` values in CLDR 49: 0, 5, 20 (MRU), 50 (DKK).
+
+### `currency_fraction(code)`
+
+```ruby
+Rhoella.currency_fraction("JPY")  # { "digits" => 0, "rounding" => 0, "cash_digits" => 0, "cash_rounding" => 0 }
+Rhoella.currency_fraction("CAD")  # { "digits" => 2, "rounding" => 0, "cash_digits" => 2, "cash_rounding" => 5 }
+Rhoella.currency_fraction("USD")  # the default record — USD is not in the fractions list
+```
+
+Returns the resolved fraction record — `digits`, `rounding`, `cash_digits`,
+`cash_rounding` — for a currency code. A code the table does not list falls to
+the `default` record (TR35: a currency absent from the fractions list takes
+the defaults); the lookup is exact and case-sensitive (`usd` → the default
+record). Never `nil` — the function has no miss tier.
+
+### Verification (currency fractions)
+
+- **Oracle**: `tools/currency_fractions_oracle.rb` — **82 cases**: the 75
+  listed codes plus seven unlisted probes (`USD EUR GBP USN ZZZ DEFAULT usd`).
+  Consumed as `currency-fractions-oracle.json` by
+  `rhoella-rs/tests/currency_fractions.rs`,
+  `rhoella-ts/test_currency_fractions.ts`, and
+  `rhoella-py/test_currency_fractions.py`.
+- **Fixture**: all ports sync their cldr fixture all-from-tag at
+  rhoella-cldr **v0.2.20**.
+
 ## Validation order and error contract
 
 Every leg MUST validate closed-set arguments BEFORE locale resolution, so an
@@ -445,6 +498,7 @@ invalid `form`, `compound`, or counted-compound call is always loud even when
 | Currency name | `currency_name(code, locale = "en-US")` | `currency_name(code, locale)` | `currencyName(code, locale?)` | `currency_name(code, locale="en-US")` |
 | Currency symbol | `currency_symbol(code, locale = "en-US", form: "standard")` | `currency_symbol(code, locale, form)` | `currencySymbol(code, locale?, form?)` | `currency_symbol(code, locale="en-US", form="standard")` |
 | Currency pattern | `currency_pattern(code, count:, locale: "en-US")` | `currency_pattern(code, count, locale)` | `currencyPattern(code, count, locale?)` | `currency_pattern(code, count, locale="en-US")` |
+| Currency fraction | `currency_fraction(code)` | `currency_fraction(code) -> Result<Value>` | `currencyFraction(code)` | `currency_fraction(code)` |
 
 **TypeScript napi routing invariant (`src/native-methods.ts`):** Every host
 export above is listed in `NATIVE_CLDR_METHODS` mapping JS names (`unitName`,
@@ -474,6 +528,12 @@ exports can never silently bypass the native addon.
 4. **Native parity** (`spec/native_parity_spec.rb`): exercises both Ruby
    reference and magnus Rust binding on identical inputs, asserting byte-for-byte
    output and error-message equality.
+5. **Currency-fractions oracle** (`rhoella/tools/currency_fractions_oracle.rb`):
+   **82** value-cases — the 75 listed codes and seven unlisted probes
+   (including lowercase `usd`) against `currency_fraction`. Verified in
+   `rhoella-rs/tests/currency_fractions.rs`,
+   `rhoella-ts/test_currency_fractions.ts`, and
+   `rhoella-py/test_currency_fractions.py`.
 
 ## Not in scope
 
@@ -481,5 +541,6 @@ exports can never silently bypass the native addon.
   host domain).
 - Substituting numbers into `{0}` / `{1}` or currency symbols into `¤`
   (plurimath).
-- Currency exchange rates, rounding increments, or accounting-style parenthesized
-  negative formatting.
+- Currency exchange rates, or accounting-style parenthesized negative
+  formatting. (The fraction metadata — digits and rounding increments,
+  regular and cash — is baked as `currency-fractions.json`; see Part III.)

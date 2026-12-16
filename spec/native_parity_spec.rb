@@ -114,6 +114,13 @@ RSpec.describe "the Rust engine binding", if: Rhoella::Native.available? do
       .to eq(with_ruby_engine { Rhoella::Cldr.week_data("fr") })
   end
 
+  it "matches the reference currency fraction surface" do
+    %w[JPY BHD CLF CAD DKK MRU HUF AMD USD EUR ZZZ].each do |code|
+      expect(Rhoella::Native.currency_fraction(code))
+        .to eq(with_ruby_engine { Rhoella::Cldr.currency_fraction(code) })
+    end
+  end
+
   it "matches the reference collation keys and comparisons" do
     pairs = [["a", "b"], ["é", "e"], ["å", "z"], ["ä", "z"], ["日", "月"], ["ﬁ", "fi"]]
     [nil, "de", "sv", "ja", "zh"].each do |locale|

@@ -4,6 +4,10 @@ Every notable change is documented here, newest first. The GitHub
 Release objects are the canonical record — this file mirrors them
 (rhoella/rhoella).
 
+## [v0.3.36](https://github.com/rhoella/rhoella/releases/tag/v0.3.36) — 2026-12-16
+
+The currency fraction metadata (rhoella/rhoella#193): `Rhoella.currency_fraction(code)` reads the resolved fraction record for a currency — `digits`, `rounding`, `cash_digits`, `cash_rounding` (TR35's defaults applied: the cash fields fall to the regular values). A code the table does not list falls to the default record (digits 2, rounding 0); never `nil`. The vendor fixture moves to rhoella-cldr **v0.2.20**; the magnus bridge dispatches through the Rust core 0.3.33; the 82-case oracle pins the four legs; `docs/units-and-currencies.md` adds Part III and `docs/locale-data-package.md` the widened inventory (1,036 artifacts).
+
 ## [v0.3.35](https://github.com/rhoella/rhoella/releases/tag/v0.3.35) — 2026-12-16
 
 The week data vocabulary (rhoella/rhoella#190): `Rhoella.week_data(locale = "en-US")` reads the resolved weekData record for a locale — `region` (the explicit region subtag, else the likelySubtags region, else `001`), `first_day`, `min_days`, `weekend_start`, `weekend_end` (the territory tables over the `001` defaults) and `week_of_preference` (the language-keyed designation order). `nil` for a locale the package lacks. The vendor fixture moves to rhoella-cldr **v0.2.19**; the magnus bridge dispatches through the Rust core 0.3.32; the 105-case oracle pins the four legs; `docs/dates.md` adds Part VI and `docs/locale-data-package.md` the widened inventory (1,035 artifacts).

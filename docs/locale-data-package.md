@@ -38,6 +38,7 @@ rhoella-cldr/
 │   ├── plural-rules.json      # 1 file, all locales
 │   ├── plural-ranges.json     # 1 file, all locales
 │   ├── week-data.json         # 1 file, all locales
+│   ├── currency-fractions.json # 1 file, all codes
 │   ├── number-symbols.json    # 1 file, all locales
 │   ├── list-patterns.json     # 1 file, all locales
 │   ├── calendars/<locale>.json        # 96 files (17 calendar tables each)
@@ -57,7 +58,7 @@ rhoella-cldr/
 └── python/ rust/ …            # the per-registry wrapper packages
 ```
 
-At CLDR 49.0.0 the inventory is **1,035 artifacts, 28,342,187 bytes**:
+At CLDR 49.0.0 the inventory is **1,036 artifacts, 28,347,258 bytes**:
 
 | family | files | bytes | baked by |
 |---|---|---:|---:|
@@ -78,7 +79,8 @@ At CLDR 49.0.0 the inventory is **1,035 artifacts, 28,342,187 bytes**:
 | `time-zone-metazones.json` | 1 | 13,222 | `tools/bake_time_zones.rb` |
 | `plural-ranges.json` | 1 | 9,260 | `tools/bake_plural_ranges.rb` |
 | `week-data.json` | 1 | 17,841 | `tools/bake_week_data.rb` |
-| `delta.json` | 1 | 216 | `tools/bake_delta.rb` |
+| `currency-fractions.json` | 1 | 5,062 | `tools/bake_currency_fractions.rb` |
+| `delta.json` | 1 | 225 | `tools/bake_delta.rb` |
 
 The locale set is `BAKE_LOCALES` in `tools/bake_cldr.rb` — THE checked-in
 constant, the union of three named tiers:
@@ -279,6 +281,7 @@ ruby tools/bake_time_zones.rb
 ruby tools/bake_delimiters.rb
 ruby tools/bake_plural_ranges.rb
 ruby tools/bake_week_data.rb
+ruby tools/bake_currency_fractions.rb
 ruby tools/bake_delta.rb <previous-tag>
 ruby tools/verify_cldr.rb               # the CI gate
 ```
@@ -300,7 +303,7 @@ The named-collation-variant trap lives in `bake_collation.rb`:
 
 1. **Ruby reference** (`rhoella`): the monorepo vendors a dev/test fixture at
    `vendor/cldr/`, pinned to a `rhoella-cldr` tag via CI's `CLDR_PACKAGE_REF`
-   (currently `v0.2.19`). The gate is `diff -r -x .git testsuite ../rhoella-testsuite`
+   (currently `v0.2.20`). The gate is `diff -r -x .git testsuite ../rhoella-testsuite`
    and a fixtures-verify against the vendor. **Trap:** the vendor must be
    ALL-FROM-TAG — the cldr release follow-up re-bakes `delta.json` on main
    after the tag, so main's manifest+delta differ from the tag's; vendor the

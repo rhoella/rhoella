@@ -116,6 +116,16 @@ module Rhoella
         table[resolve(locale, table.keys)]
       end
 
+      # The currency fraction metadata for a code (rhoella/rhoella#193):
+      # the resolved record — digits, rounding, cash_digits, cash_rounding
+      # — from the global currency-fractions.json table. A code the table
+      # does not list falls to the default record (TR35: a currency absent
+      # from the fractions list takes the defaults); never nil.
+      def currency_fraction(code)
+        data = load_artifact("currency-fractions.json")
+        data["fractions"][code.to_s] || data["default"]
+      end
+
       # The symbol tables for a calendar in a locale: months, days,
       # dayPeriods, quarters, eras — the gregorian table by default
       # (rhoella/rhoella#169 widens the surface to the sixteen
