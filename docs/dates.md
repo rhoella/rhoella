@@ -2,13 +2,14 @@
 
 `rhoella#75` (date/time format patterns), `rhoella#76` (relative dates),
 `rhoella#77` (calendar quarters & eras), `rhoella#166` (interval formats),
-`rhoella#169` (non-gregorian calendars), `rhoella#184` (time zone names).
+`rhoella#169` (non-gregorian calendars), `rhoella#184` (time zone names),
+`rhoella#190` (week data).
 This document specifies the sealed CLDR temporal artifact families —
 `calendars/`, `date-formats/`, `date-fields/`, `date-intervals/`,
-`time-zones/` plus the global `time-zone-metazones.json` — their exact JSON
-schemas, lookup and composition rules, canonical integer-offset guards
-across native `i32` bindings, single-message loud error laws, cross-leg
-signatures, and oracle gates.
+`time-zones/`, `week-data.json` plus the global `time-zone-metazones.json` —
+their exact JSON schemas, lookup and composition rules, canonical
+integer-offset guards across native `i32` bindings, single-message loud error
+laws, cross-leg signatures, and oracle gates.
 
 ## Boundary: temporal symbols and patterns, never clock formatting
 
@@ -34,6 +35,10 @@ date arithmetic:
   `"Eastern Standard Time"` / `"ET"`, the exemplar cities, and the format
   templates `"GMT{0}"` / `"{0} Time"` / `"{1} ({0})"`). The host computes the
   offset and picks the zone — rhoella owns the names and templates.
+- `week_data(locale)` supplies the week vocabulary — `region`, `first_day`,
+  `min_days`, `weekend_start`, `weekend_end`, `week_of_preference`
+  (`"en"` → sun / 1 / sat–sun; `"en-GB"` → mon / 4; `"ar"` → sat, fri–sat).
+  The host does the week-numbering arithmetic; rhoella owns the settings.
 - **Exact byte fidelity for Unicode whitespace**: CLDR 49 uses `U+202F` (NARROW
   NO-BREAK SPACE) before the meridiem symbol in English time patterns
   (`"h:mm a"`, bytes `e2 80 af`). Loaders, serializers, and bindings MUST NOT
@@ -778,6 +783,82 @@ history-ended zones, `Etc/UTC`, unknown ids).
 - **Fixture**: all ports sync `tests|fixtures/cldr-data` all-from-tag at
   rhoella-cldr **v0.2.17**.
 
+## Part VI: Week data vocabulary (`data/week-data.json`)
+
+`rhoella#190`: the CLDR week vocabulary — when the week starts, the minimum
+days in the first week, the weekend bounds and the week-designation preference
+order — baked per locale from cldr-core supplemental `weekData.json` (with
+`likelySubtags.json` at bake time for the region resolution).
+
+### Artifact schema
+
+```json
+{ "cldr_release": "49.0.0",
+  "locales": {
+    "en": {
+      "cldr_release": "49.0.0", "locale": "en", "region": "US",
+      "first_day": "sun", "min_days": 1,
+      "weekend_start": "sat", "weekend_end": "sun",
+      "week_of_preference": ["weekOfDate", "weekOfMonth"]
+    },
+    "en-GB": { "region": "GB", "first_day": "mon", "min_days": 4, … },
+    "ar": { "region": "EG", "first_day": "sat",
+            "weekend_start": "fri", "weekend_end": "sat",
+            "week_of_preference": ["weekOfMonth"], … }
+  } }
+```
+
+- `region` — the territory the locale resolves to: the explicit region subtag
+  when present (`en-GB` → `GB`, `es-419` → `419`, `en-150` → `150`), else the
+  likelySubtags region (`en` → `US`, `zh-Hant` → `TW`, `pt` → `BR`, `eo` →
+  `001`), else `001`.
+- `first_day`, `min_days`, `weekend_start`, `weekend_end` — the territory
+  tables' value for that region, falling to the `001` default (mon / 1 / sat /
+  sun). `min_days` is an integer (1–7); day codes are the
+  `sun`/`mon`/`tue`/`wed`/`thu`/`fri`/`sat` keys the calendar symbol tables
+  use. The CLDR `GB-alt-variant` alt key is dropped.
+- `week_of_preference` — the ordered designation list (`weekOfYear`,
+  `weekOfMonth`, `weekOfDate`, `weekOfInterval`) from the language-keyed
+  table, through the subtag ladder (locale → language → `und`; `und` →
+  `["weekOfYear"]`).
+- 96 locales, 17,841 bytes at CLDR 49.0.0.
+
+### `week_data(locale = "en-US")`
+
+Returns the locale's resolved record through the locale's subtag ladder;
+`nil` (None / null) for a locale the package lacks — the standard
+locale-function fallback law.
+
+| locale | region | first_day | min_days | weekend | week_of_preference |
+|---|---|---|---|---|---|
+| `en` | US | sun | 1 | sat–sun | weekOfDate, weekOfMonth |
+| `en-GB` | GB | mon | 4 | sat–sun | weekOfDate, weekOfMonth |
+| `en-IN` | IN | sun | 1 | sun–sun | weekOfDate, weekOfMonth |
+| `ar` | EG | sat | 1 | fri–sat | weekOfMonth |
+| `he` | IL | sun | 1 | fri–sat | weekOfDate, weekOfMonth, weekOfInterval |
+| `fa` | IR | sat | 1 | fri–fri | weekOfMonth, weekOfInterval |
+| `fr` | FR | mon | 4 | sat–sun | weekOfDate |
+| `zh` | CN | mon | 1 | sat–sun | weekOfDate, weekOfMonth, weekOfInterval |
+| `zh-Hant` | TW | sun | 1 | sat–sun | weekOfDate, weekOfMonth, weekOfInterval |
+| `es-419` | 419 | mon | 1 | sat–sun | weekOfDate |
+| `eo` | 001 | mon | 1 | sat–sun | weekOfYear |
+
+### Cross-leg API surface (week data)
+
+| Surface | Ruby | Rust (`cldr_data`) | TypeScript | Python |
+|---|---|---|---|---|
+| Week record | `week_data(locale = "en-US")` | `week_data(locale) -> Result<Option<Value>>` | `weekData(locale?)` | `week_data(locale="en-US")` |
+
+### Verification (week data)
+
+- **Oracle**: `tools/week_data_oracle.rb` — **105 cases**: 96 `week_data`
+  records (one per baked locale), 7 `ladder` rows (`fr-FR` → `fr`,
+  `zh-Hant-TW` → `zh-Hant`, …), 2 `unknown` rows (`xx`, `zz` → null).
+  Consumed as `week-data-oracle.json` by `rhoella-rs/tests/week_data.rs`,
+  `rhoella-ts/test_week_data.ts`, and `rhoella-py/test_week_data.py`.
+- **Fixture**: all ports sync their cldr fixture all-from-tag at
+  rhoella-cldr **v0.2.19**.
+
 ## Not in scope
 
 - Parsing or evaluating LDML date format tokens (`EEEE`, `MMMM`, `zzzz`) against
@@ -787,3 +868,7 @@ history-ended zones, `Etc/UTC`, unknown ids).
 - Time zone offset computation, DST rules, or locale-specific zone selection:
   the host picks the zone and computes the offset; rhoella returns the
   localized names, exemplar cities and format templates.
+- Week-numbering arithmetic (the first-week-of-year/month computation itself),
+  and the locale-identifier overrides of the first day (`-u-fw`, `-u-rg`,
+  `-u-sd`, `-u-ca` — TR35's First Day Overrides): `week_data` resolves plain
+  locales only; the host numbers the weeks.

@@ -471,6 +471,15 @@ module Rhoella
     Cldr.plural_range(start, stop, locale)
   end
 
+  # The week vocabulary for a locale (rhoella#190): the resolved weekData
+  # record — region, first_day, min_days, weekend_start, weekend_end and
+  # week_of_preference. nil for a locale the package lacks.
+  def self.week_data(locale = "en-US")
+    return Native.week_data(locale) if Native.active?
+
+    Cldr.week_data(locale)
+  end
+
   # Join already-localized items with the locale's baked listPattern
   # (the host localizes; rhoella only joins).
   def self.list(items, locale: "en-US", conj: "and", style: "standard")

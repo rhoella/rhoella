@@ -4,6 +4,10 @@ Every notable change is documented here, newest first. The GitHub
 Release objects are the canonical record — this file mirrors them
 (rhoella/rhoella).
 
+## [v0.3.35](https://github.com/rhoella/rhoella/releases/tag/v0.3.35) — 2026-12-16
+
+The week data vocabulary (rhoella/rhoella#190): `Rhoella.week_data(locale = "en-US")` reads the resolved weekData record for a locale — `region` (the explicit region subtag, else the likelySubtags region, else `001`), `first_day`, `min_days`, `weekend_start`, `weekend_end` (the territory tables over the `001` defaults) and `week_of_preference` (the language-keyed designation order). `nil` for a locale the package lacks. The vendor fixture moves to rhoella-cldr **v0.2.19**; the magnus bridge dispatches through the Rust core 0.3.32; the 105-case oracle pins the four legs; `docs/dates.md` adds Part VI and `docs/locale-data-package.md` the widened inventory (1,035 artifacts).
+
 ## [v0.3.34](https://github.com/rhoella/rhoella/releases/tag/v0.3.34) — 2026-12-16
 
 The plural ranges vocabulary (rhoella/rhoella#187): `Rhoella.plural_range(start, stop, locale = "en-US")` reads the TR35 plural-ranges table — a `<start, end>` plural-category pair maps to the category of the range (`1–2 days`: one+other → other in en; ru one+few → few; ar zero+one → zero). Each of start/stop is a number (the category derives through the plural rules) or a category name; a pair the table omits — or a locale the table lacks — falls to the TR35 default: the end category. Never `nil`; an unknown category name is loud (`unknown plural category "bogus"`). The vendor fixture moves to rhoella-cldr **v0.2.18**; the magnus bridge dispatches through the Rust core 0.3.31; the 4,932-case oracle pins the four legs; `docs/number-format.md` documents the family and `docs/locale-data-package.md` the widened inventory (1,034 artifacts).

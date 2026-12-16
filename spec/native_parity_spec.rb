@@ -105,6 +105,15 @@ RSpec.describe "the Rust engine binding", if: Rhoella::Native.available? do
       .to raise_error(Rhoella::CldrError, 'unknown plural category "bogus"')
   end
 
+  it "matches the reference week data surface" do
+    %w[en en-GB en-IN ar he fa fr zh zh-Hant es-419 eo xx].each do |locale|
+      expect(Rhoella::Native.week_data(locale))
+        .to eq(with_ruby_engine { Rhoella::Cldr.week_data(locale) })
+    end
+    expect(Rhoella::Native.week_data("fr-FR"))
+      .to eq(with_ruby_engine { Rhoella::Cldr.week_data("fr") })
+  end
+
   it "matches the reference collation keys and comparisons" do
     pairs = [["a", "b"], ["é", "e"], ["å", "z"], ["ä", "z"], ["日", "月"], ["ﬁ", "fi"]]
     [nil, "de", "sv", "ja", "zh"].each do |locale|

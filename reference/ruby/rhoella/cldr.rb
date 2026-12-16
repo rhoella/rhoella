@@ -106,6 +106,16 @@ module Rhoella
         (record && record["#{start_category}+#{end_category}"]) || end_category
       end
 
+      # The week vocabulary for a locale (rhoella/rhoella#190): the
+      # resolved weekData record — region, first_day, min_days,
+      # weekend_start, weekend_end and week_of_preference — from the
+      # global week-data.json map through the locale ladder. nil for a
+      # locale the package lacks.
+      def week_data(locale = "en-US")
+        table = load_artifact("week-data.json")["locales"]
+        table[resolve(locale, table.keys)]
+      end
+
       # The symbol tables for a calendar in a locale: months, days,
       # dayPeriods, quarters, eras — the gregorian table by default
       # (rhoella/rhoella#169 widens the surface to the sixteen

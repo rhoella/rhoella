@@ -141,7 +141,8 @@ locale:, ruleset:)`, `Rhoella.ordinal(n, locale:, ruleset:)`,
 `Rhoella.time_zone_name(zone, locale, width:, kind:)` (with
 `time_zone_exemplar_city`, `metazone_name`, `time_zone_formats` and
 `time_zone_metazone`), `Rhoella.plural_category(n,
-locale:, type:)`, `Rhoella.plural_range(start, stop, locale)` and
+locale:, type:)`, `Rhoella.plural_range(start, stop, locale)`,
+`Rhoella.week_data(locale)` and
 `Rhoella.list(items, locale:, conj:, style:)`.
 Rule syntax the RBNF evaluator does not implement raises
 `Rhoella::Rbnf::UnsupportedRuleError` — the evaluator renders the
