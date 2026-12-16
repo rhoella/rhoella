@@ -63,6 +63,33 @@ RSpec.describe "the Rust engine binding", if: Rhoella::Native.available? do
       .to raise_error(Rhoella::CldrError, /unknown calendar "mayan"/)
   end
 
+  it "matches the reference time zone surfaces" do
+    %w[en fr ja de].each do |locale|
+      expect(Rhoella::Native.time_zone_name("America/New_York", locale))
+        .to eq(with_ruby_engine { Rhoella::Cldr.time_zone_name("America/New_York", locale) })
+      expect(Rhoella::Native.time_zone_name("America/New_York", locale,
+                                            width: "short", kind: "standard"))
+        .to eq(with_ruby_engine do
+          Rhoella::Cldr.time_zone_name("America/New_York", locale,
+                                       width: "short", kind: "standard")
+        end)
+      expect(Rhoella::Native.time_zone_name("Etc/UTC", locale, kind: "standard"))
+        .to eq(with_ruby_engine do
+          Rhoella::Cldr.time_zone_name("Etc/UTC", locale, kind: "standard")
+        end)
+      expect(Rhoella::Native.time_zone_exemplar_city("America/New_York", locale))
+        .to eq(with_ruby_engine { Rhoella::Cldr.time_zone_exemplar_city("America/New_York", locale) })
+      expect(Rhoella::Native.metazone_name("America_Eastern", locale))
+        .to eq(with_ruby_engine { Rhoella::Cldr.metazone_name("America_Eastern", locale) })
+      expect(Rhoella::Native.time_zone_formats(locale))
+        .to eq(with_ruby_engine { Rhoella::Cldr.time_zone_formats(locale) })
+    end
+    expect(Rhoella::Native.time_zone_metazone("America/New_York"))
+      .to eq(with_ruby_engine { Rhoella::Cldr.time_zone_metazone("America/New_York") })
+    expect { Rhoella::Native.time_zone_name("America/New_York", "en", width: "wide") }
+      .to raise_error(Rhoella::CldrError, /unknown time zone width "wide"/)
+  end
+
   it "matches the reference collation keys and comparisons" do
     pairs = [["a", "b"], ["é", "e"], ["å", "z"], ["ä", "z"], ["日", "月"], ["ﬁ", "fi"]]
     [nil, "de", "sv", "ja", "zh"].each do |locale|

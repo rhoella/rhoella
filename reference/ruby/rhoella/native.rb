@@ -205,6 +205,26 @@ module Rhoella
                locale.to_s, direction.to_s)
       end
 
+      def time_zone_name(zone, locale = "en-US", width: "long", kind: "generic")
+        invoke(cldr, :time_zone_name, zone.to_s, locale.to_s, width.to_s, kind.to_s)
+      end
+
+      def time_zone_exemplar_city(zone, locale = "en-US")
+        invoke(cldr, :time_zone_exemplar_city, zone.to_s, locale.to_s)
+      end
+
+      def metazone_name(metazone, locale = "en-US", width: "long", kind: "generic")
+        invoke(cldr, :metazone_name, metazone.to_s, locale.to_s, width.to_s, kind.to_s)
+      end
+
+      def time_zone_formats(locale = "en-US")
+        parse(invoke(cldr, :time_zone_formats, locale.to_s))
+      end
+
+      def time_zone_metazone(zone)
+        invoke(cldr, :time_zone_metazone, zone.to_s)
+      end
+
       def spellout(number, locale = "en-US", ruleset = "spellout-cardinal")
         if number.is_a?(Integer)
           invoke(cldr, :spellout, number, locale.to_s, ruleset.to_s)

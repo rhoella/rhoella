@@ -48,12 +48,14 @@ rhoella-cldr/
 │   ├── date-formats/<locale>.json     # 97 files
 │   ├── date-fields/<locale>.json      # 97 files
 │   ├── date-intervals/<locale>.json   # 97 files
+│   ├── time-zones/<locale>.json       # 97 files
+│   ├── time-zone-metazones.json       # 1 file, all zones
 │   └── delimiters/<locale>.json       # 97 files
 ├── tools/                     # the offline bake + verify tooling
 └── python/ rust/ …            # the per-registry wrapper packages
 ```
 
-At CLDR 49.0.0 the inventory is **935 artifacts, 25,380,181 bytes**:
+At CLDR 49.0.0 the inventory is **1,033 artifacts, 28,317,915 bytes**:
 
 | family | files | bytes | baked by |
 |---|---|---:|---:|
@@ -61,6 +63,7 @@ At CLDR 49.0.0 the inventory is **935 artifacts, 25,380,181 bytes**:
 | `units/` | 97 | 7,059,867 | `tools/bake_units.rb` |
 | `currencies/` | 97 | 3,406,235 | `tools/bake_currencies.rb` |
 | `display-names/` | 97 | 2,948,899 | `tools/bake_display_names.rb` |
+| `time-zones/` | 97 | 2,924,348 | `tools/bake_time_zones.rb` |
 | `calendars/` | 96 | 1,959,237 | `tools/bake_cldr.rb` |
 | `rbnf/` | 90 | 885,927 | `tools/bake_cldr.rb` |
 | `date-intervals/` | 97 | 264,463 | `tools/bake_date_intervals.rb` |
@@ -70,7 +73,8 @@ At CLDR 49.0.0 the inventory is **935 artifacts, 25,380,181 bytes**:
 | `number-symbols.json` | 1 | 28,017 | `tools/bake_cldr.rb` |
 | `plural-rules.json` | 1 | 15,906 | `tools/bake_cldr.rb` |
 | `delimiters/` | 97 | 28,320 | `tools/bake_delimiters.rb` |
-| `delta.json` | 1 | 2,881 | `tools/bake_delta.rb` |
+| `time-zone-metazones.json` | 1 | 13,222 | `tools/bake_time_zones.rb` |
+| `delta.json` | 1 | 3,045 | `tools/bake_delta.rb` |
 
 The locale set is `BAKE_LOCALES` in `tools/bake_cldr.rb` — THE checked-in
 constant, the union of three named tiers:
@@ -227,7 +231,7 @@ index (grep over `manifest["artifacts"]` keys: `rbnf/` has 90 locales,
 | tier | condition | behavior |
 |---|---|---|
 | **nil** (lookup miss) | the locale (through the ladder) is not in the package; the code/unit-carrying accessor's specific value is absent (`date_skeleton` with an unknown skeleton, `relative_date` with an offset the locale lacks) | return `nil` / `None` / `null` |
-| **loud `CldrError`** | no data package at all; a broken package (no manifest); a checksum mismatch; an artifact missing from the manifest; an unknown **form** (`long/short/narrow`, `standard/narrow`), **kind** (`date/time/datetime`, `full/long/medium/short`, display-name kind), **calendar** (anything outside the seventeen baked CLDR calendars), **direction** (`future/past`), **style**, **conjunction**, **field** (date fields), **compound** (`per/times/power2/power3`), **plural category** name; a unit or currency the package does not carry; an unknown RBNF ruleset | raise `CldrError` naming the input and the valid set |
+| **loud `CldrError`** | no data package at all; a broken package (no manifest); a checksum mismatch; an artifact missing from the manifest; an unknown **form** (`long/short/narrow`, `standard/narrow`), **kind** (`date/time/datetime`, `full/long/medium/short`, display-name kind), **calendar** (anything outside the seventeen baked CLDR calendars), **time-zone width** (`long/short`) or **name kind** (`generic/standard/daylight`), **direction** (`future/past`), **style**, **conjunction**, **field** (date fields), **compound** (`per/times/power2/power3`), **plural category** name; a unit or currency the package does not carry; an unknown RBNF ruleset | raise `CldrError` naming the input and the valid set |
 
 The shape of the law: **locateness is quiet, vocabulary is loud.** A consumer
 passing locale `"xx"` gets `nil` (it may fall back however it likes); a
@@ -267,6 +271,7 @@ ruby tools/bake_currencies.rb
 ruby tools/bake_date_formats.rb
 ruby tools/bake_date_fields.rb
 ruby tools/bake_date_intervals.rb
+ruby tools/bake_time_zones.rb
 ruby tools/bake_delimiters.rb
 ruby tools/bake_delta.rb <previous-tag>
 ruby tools/verify_cldr.rb               # the CI gate
@@ -289,7 +294,7 @@ The named-collation-variant trap lives in `bake_collation.rb`:
 
 1. **Ruby reference** (`rhoella`): the monorepo vendors a dev/test fixture at
    `vendor/cldr/`, pinned to a `rhoella-cldr` tag via CI's `CLDR_PACKAGE_REF`
-   (currently `v0.2.16`). The gate is `diff -r -x .git testsuite ../rhoella-testsuite`
+   (currently `v0.2.17`). The gate is `diff -r -x .git testsuite ../rhoella-testsuite`
    and a fixtures-verify against the vendor. **Trap:** the vendor must be
    ALL-FROM-TAG — the cldr release follow-up re-bakes `delta.json` on main
    after the tag, so main's manifest+delta differ from the tag's; vendor the

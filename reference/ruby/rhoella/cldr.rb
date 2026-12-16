@@ -36,6 +36,11 @@ module Rhoella
       islamic-umalqura japanese persian roc
     ].freeze
 
+    # The time-zone name vocabulary enums (rhoella/rhoella#184): the
+    # CLDR width and kind axes the baked time-zones records carry.
+    TIME_ZONE_WIDTHS = %w[long short].freeze
+    TIME_ZONE_KINDS = %w[generic standard daylight].freeze
+
     class << self
       # The explicit data-path seam (hosts/tests): point the loader at a
       # sealed package directory, bypassing the gem/ENV resolution.
@@ -59,6 +64,7 @@ module Rhoella
         @date_format_locales = nil
         @date_field_locales = nil
         @date_intervals_locales = nil
+        @time_zone_locales = nil
         @groups = nil
         nil
       end
@@ -623,6 +629,92 @@ module Rhoella
                            "(locale #{key.inspect})"
         end
         entry
+      end
+
+      # ---- The time zone names vocabulary (cldr-dates-full's
+      # timeZoneNames + cldr-core metaZones; rhoella/rhoella#184) ------
+      # The localized time zone vocabulary a host needs to name a
+      # moment's zone: the zone's localized name and exemplar city, the
+      # metazone names, and the locale's format templates (the GMT
+      # skeleton, the region formats, the fallback format — the {0}
+      # placeholders stay the host's to fill). The fallback law holds
+      # for LOCALES (nil through the subtag ladder) and for ZONES and
+      # METAZONES (nil — lookup misses); an unknown width or kind is a
+      # loud CldrError.
+
+      # The localized name for a time zone: the zone's own table name
+      # when the locale carries one (CLDR 49: Etc/UTC), else the name of
+      # the zone's current metazone (time_zone_metazone). nil for a zone
+      # or locale the package lacks.
+      def time_zone_name(zone, locale = "en-US", width: "long", kind: "generic")
+        width, kind = time_zone_width_kind(width, kind)
+        key = resolve(locale.to_s, time_zone_locales)
+        return unless key
+
+        record = load_artifact("time-zones/#{key}.json")
+        own = record.dig("zones", zone.to_s, width, kind)
+        return own if own
+
+        metazone = time_zone_metazone(zone)
+        return unless metazone
+
+        record.dig("metazones", metazone, width, kind)
+      end
+
+      # The locale's exemplar city for a time zone: the zone table's
+      # exemplar_city when the locale carries one (ja "America/New_York"
+      # → "ニューヨーク"); nil otherwise.
+      def time_zone_exemplar_city(zone, locale = "en-US")
+        key = resolve(locale.to_s, time_zone_locales)
+        return unless key
+
+        load_artifact("time-zones/#{key}.json").dig("zones", zone.to_s, "exemplar_city")
+      end
+
+      # The localized name of a CLDR metazone (America_Eastern → "Eastern
+      # Time"). nil for a metazone or locale the package lacks.
+      def metazone_name(metazone, locale = "en-US", width: "long", kind: "generic")
+        width, kind = time_zone_width_kind(width, kind)
+        key = resolve(locale.to_s, time_zone_locales)
+        return unless key
+
+        load_artifact("time-zones/#{key}.json").dig("metazones", metazone.to_s, width, kind)
+      end
+
+      # The locale's time zone format templates: hour_format, gmt_format,
+      # gmt_unknown_format, dual_offset_format, region_format,
+      # region_format_daylight, region_format_standard, fallback_format.
+      # nil for a locale the package lacks.
+      def time_zone_formats(locale = "en-US")
+        key = resolve(locale.to_s, time_zone_locales)
+        return unless key
+
+        load_artifact("time-zones/#{key}.json")["formats"]
+      end
+
+      # The current metazone of a time zone (the derived zone → metazone
+      # map): "America/New_York" → "America_Eastern". nil for a zone the
+      # package does not map.
+      def time_zone_metazone(zone)
+        load_artifact("time-zone-metazones.json")["metazones"][zone.to_s]
+      end
+
+      def time_zone_locales
+        @time_zone_locales ||= manifest["artifacts"].keys
+                                 .grep(%r{\Atime-zones/(.+)\.json\z}) { Regexp.last_match(1) }
+                                 .reject { |key| key == "manifest" }
+      end
+
+      private def time_zone_width_kind(width, kind)
+        name = width.to_s
+        unless TIME_ZONE_WIDTHS.include?(name)
+          raise CldrError, "unknown time zone width #{name.inspect} (long, short)"
+        end
+        label = kind.to_s
+        unless TIME_ZONE_KINDS.include?(label)
+          raise CldrError, "unknown time zone kind #{label.inspect} (generic, standard, daylight)"
+        end
+        [name, label]
       end
 
       # Join already-localized items with the locale's listPattern

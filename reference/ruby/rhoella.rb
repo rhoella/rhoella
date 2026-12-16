@@ -417,6 +417,42 @@ module Rhoella
     Cldr.relative_time_pattern(field, count: count, locale: locale, direction: direction)
   end
 
+  # The time zone names vocabulary (rhoella/rhoella#184): the localized
+  # zone name (the zone's own table name when the locale carries one,
+  # else its current metazone's name), the exemplar city, the metazone
+  # name, the locale's format templates, and the derived zone → metazone
+  # map. nil through the subtag ladder and for unknown zones/metazones;
+  # loud for an unknown width or kind.
+  def self.time_zone_name(zone, locale = "en-US", width: "long", kind: "generic")
+    return Native.time_zone_name(zone, locale, width: width, kind: kind) if Native.active?
+
+    Cldr.time_zone_name(zone, locale, width: width, kind: kind)
+  end
+
+  def self.time_zone_exemplar_city(zone, locale = "en-US")
+    return Native.time_zone_exemplar_city(zone, locale) if Native.active?
+
+    Cldr.time_zone_exemplar_city(zone, locale)
+  end
+
+  def self.metazone_name(metazone, locale = "en-US", width: "long", kind: "generic")
+    return Native.metazone_name(metazone, locale, width: width, kind: kind) if Native.active?
+
+    Cldr.metazone_name(metazone, locale, width: width, kind: kind)
+  end
+
+  def self.time_zone_formats(locale = "en-US")
+    return Native.time_zone_formats(locale) if Native.active?
+
+    Cldr.time_zone_formats(locale)
+  end
+
+  def self.time_zone_metazone(zone)
+    return Native.time_zone_metazone(zone) if Native.active?
+
+    Cldr.time_zone_metazone(zone)
+  end
+
   # The CLDR plural category for a number in a locale (delegates to the
   # package-fed evaluator behind the plural selectors). `type:` selects
   # the CLDR table: :cardinal (default) or :ordinal.

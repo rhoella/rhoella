@@ -1,11 +1,14 @@
 # Calendars, Date/Time Patterns, and Relative Date Vocabularies
 
 `rhoella#75` (date/time format patterns), `rhoella#76` (relative dates),
-`rhoella#77` (calendar quarters & eras). This document specifies the three
-sealed CLDR temporal artifact families — `calendars/`, `date-formats/`, and
-`date-fields/` — their exact JSON schemas, lookup and composition rules,
-canonical integer-offset guards across native `i32` bindings, single-message
-loud error laws, cross-leg signatures, and oracle gates.
+`rhoella#77` (calendar quarters & eras), `rhoella#166` (interval formats),
+`rhoella#169` (non-gregorian calendars), `rhoella#184` (time zone names).
+This document specifies the sealed CLDR temporal artifact families —
+`calendars/`, `date-formats/`, `date-fields/`, `date-intervals/`,
+`time-zones/` plus the global `time-zone-metazones.json` — their exact JSON
+schemas, lookup and composition rules, canonical integer-offset guards
+across native `i32` bindings, single-message loud error laws, cross-leg
+signatures, and oracle gates.
 
 ## Boundary: temporal symbols and patterns, never clock formatting
 
@@ -25,6 +28,12 @@ date arithmetic:
   names, exact offset relatives (`"yesterday"`, `"avant-hier"`), and
   plural-keyed relative-time templates (`"{0} days ago"`). `{0}` stays the
   host's (rendered by plurimath or the caller).
+- `time_zone_name`, `time_zone_exemplar_city`, `metazone_name`,
+  `time_zone_formats`, and `time_zone_metazone` supply the localized time zone
+  vocabulary (`"America/New_York"` → `"Eastern Time"` /
+  `"Eastern Standard Time"` / `"ET"`, the exemplar cities, and the format
+  templates `"GMT{0}"` / `"{0} Time"` / `"{1} ({0})"`). The host computes the
+  offset and picks the zone — rhoella owns the names and templates.
 - **Exact byte fidelity for Unicode whitespace**: CLDR 49 uses `U+202F` (NARROW
   NO-BREAK SPACE) before the meridiem symbol in English time patterns
   (`"h:mm a"`, bytes `e2 80 af`). Loaders, serializers, and bindings MUST NOT
@@ -613,10 +622,168 @@ composition degrades to the locale's own template, never another locale's.
 - **Fixture**: all three ports sync `tests|fixtures/cldr-data` all-from-tag at
   rhoella-cldr **v0.2.12**.
 
+---
+
+## Part V: Time zone names vocabulary (`data/time-zones/<locale>.json`)
+
+Baked offline by `tools/bake_time_zones.rb` from CLDR 49 `cldr-dates-full`'s
+`timeZoneNames.json` (96 locales) and `cldr-core/supplemental/metaZones.json`
+(rhoella-cldr **v0.2.17**, `rhoella/rhoella#184`): **98 sealed artifacts** —
+the 96 locale records, the family index `time-zones/manifest.json`, and the
+global `time-zone-metazones.json`.
+
+### Artifact schema
+
+```json
+{
+  "cldr_release": "49.0.0",
+  "locale": "en",
+  "formats": {
+    "hour_format": "+HH:mm;-HH:mm",
+    "gmt_format": "GMT{0}",
+    "gmt_unknown_format": "GMT+?",
+    "dual_offset_format": "{0}/{1}",
+    "region_format": "{0} Time",
+    "region_format_daylight": "{0} Daylight Time",
+    "region_format_standard": "{0} Standard Time",
+    "fallback_format": "{1} ({0})"
+  },
+  "metazones": {
+    "America_Eastern": {
+      "long": {
+        "generic": "Eastern Time",
+        "standard": "Eastern Standard Time",
+        "daylight": "Eastern Daylight Time"
+      },
+      "short": { "generic": "ET", "standard": "EST", "daylight": "EDT" }
+    }
+  },
+  "zones": {
+    "Etc/UTC": {
+      "long": { "standard": "Coordinated Universal Time" },
+      "short": { "standard": "UTC" }
+    },
+    "Etc/Unknown": { "exemplar_city": "Unknown Location" }
+  }
+}
+```
+
+The global mapping:
+
+```json
+{
+  "cldr_release": "49.0.0",
+  "metazones": {
+    "America/New_York": "America_Eastern",
+    "Europe/Berlin": "Europe_Central",
+    "Africa/Abidjan": "GMT"
+  }
+}
+```
+
+Structural invariants (normative):
+
+- **Formats** — the eight template keys above, from CLDR's `timeZoneNames`
+  strings; the `-alt-utc` variants are dropped. `{0}`/`{1}` stay the host's
+  to fill.
+- **Metazones** — per metazone, `long`/`short` width maps over the three kinds
+  `generic`/`standard`/`daylight`; only present widths/kinds are kept (CLDR's
+  coverage is uneven: some metazones carry only `long.standard`; `bo` carries
+  no metazone table and `mt` six of 155).
+- **Zones** — the CLDR zone tree flattened to slash-joined zone ids
+  (`America/Argentina/Rio_Gallegos`); each entry keeps `exemplar_city` and any
+  explicit `long`/`short` names — CLDR 49 carries explicit zone names only for
+  `Etc/UTC`. The `-alt-` keys are stripped. Zone counts vary per locale
+  (74–420 entries) exactly as CLDR ships them.
+- **The zone → metazone map** — the derived CURRENT mapping: for each zone in
+  metaZones' `metazoneInfo`, the last `usesMetazone` entry when it is
+  open-ended (no `_to` bound). 415 zones map; `Antarctica/Palmer`,
+  `Asia/Amman`, `Asia/Damascus` and `Pacific/Bougainville` end their history
+  and have no current metazone. The map is locale-independent.
+- **inherited_from** records the ladder head when the locale resolved through
+  a parent (en-US → en).
+
+### 1. `time_zone_name(zone, locale = "en-US", width: "long", kind: "generic")`
+
+The localized name for a time zone: the zone's own table name when the locale
+carries one, else the name of the zone's current metazone (through
+`time_zone_metazone`). `width` is `long`/`short`; `kind` is
+`generic`/`standard`/`daylight` (a Symbol or String). `nil` for a zone,
+locale, metazone, or width/kind cell the package lacks; an unknown width or
+kind is a loud `CldrError`.
+
+```ruby
+Rhoella.time_zone_name("America/New_York", "en")            # "Eastern Time"
+Rhoella.time_zone_name("America/New_York", "en", kind: :standard)  # "Eastern Standard Time"
+Rhoella.time_zone_name("America/New_York", "en", width: "short", kind: "standard") # "EST"
+Rhoella.time_zone_name("America/New_York", "ja")            # "米国東部時間"
+Rhoella.time_zone_name("Etc/UTC", "en", kind: "standard")   # "Coordinated Universal Time"
+Rhoella.time_zone_name("Etc/UTC", "en")                     # nil (no generic name; no metazone)
+```
+
+### 2. `time_zone_exemplar_city(zone, locale = "en-US")`
+
+The locale's exemplar city from the zone table: `ja` `"America/New_York"` →
+`"ニューヨーク"`, `zh` → `"纽约"`; `nil` when the locale's zone table has no
+entry (e.g. `en` carries 98 zone entries and no `America/New_York` — the
+English exemplar city derives from the zone id on the host side, as ICU does).
+
+### 3. `metazone_name(metazone, locale = "en-US", width: "long", kind: "generic")`
+
+The direct metazone lookup: `"America_Eastern"` → `"Eastern Time"`; `nil` for
+an unknown metazone, locale, or width/kind cell; loud for an unknown width or
+kind.
+
+### 4. `time_zone_formats(locale = "en-US")`
+
+The locale's eight format templates (a frozen hash), or `nil` for a locale the
+package lacks (ja's `region_format` is `"{0}時間"`, `fallback_format`
+`"{1}（{0}）"`).
+
+### 5. `time_zone_metazone(zone)`
+
+The current metazone of a zone from the global map: `"America/New_York"` →
+`"America_Eastern"`; `nil` for a zone the package does not map (the four
+history-ended zones, `Etc/UTC`, unknown ids).
+
+### Exact error contract (time zones)
+
+| Condition | Result | Exact message |
+|---|---|---|
+| Unknown width | `CldrError` | `unknown time zone width "<w>" (long, short)` |
+| Unknown kind | `CldrError` | `unknown time zone kind "<k>" (generic, standard, daylight)` |
+| Unknown zone / locale / metazone | `nil` / `None` / `null` | — |
+| Missing width/kind cell (e.g. no short generic) | `nil` / `None` / `null` | — |
+
+### Cross-leg API surface (time zones)
+
+| Surface | Ruby | Rust (`cldr_data`) | TypeScript | Python |
+|---|---|---|---|---|
+| Zone name | `time_zone_name(zone, locale = "en-US", width: "long", kind: "generic")` | `time_zone_name(zone, locale, width, kind) -> Result<Option<String>>` | `timeZoneName(zone, locale?, width?, kind?)` | `time_zone_name(zone, locale="en-US", width="long", kind="generic")` |
+| Exemplar city | `time_zone_exemplar_city(zone, locale = "en-US")` | `time_zone_exemplar_city(zone, locale) -> Result<Option<String>>` | `timeZoneExemplarCity(zone, locale?)` | `time_zone_exemplar_city(zone, locale="en-US")` |
+| Metazone name | `metazone_name(metazone, locale = "en-US", width: "long", kind: "generic")` | `metazone_name(metazone, locale, width, kind) -> Result<Option<String>>` | `metazoneName(metazone, locale?, width?, kind?)` | `metazone_name(metazone, locale="en-US", width="long", kind="generic")` |
+| Formats | `time_zone_formats(locale = "en-US")` | `time_zone_formats(locale) -> Result<Option<Value>>` | `timeZoneFormats(locale?)` | `time_zone_formats(locale="en-US")` |
+| Zone metazone | `time_zone_metazone(zone)` | `time_zone_metazone(zone) -> Result<Option<String>>` | `timeZoneMetazone(zone)` | `time_zone_metazone(zone)` |
+
+### Verification (time zones)
+
+- **Oracle**: `tools/time_zones_oracle.rb` — **8,197 cases**: 421
+  `zone_metazone` rows (every mapped zone + the unmapped edges), 96 `formats`
+  records, 4,608 `zone_name` rows (96 locales × 8 zones × 2 widths × 3 kinds),
+  768 `exemplar_city` rows, 2,304 `metazone_name` rows (96 locales × 4
+  metazones × 2 widths × 3 kinds). Consumed as `time-zones-oracle.json` by
+  `rhoella-rs/tests/time_zones.rs`, `rhoella-ts/test_time_zones.ts`, and
+  `rhoella-py/test_time_zones.py`; the unknown width/kind loudness and the
+  locale-miss nil are pinned in each leg's test suite.
+- **Fixture**: all ports sync `tests|fixtures/cldr-data` all-from-tag at
+  rhoella-cldr **v0.2.17**.
+
 ## Not in scope
 
 - Parsing or evaluating LDML date format tokens (`EEEE`, `MMMM`, `zzzz`) against
   timestamps or timezones; performing the interval date arithmetic itself (the
   host computes the two datetimes and their greatest difference — rhoella owns
   the patterns).
-- Flexible timezone exemplar cities.
+- Time zone offset computation, DST rules, or locale-specific zone selection:
+  the host picks the zone and computes the offset; rhoella returns the
+  localized names, exemplar cities and format templates.

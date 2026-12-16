@@ -229,6 +229,45 @@ fn relative_time_pattern_inner(
         .map_err(|e| core_error(&ruby, e))
 }
 
+fn time_zone_name_inner(
+    zone: String,
+    locale: String,
+    width: String,
+    kind: String,
+) -> Result<Option<String>, Error> {
+    let ruby = Ruby::get().expect("ruby initialized");
+    rhoella::cldr_data::time_zone_name(&zone, &locale, &width, &kind)
+        .map_err(|e| core_error(&ruby, e))
+}
+
+fn time_zone_exemplar_city_inner(zone: String, locale: String) -> Result<Option<String>, Error> {
+    let ruby = Ruby::get().expect("ruby initialized");
+    rhoella::cldr_data::time_zone_exemplar_city(&zone, &locale).map_err(|e| core_error(&ruby, e))
+}
+
+fn metazone_name_inner(
+    metazone: String,
+    locale: String,
+    width: String,
+    kind: String,
+) -> Result<Option<String>, Error> {
+    let ruby = Ruby::get().expect("ruby initialized");
+    rhoella::cldr_data::metazone_name(&metazone, &locale, &width, &kind)
+        .map_err(|e| core_error(&ruby, e))
+}
+
+fn time_zone_formats_inner(locale: String) -> Result<Option<String>, Error> {
+    let ruby = Ruby::get().expect("ruby initialized");
+    rhoella::cldr_data::time_zone_formats(&locale)
+        .map(|value| value.map(|v| v.to_string()))
+        .map_err(|e| core_error(&ruby, e))
+}
+
+fn time_zone_metazone_inner(zone: String) -> Result<Option<String>, Error> {
+    let ruby = Ruby::get().expect("ruby initialized");
+    rhoella::cldr_data::time_zone_metazone(&zone).map_err(|e| core_error(&ruby, e))
+}
+
 fn currency_name_inner(code: String, locale: String) -> Result<Option<String>, Error> {
     let ruby = Ruby::get().expect("ruby initialized");
     rhoella::cldr_data::currency_name(&code, &locale).map_err(|e| core_error(&ruby, e))
@@ -392,6 +431,11 @@ fn init(ruby: &Ruby) -> Result<(), Error> {
     cldr.define_module_function("date_field_name", function!(date_field_name_inner, 2))?;
     cldr.define_module_function("relative_date", function!(relative_date_inner, 3))?;
     cldr.define_module_function("relative_time_pattern", function!(relative_time_pattern_inner, 4))?;
+    cldr.define_module_function("time_zone_name", function!(time_zone_name_inner, 4))?;
+    cldr.define_module_function("time_zone_exemplar_city", function!(time_zone_exemplar_city_inner, 2))?;
+    cldr.define_module_function("metazone_name", function!(metazone_name_inner, 4))?;
+    cldr.define_module_function("time_zone_formats", function!(time_zone_formats_inner, 1))?;
+    cldr.define_module_function("time_zone_metazone", function!(time_zone_metazone_inner, 1))?;
     cldr.define_module_function("delimiters", function!(delimiters_inner, 1))?;
     cldr.define_module_function("date_interval_patterns", function!(date_interval_patterns_inner, 2))?;
     cldr.define_module_function("date_interval_pattern", function!(date_interval_pattern_inner, 3))?;
