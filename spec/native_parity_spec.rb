@@ -90,6 +90,21 @@ RSpec.describe "the Rust engine binding", if: Rhoella::Native.available? do
       .to raise_error(Rhoella::CldrError, /unknown time zone width "wide"/)
   end
 
+  it "matches the reference plural range surface" do
+    %w[en ru pl ar fr de ja bo xx].each do |locale|
+      [%w[one other], %w[one one], %w[other one], %w[zero two]].each do |start, finish|
+        expect(Rhoella::Native.plural_range(start, finish, locale))
+          .to eq(with_ruby_engine { Rhoella::Cldr.plural_range(start, finish, locale) })
+      end
+      expect(Rhoella::Native.plural_range("1", "2", locale))
+        .to eq(with_ruby_engine { Rhoella::Cldr.plural_range(1, 2, locale) })
+    end
+    expect(Rhoella::Native.plural_range("1", "2", "en-US"))
+      .to eq(with_ruby_engine { Rhoella::Cldr.plural_range(1, 2, "en-US") })
+    expect { Rhoella::Native.plural_range("bogus", "2", "en") }
+      .to raise_error(Rhoella::CldrError, 'unknown plural category "bogus"')
+  end
+
   it "matches the reference collation keys and comparisons" do
     pairs = [["a", "b"], ["é", "e"], ["å", "z"], ["ä", "z"], ["日", "月"], ["ﬁ", "fi"]]
     [nil, "de", "sv", "ja", "zh"].each do |locale|

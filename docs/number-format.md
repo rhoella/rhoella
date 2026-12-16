@@ -1,12 +1,12 @@
 # The number config, plural rules and the RBNF stack
 
 `rhoella#35` (the number config), `rhoella-cldr#1` (the symbol bake), `rhoella#36`
-(the renderer removal), `rhoella#73` (ruleset discovery). This document
-specifies: the per-locale number records and the derived `number_format` shape,
-the `NUMBER` Fluent function, the CLDR plural-rule engine, and the RBNF
-evaluator behind `spellout`/`ordinal`. Numbers themselves render in
-**plurimath** — everything here is the config and the vocabulary a renderer
-consumes.
+(the renderer removal), `rhoella#73` (ruleset discovery), `rhoella#187` (plural
+ranges). This document specifies: the per-locale number records and the derived
+`number_format` shape, the `NUMBER` Fluent function, the CLDR plural-rule
+engine, the plural-ranges table, and the RBNF evaluator behind
+`spellout`/`ordinal`. Numbers themselves render in **plurimath** — everything
+here is the config and the vocabulary a renderer consumes.
 
 ## The number boundary (normative)
 
@@ -208,6 +208,52 @@ end
 `Rhoella.plural_category(number, locale, type)` and the ports'
 `pluralCategory(...)` expose this directly.
 
+## `plural_range` — the CLDR plural-ranges table
+
+The TR35 plural-ranges rule for range phrasing (rhoella#187): when a phrase
+covers a range ("1–2 days", "1–5 days", "3–5 days"), the plural form is
+selected by a table keyed on the `<start, end>` pair — not by the endpoint
+alone. `plural-ranges.json` (9,260 bytes at CLDR 49) carries the 92
+language-level CLDR tables from `cldr-core` supplemental `pluralRanges.json`
+(the CLDR keys `pluralRange-start-X-end-Y` folded to `X+Y`):
+
+```json
+{ "cldr_release": "49.0.0",
+  "locales": {
+    "en": { "one+other": "other", "other+one": "other", "other+other": "other" },
+    "ru": { "one+few": "few", "one+many": "many", "one+one": "one",
+            "one+other": "other", "few+few": "few", … },
+    "ja": { "other+other": "other" } } }
+```
+
+The table is sparse by design: a pair not listed falls to the TR35 default —
+"If there is no value for a <start, end> pair, the default result is end" —
+so the surface never returns `nil`.
+
+```ruby
+Rhoella.plural_range(1, 2, "en")          # "other"  (one+other)
+Rhoella.plural_range(1, 2, "ru")          # "few"    (one+few)
+Rhoella.plural_range(1, 5, "ru")          # "many"   (one+many)
+Rhoella.plural_range(0, 1, "ar")          # "zero"   (zero+one)
+Rhoella.plural_range("one", "one", "en")  # "one"    (one+one is absent → the default: the end category)
+```
+
+`plural_range(start, stop, locale = "en-US")` in Ruby (the second parameter
+is the TR35 `end`; the ports name it `end`):
+
+- `start` and `stop` are each a **number** (Numeric or a numeric string — the
+  category derives through the plural rules for the locale) or a **category
+  name** (Symbol or string). An unknown category name is loud:
+  `unknown plural category "bogus"`.
+- Locale resolution through the subtag ladder (`en-US` → `en`, `ru-RU` → `ru`).
+- Locales the table lacks — the four baked locales with no CLDR table (`bo`,
+  `eo`, `mt`, `xh`) and unknown locales — fall to the default: the end
+  category (for a number, its plural category in the locale — Maltese
+  `plural_range(1, 2, "mt")` is `"two"`, not `"other"`).
+- The 4,932-case oracle (`tools/plural_ranges_oracle.rb`) pins all 96 baked
+  locales × 36 category pairs + 12 numeric pairs, the ladder locales and the
+  no-table edges.
+
 ## `spellout` / `ordinal` — the RBNF surfaces
 
 ```ruby
@@ -344,23 +390,25 @@ transforms `int_str` `"1234"` → `"1.234"`; decimal sign `","` joins `frac_str`
 ## Ports
 
 - **rs**: `rhoella::spellout(number: i128, locale, ruleset)`,
-  `ordinal`, `rbnf_rulesets`, `plural_category`, `number_format`,
-  `number_symbols` — `Result<Option<_>, FluentError>` for the quiet tier,
-  `Result<_, FluentError>` for loud; the evaluator mirrors the reference's
-  message set byte-for-byte.
+  `ordinal`, `rbnf_rulesets`, `plural_category`, `plural_range`,
+  `number_format`, `number_symbols` — `Result<Option<_>, FluentError>` for
+  the quiet tier, `Result<_, FluentError>` for loud; the evaluator mirrors
+  the reference's message set byte-for-byte.
 - **ts**: `spellout`, `ordinal`, `rbnfRulesets`, `numberSymbols`,
-  `numberFormat`, `pluralCategory` — `null` for the quiet tier; the napi
-  routing table (`NATIVE_CLDR_METHODS`) asserts each surface routes to its
-  `cldr*` addon export (the guard-by-name defect is structural now).
+  `numberFormat`, `pluralCategory`, `pluralRange` — `null` for the quiet
+  tier; the napi routing table (`NATIVE_CLDR_METHODS`) asserts each surface
+  routes to its `cldr*` addon export (the guard-by-name defect is structural
+  now).
 - **py**: `spellout`, `ordinal`, `rbnf_rulesets`, `number_symbols`,
-  `number_format`, `plural_category` — `None` quiet; `_native_call` prefers
-  the PyO3 addon, falls back to pure Python.
+  `number_format`, `plural_category`, `plural_range` — `None` quiet;
+  `_native_call` prefers the PyO3 addon, falls back to pure Python.
 - **Parity**: `tools/number_format_oracle.rb` (25 derived-record cases),
   the RBNF oracle (14,920 cases, zero unsupported rows), the RBNF-fractions
   oracle (`tools/rbnf_fractions_oracle.rb`: 5,360 cases over 90 locales ×
   public rulesets × 4 fractional samples — 3,028 rendered, 2,332
-  UnsupportedRuleError rows for rulesets with no fraction rule), and the
-  shared parse-error vectors pin all of it per leg.
+  UnsupportedRuleError rows for rulesets with no fraction rule), the
+  plural-ranges oracle (`tools/plural_ranges_oracle.rb`: 4,932 cases), and
+  the shared parse-error vectors pin all of it per leg.
 
 ## Acceptance
 
@@ -376,7 +424,11 @@ transforms `int_str` `"1234"` → `"1.234"`; decimal sign `","` joins `frac_str`
    "one point five", `uk 0.5` → "пʼять десятих", `ja 3.5` → "三・五") and the
    loud `no fraction rule for …` message.
 4. `rbnf_rulesets` excludes `%%`, includes roles, for all 90 rbnf locales.
-5. `NUMBER` grouping honors `minimum_grouping_digits` with localized symbols
+5. Plural ranges: `plural_range(1,2,"ru")=="few"`, `plural_range(1,5,"ru")=="many"`,
+   `plural_range(0,1,"ar")=="zero"`, `plural_range("one","one","en")=="one"`
+   (the TR35 end-category default), `plural_range(1,2,"xx")=="other"` — the
+   4,932-case oracle pins the full set.
+6. `NUMBER` grouping honors `minimum_grouping_digits` with localized symbols
    (fr `1 234,5` with U+202F group).
 
 ## Not in scope
