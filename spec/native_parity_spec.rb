@@ -121,6 +121,15 @@ RSpec.describe "the Rust engine binding", if: Rhoella::Native.available? do
     end
   end
 
+  it "matches the reference supplemental calendar surfaces" do
+    %w[en en-GB ja th zh zh-Hant ar he fa hi fr fr-CA es es-419 en-001 en-150 xx].each do |locale|
+      expect(Rhoella::Native.calendar_preference(locale))
+        .to eq(with_ruby_engine { Rhoella::Cldr.calendar_preference(locale) })
+      expect(Rhoella::Native.time_data(locale))
+        .to eq(with_ruby_engine { Rhoella::Cldr.time_data(locale) })
+    end
+  end
+
   it "matches the reference collation keys and comparisons" do
     pairs = [["a", "b"], ["é", "e"], ["å", "z"], ["ä", "z"], ["日", "月"], ["ﬁ", "fi"]]
     [nil, "de", "sv", "ja", "zh"].each do |locale|

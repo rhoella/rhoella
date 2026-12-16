@@ -126,6 +126,26 @@ module Rhoella
         data["fractions"][code.to_s] || data["default"]
       end
 
+      # The calendar preference list for a locale (rhoella/rhoella#196):
+      # the territory's ordered list of commonly used CLDR calendars
+      # (region resolution: explicit region subtag → likelySubtags region
+      # → 001), through the locale ladder. nil for a locale the package
+      # lacks.
+      def calendar_preference(locale = "en-US")
+        table = load_artifact("calendar-preferences.json")["locales"]
+        table[resolve(locale, table.keys)]
+      end
+
+      # The hour-cycle preference record for a locale (rhoella/rhoella#196):
+      # {"preferred" => "h", "allowed" => ["h", "hb", "H", "hB"]} — the
+      # hour cycle the 'j' skeleton symbol selects and the allowed tokens in
+      # preference order (the 'C' selection order), through the locale
+      # ladder. nil for a locale the package lacks.
+      def time_data(locale = "en-US")
+        table = load_artifact("time-data.json")["locales"]
+        table[resolve(locale, table.keys)]
+      end
+
       # The symbol tables for a calendar in a locale: months, days,
       # dayPeriods, quarters, eras — the gregorian table by default
       # (rhoella/rhoella#169 widens the surface to the sixteen

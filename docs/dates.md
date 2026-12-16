@@ -3,13 +3,14 @@
 `rhoella#75` (date/time format patterns), `rhoella#76` (relative dates),
 `rhoella#77` (calendar quarters & eras), `rhoella#166` (interval formats),
 `rhoella#169` (non-gregorian calendars), `rhoella#184` (time zone names),
-`rhoella#190` (week data).
+`rhoella#190` (week data), `rhoella#196` (calendar preference and time data).
 This document specifies the sealed CLDR temporal artifact families —
 `calendars/`, `date-formats/`, `date-fields/`, `date-intervals/`,
-`time-zones/`, `week-data.json` plus the global `time-zone-metazones.json` —
-their exact JSON schemas, lookup and composition rules, canonical
-integer-offset guards across native `i32` bindings, single-message loud error
-laws, cross-leg signatures, and oracle gates.
+`time-zones/`, `week-data.json`, `calendar-preferences.json`, `time-data.json`
+plus the global `time-zone-metazones.json` — their exact JSON schemas, lookup
+and composition rules, canonical integer-offset guards across native `i32`
+bindings, single-message loud error laws, cross-leg signatures, and oracle
+gates.
 
 ## Boundary: temporal symbols and patterns, never clock formatting
 
@@ -858,6 +859,75 @@ locale-function fallback law.
   `rhoella-ts/test_week_data.ts`, and `rhoella-py/test_week_data.py`.
 - **Fixture**: all ports sync their cldr fixture all-from-tag at
   rhoella-cldr **v0.2.19**.
+
+## Part VII: Supplemental calendar vocabulary (`data/calendar-preferences.json`, `data/time-data.json`)
+
+`rhoella#196`: the remaining TR35 Supplemental Calendar Data after `weekData` —
+the territory calendar preference order and the hour-cycle (time data)
+preference.
+
+### `calendar-preferences.json` — the ordered calendar list
+
+```json
+{ "cldr_release": "49.0.0",
+  "locales": {
+    "en": ["gregorian"],
+    "ja": ["gregorian", "japanese"],
+    "th": ["buddhist", "gregorian"],
+    "zh-Hant": ["gregorian", "roc", "chinese"],
+    "fa": ["persian", "gregorian", "islamic", "islamic-civil", "islamic-tbla"]
+  } }
+```
+
+- Per baked locale (96) the territory's ordered list of commonly used
+  calendars. The territory resolves like `weekData`: the explicit region
+  subtag (`en-GB` → `GB`, `es-419` → `419`), else the likelySubtags region
+  (`ja` → `JP`, `zh-Hant` → `TW`, `hi` → `IN`), else `001`.
+- Every name is one of the seventeen baked CLDR calendars (the bake
+  validates); `001` → `["gregorian"]`.
+- 2,497 bytes at CLDR 49.
+
+### `time-data.json` — the hour-cycle preference
+
+```json
+{ "cldr_release": "49.0.0",
+  "locales": {
+    "en": { "preferred": "h", "allowed": ["h", "hb", "H", "hB"] },
+    "en-GB": { "preferred": "H", "allowed": ["H", "h", "hb", "hB"] },
+    "ja": { "preferred": "H", "allowed": ["H", "K", "h"] },
+    "fr-CA": { "preferred": "H", "allowed": ["H", "h", "hB"] },
+    "es": { "preferred": "H", "allowed": ["H", "h", "hB", "hb"] } } }
+```
+
+- `preferred` is the hour cycle the `j` skeleton symbol selects (`H` or `h`
+  in CLDR 49); `allowed` is the hour-cycle token list in preference order —
+  the `C`/`c12`/`c24` selection order (`H h K hB hb` in CLDR 49; `preferred`
+  need not be the first allowed token).
+- Resolution: the locale-ID override first (`language-region` with the
+  locale's effective region — `fr-CA`, `it-CH`, `en-001`, `hi-IN` …; TR35
+  allows locale IDs in the `regions` attribute), then the region's entry,
+  then `001` (`H`, `["H", "h"]`).
+- 4,752 bytes at CLDR 49.
+
+### Cross-leg API surface (supplemental calendar)
+
+| Surface | Ruby | Rust (`cldr_data`) | TypeScript | Python |
+|---|---|---|---|---|
+| Calendar preference | `calendar_preference(locale = "en-US")` | `calendar_preference(locale) -> Result<Option<Value>>` | `calendarPreference(locale?)` | `calendar_preference(locale="en-US")` |
+| Time data | `time_data(locale = "en-US")` | `time_data(locale) -> Result<Option<Value>>` | `timeData(locale?)` | `time_data(locale="en-US")` |
+
+### Verification (supplemental calendar)
+
+- **Oracle**: `tools/calendar_supplemental_oracle.rb` — **210 cases**: 96
+  `calendar_preference` lists + 96 `time_data` records, 14 `ladder` rows
+  (`ja-JP` → `ja`, `zh-Hant-TW` → `zh-Hant`, `fr-FR` → `fr`, `hi-IN` → `hi`, …)
+  and 4 `unknown` rows (`xx`, `zz` → null). Consumed as
+  `calendar-supplemental-oracle.json` by
+  `rhoella-rs/tests/calendar_supplemental.rs`,
+  `rhoella-ts/test_calendar_supplemental.ts`, and
+  `rhoella-py/test_calendar_supplemental.py`.
+- **Fixture**: all ports sync their cldr fixture all-from-tag at
+  rhoella-cldr **v0.2.21**.
 
 ## Not in scope
 

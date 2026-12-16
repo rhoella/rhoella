@@ -489,6 +489,24 @@ module Rhoella
     Cldr.currency_fraction(code)
   end
 
+  # The calendar preference list for a locale (rhoella#196): the
+  # territory's ordered list of commonly used CLDR calendars. nil for a
+  # locale the package lacks.
+  def self.calendar_preference(locale = "en-US")
+    return Native.calendar_preference(locale) if Native.active?
+
+    Cldr.calendar_preference(locale)
+  end
+
+  # The hour-cycle preference record for a locale (rhoella#196):
+  # {"preferred" => "h", "allowed" => ["h", "hb", "H", "hB"]}. nil for a
+  # locale the package lacks.
+  def self.time_data(locale = "en-US")
+    return Native.time_data(locale) if Native.active?
+
+    Cldr.time_data(locale)
+  end
+
   # Join already-localized items with the locale's baked listPattern
   # (the host localizes; rhoella only joins).
   def self.list(items, locale: "en-US", conj: "and", style: "standard")
