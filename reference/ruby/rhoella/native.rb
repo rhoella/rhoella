@@ -100,6 +100,14 @@ module Rhoella
         parse(invoke(cldr, :currency_fraction, code.to_s))
       end
 
+      def calendar_preference(locale = "en-US")
+        parse(invoke(cldr, :calendar_preference, locale.to_s))
+      end
+
+      def time_data(locale = "en-US")
+        parse(invoke(cldr, :time_data, locale.to_s))
+      end
+
       def calendar_symbols(locale, calendar = :gregorian)
         parse(invoke(cldr, :calendar_symbols, locale.to_s, calendar.to_s))
       end
