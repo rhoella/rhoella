@@ -143,8 +143,9 @@ locale:, ruleset:)`, `Rhoella.ordinal(n, locale:, ruleset:)`,
 `time_zone_metazone`), `Rhoella.plural_category(n,
 locale:, type:)`, `Rhoella.plural_range(start, stop, locale)`,
 `Rhoella.week_data(locale)`, `Rhoella.currency_fraction(code)`,
-`Rhoella.calendar_preference(locale)`, `Rhoella.time_data(locale)` and
-`Rhoella.list(items, locale:, conj:, style:)`.
+`Rhoella.calendar_preference(locale)`, `Rhoella.time_data(locale)`,
+`Rhoella.day_period_rules(locale)`, `Rhoella.day_period(time, locale, type:)`
+and `Rhoella.list(items, locale:, conj:, style:)`.
 Rule syntax the RBNF evaluator does not implement raises
 `Rhoella::Rbnf::UnsupportedRuleError` — the evaluator renders the
 baked rule shapes (base values, `<<`/`>>`, ruleset references, decimal

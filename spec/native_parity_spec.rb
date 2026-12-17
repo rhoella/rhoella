@@ -130,6 +130,21 @@ RSpec.describe "the Rust engine binding", if: Rhoella::Native.available? do
     end
   end
 
+  it "matches the reference day-period surfaces" do
+    %w[en de ja zh ar es bg sr be xx hi-Latn no].each do |locale|
+      expect(Rhoella::Native.day_period_rules(locale))
+        .to eq(with_ruby_engine { Rhoella::Cldr.day_period_rules(locale) })
+    end
+    %w[en de ja bg es be xx].each do |locale|
+      %w[00:00 03:59 12:00 12:01 23:59].each do |time|
+        expect(Rhoella::Native.day_period(time, locale))
+          .to eq(with_ruby_engine { Rhoella::Cldr.day_period(time, locale) })
+      end
+    end
+    expect(Rhoella::Native.day_period("12:00", "en", :selection))
+      .to eq(with_ruby_engine { Rhoella::Cldr.day_period("12:00", "en", type: :selection) })
+  end
+
   it "matches the reference collation keys and comparisons" do
     pairs = [["a", "b"], ["é", "e"], ["å", "z"], ["ä", "z"], ["日", "月"], ["ﬁ", "fi"]]
     [nil, "de", "sv", "ja", "zh"].each do |locale|

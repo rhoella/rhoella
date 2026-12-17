@@ -3,14 +3,15 @@
 `rhoella#75` (date/time format patterns), `rhoella#76` (relative dates),
 `rhoella#77` (calendar quarters & eras), `rhoella#166` (interval formats),
 `rhoella#169` (non-gregorian calendars), `rhoella#184` (time zone names),
-`rhoella#190` (week data), `rhoella#196` (calendar preference and time data).
+`rhoella#190` (week data), `rhoella#196` (calendar preference and time data),
+`rhoella#199` (day-period rules).
 This document specifies the sealed CLDR temporal artifact families —
 `calendars/`, `date-formats/`, `date-fields/`, `date-intervals/`,
-`time-zones/`, `week-data.json`, `calendar-preferences.json`, `time-data.json`
-plus the global `time-zone-metazones.json` — their exact JSON schemas, lookup
-and composition rules, canonical integer-offset guards across native `i32`
-bindings, single-message loud error laws, cross-leg signatures, and oracle
-gates.
+`time-zones/`, `week-data.json`, `calendar-preferences.json`, `time-data.json`,
+`day-period-rules.json` plus the global `time-zone-metazones.json` — their
+exact JSON schemas, lookup and composition rules, canonical integer-offset
+guards across native `i32` bindings, single-message loud error laws, cross-leg
+signatures, and oracle gates.
 
 ## Boundary: temporal symbols and patterns, never clock formatting
 
@@ -928,6 +929,85 @@ preference.
   `rhoella-py/test_calendar_supplemental.py`.
 - **Fixture**: all ports sync their cldr fixture all-from-tag at
   rhoella-cldr **v0.2.21**.
+
+## Part VIII: Day-period rules (`data/day-period-rules.json`)
+
+`rhoella#199`: the CLDR dayPeriodRuleSet — the per-locale rule tables that map
+a time of day to a named day period ("10:00 at night"), from cldr-core
+supplemental `dayPeriods.json`.
+
+### Artifact schema
+
+```json
+{ "cldr_release": "49.0.0",
+  "locales": {
+    "en": {
+      "format": {
+        "morning1": { "from": "00:00", "before": "12:00" },
+        "afternoon1": { "from": "12:00", "before": "18:00" },
+        "evening1": { "from": "18:00", "before": "21:00" },
+        "night1": { "from": "21:00", "before": "24:00" },
+        "noon": { "at": "12:00" }, "midnight": { "at": "00:00" }
+      },
+      "selection": { … }
+    },
+    "bg": { "format": { "night1": { "from": "22:00", "before": "04:00" }, … } } } }
+```
+
+- 89 CLDR locale keys (language-level; `hi-Latn`, `und`, `no` included).
+- A rule is either a fixed point (`at`: `noon` 12:00, `midnight` 00:00) or the
+  half-open interval `[from, before)`. `"before": "24:00"` is the end of the
+  day; `from > before` is a midnight-spanning interval (`bg` night1
+  `from: "22:00"`, `before: "04:00"`; `ja` night2 `from: "23:00"`,
+  `before: "04:00"`).
+- The bake validates the shapes and that the interval rules partition the
+  24-hour day exactly (each minute covered once).
+- The `format` and `selection` tables are the CLDR two kinds (TR35 calls the
+  second the stand-alone type); `selection` mostly lacks the fixed `at`
+  points (`gsw` keeps `midnight`).
+- 43,498 bytes at CLDR 49.
+
+### `day_period_rules(locale = "en-US")`
+
+The `{"format" => {...}, "selection" => {...}}` record through the subtag
+ladder (`en-GB` → `en`, `zh-Hant` → `zh`; `hi-Latn`, `no`, `und` are direct
+keys). `nil` for a locale the package lacks (e.g. `be`, `bo`, `eo`, `ga`,
+`mt`, `xh`, or an unknown locale).
+
+### `day_period(time, locale = "en-US", type: :format)`
+
+Maps a `"HH:MM"` 24-hour time (00:00–23:59) to its day-period name:
+
+1. The locale's rule table via the ladder; with none (no rules for the
+   locale, or an unknown locale) the TR35 fallback applies — `am` before
+   12:00, `pm` from 12:00.
+2. Otherwise the fixed `at` point first: `en` 12:00 → `noon`, 00:00 →
+   `midnight`.
+3. Then the covering interval (`from <= t < before`, wrap when from > before):
+   `en` 12:01 → `afternoon1`, 21:00 → `night1`; `bg` 23:00 → `night1`.
+
+`type` selects the format (default) or selection table (`en` 12:00 →
+`afternoon1` in selection). Unknown type → `CldrError: unknown day period
+rule type "<t>" (format, selection)`; malformed time → `CldrError: invalid
+time "<t>" (HH:MM, 00:00-23:59)`.
+
+### Cross-leg API surface (day periods)
+
+| Surface | Ruby | Rust (`cldr_data`) | TypeScript | Python |
+|---|---|---|---|---|
+| Day-period rules | `day_period_rules(locale = "en-US")` | `day_period_rules(locale) -> Result<Option<Value>>` | `dayPeriodRules(locale?)` | `day_period_rules(locale="en-US")` |
+| Day period | `day_period(time, locale = "en-US", type: :format)` | `day_period(time, locale, rule_type) -> Result<String>` | `dayPeriod(time, locale?, type?)` | `day_period(time, locale="en-US", type="format")` |
+
+### Verification (day periods)
+
+- **Oracle**: `tools/day_periods_oracle.rb` — **1,523 cases**: 96 baked-locale
+  + 7 ladder + 2 unknown `rules` rows; the 96 baked locales × 14 times
+  `day_period` format grid, 9 locales × 6 times selection rows, the ladder
+  and the unknown-locale am/pm fallback. Consumed as
+  `day-periods-oracle.json` by `rhoella-rs/tests/day_periods.rs`,
+  `rhoella-ts/test_day_periods.ts`, and `rhoella-py/test_day_periods.py`.
+- **Fixture**: all ports sync their cldr fixture all-from-tag at
+  rhoella-cldr **v0.2.22**.
 
 ## Not in scope
 

@@ -507,6 +507,25 @@ module Rhoella
     Cldr.time_data(locale)
   end
 
+  # The day-period rule tables for a locale (rhoella#199): the
+  # {"format" => {...}, "selection" => {...}} record. nil for a locale
+  # the package lacks.
+  def self.day_period_rules(locale = "en-US")
+    return Native.day_period_rules(locale) if Native.active?
+
+    Cldr.day_period_rules(locale)
+  end
+
+  # The day period for a time of day (rhoella#199): a "HH:MM" 24-hour
+  # time mapped through the locale's rule table — the fixed `at` points
+  # first, then the covering interval; a locale without a rule table
+  # (or an unknown locale) falls back to am/pm per TR35.
+  def self.day_period(time, locale = "en-US", type: :format)
+    return Native.day_period(time, locale, type) if Native.active?
+
+    Cldr.day_period(time, locale, type: type)
+  end
+
   # Join already-localized items with the locale's baked listPattern
   # (the host localizes; rhoella only joins).
   def self.list(items, locale: "en-US", conj: "and", style: "standard")
