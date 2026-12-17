@@ -173,6 +173,20 @@ RSpec.describe "the Rust engine binding", if: Rhoella::Native.available? do
     end
   end
 
+  it "matches the reference likely-subtags surfaces" do
+    %w[en en-US zh zh-TW zh-Hant zh-Hant-TW sr-ME de-Latn-DE und und-TW
+       und-Arab-AF en-ZZ en-Latn-ZZ EN-us en_US abq-TR xx xx-YY].each do |locale|
+      expect(Rhoella::Native.maximize_locale(locale))
+        .to eq(with_ruby_engine { Rhoella::Cldr.maximize_locale(locale) })
+      expect(Rhoella::Native.minimize_locale(locale))
+        .to eq(with_ruby_engine { Rhoella::Cldr.minimize_locale(locale) })
+      expect(Rhoella::Native.minimize_locale(locale, "script"))
+        .to eq(with_ruby_engine { Rhoella::Cldr.minimize_locale(locale, favor: "script") })
+    end
+    expect { Rhoella::Native.minimize_locale("en", "x") }
+      .to raise_error(Rhoella::CldrError, 'unknown minimize favor "x" (region, script)')
+  end
+
   it "matches the reference collation keys and comparisons" do
     pairs = [["a", "b"], ["é", "e"], ["å", "z"], ["ä", "z"], ["日", "月"], ["ﬁ", "fi"]]
     [nil, "de", "sv", "ja", "zh"].each do |locale|

@@ -4,6 +4,10 @@ Every notable change is documented here, newest first. The GitHub
 Release objects are the canonical record — this file mirrors them
 (rhoella/rhoella).
 
+## [v0.3.41](https://github.com/rhoella/rhoella/releases/tag/v0.3.41) — 2026-12-17
+
+The likely subtags (rhoella/rhoella#209): `Rhoella.maximize_locale(locale = "en-US")` returns TR35's Add Likely Subtags — the most likely full lang-Script-Region form (`zh-TW` → `zh-Hant-TW`, `und-Arab-AF` → `fa-Arab-AF`, `en-ZZ` → `en-Latn-US`; `nil` when no lookup entry matches) — and `Rhoella.minimize_locale(locale = "en-US", favor: "region")` the reverse (Remove Likely Subtags), with `favor: "script"` flipping the trial order; an unknown favor is loud. The vendor fixture moves to rhoella-cldr **v0.2.25**; the magnus bridge dispatches through the Rust core 0.3.38; the 1,156-case oracle pins the four legs; `docs/locale-data-package.md` documents the family and the widened inventory (1,042 artifacts).
+
 ## [v0.3.40](https://github.com/rhoella/rhoella/releases/tag/v0.3.40) — 2026-12-17
 
 The parent locales (rhoella/rhoella#206): `Rhoella.parent_locale(locale = "en-US")` returns the CLDR parent of a locale per the TR35 inheritance — the explicit parentLocale override when one is registered (`en-AU` → `en-001`, `zh-Hant-MO` → `zh-Hant-HK`, `hi-Latn` → `en-IN`), else the nonlikelyScript rule (`ru-Latn` → `und`), else the default truncation (`en-Latn-US` → `en-Latn`, `en` → `und`); always a string. `Rhoella.collation_parent(locale)` reads the collation-component overrides (`yue` → `zh-Hant`) or `nil`. The vendor fixture moves to rhoella-cldr **v0.2.24**; the magnus bridge dispatches through the Rust core 0.3.37; the 359-case oracle pins the four legs; `docs/locale-data-package.md` documents the family and the widened inventory (1,041 artifacts).

@@ -52,6 +52,11 @@ module Rhoella
       power pressure speed temperature volume year-duration
     ].freeze
 
+    # The likely-subtags minimization favor values (rhoella/rhoella#209):
+    # TR35's Remove Likely Subtags — the default order (region first) or
+    # the script-favoring order.
+    MINIMIZE_FAVORS = %w[region script].freeze
+
     class << self
       # The explicit data-path seam (hosts/tests): point the loader at a
       # sealed package directory, bypassing the gem/ENV resolution.
@@ -287,6 +292,78 @@ module Rhoella
       def collation_parent(locale = "en-US")
         table = load_artifact("parent-locales.json")["collations"]
         table[locale.to_s.tr("_", "-")]
+      end
+
+      # The CLDR likely subtags for a locale (rhoella/rhoella#209): TR35's
+      # Add Likely Subtags — the most likely full lang-Script-Region form
+      # (zh-TW -> zh-Hant-TW, und-Arab-AF -> fa-Arab-AF, en-ZZ ->
+      # en-Latn-US, en-Latn-US -> itself). nil when no lookup entry
+      # matches.
+      def maximize_locale(locale = "en-US")
+        table = load_artifact("likely-subtags.json")["likely_subtags"]
+        maximize_locale_in(table, locale)
+      end
+
+      # The CLDR likely subtags minimized (rhoella/rhoella#209): TR35's
+      # Remove Likely Subtags — the shortest trial (language, then
+      # language-region, then language-script; favor: "script" flips the
+      # last two) that maximizes back to the locale's maximum. An unknown
+      # favor is loud; nil when the locale has no likely entry.
+      def minimize_locale(locale = "en-US", favor: "region")
+        name = favor.to_s
+        unless MINIMIZE_FAVORS.include?(name)
+          raise CldrError, "unknown minimize favor #{name.inspect} " \
+                           "(#{MINIMIZE_FAVORS.join(', ')})"
+        end
+        table = load_artifact("likely-subtags.json")["likely_subtags"]
+        maximum = maximize_locale_in(table, locale)
+        return unless maximum
+
+        language, script, region = maximum.split("-")
+        trials = if name == "script"
+                   [language, "#{language}-#{script}", "#{language}-#{region}"]
+                 else
+                   [language, "#{language}-#{region}", "#{language}-#{script}"]
+                 end
+        trials.find { |trial| maximize_locale_in(table, trial) == maximum } || maximum
+      end
+
+      private def maximize_locale_in(table, locale)
+        language, script, region = parse_locale_id(locale)
+        return if language.empty?
+        return [language, script, region].join("-") if language != "und" && script && region
+
+        keys = []
+        keys << [language, script, region].join("-") if script && region
+        keys << [language, script].join("-") if script
+        keys << [language, region].join("-") if region
+        keys << language
+        match = keys.filter_map { |key| table[key] }.first
+        return unless match
+
+        m_language, m_script, m_region = match.split("-")
+        [
+          language == "und" ? m_language : language,
+          script || m_script,
+          region || m_region
+        ].join("-")
+      end
+
+      private def parse_locale_id(locale)
+        parts = locale.to_s.tr("_", "-").split("-")
+        language = (parts[0] || "").downcase
+        script = nil
+        region = nil
+        parts[1..].each do |part|
+          if script.nil? && part.match?(/\A[A-Za-z]{4}\z/)
+            script = part.capitalize
+          elsif region.nil? && (part.match?(/\A[A-Za-z]{2}\z/) || part.match?(/\A[0-9]{3}\z/))
+            region = part.upcase
+          end
+        end
+        script = nil if script == "Zzzz"
+        region = nil if region == "ZZ"
+        [language, script, region]
       end
 
       # The symbol tables for a calendar in a locale: months, days,

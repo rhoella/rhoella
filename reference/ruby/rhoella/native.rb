@@ -132,6 +132,14 @@ module Rhoella
         invoke(cldr, :collation_parent, locale.to_s)
       end
 
+      def maximize_locale(locale = "en-US")
+        invoke(cldr, :maximize_locale, locale.to_s)
+      end
+
+      def minimize_locale(locale = "en-US", favor = "region")
+        invoke(cldr, :minimize_locale, locale.to_s, favor.to_s)
+      end
+
       def calendar_symbols(locale, calendar = :gregorian)
         parse(invoke(cldr, :calendar_symbols, locale.to_s, calendar.to_s))
       end
