@@ -47,6 +47,7 @@ rhoella-cldr/
 │   ├── likely-subtags.json    # 1 file, global
 │   ├── measurement-data.json  # 1 file, all locales
 │   ├── locale-aliases.json    # 1 file, global
+│   ├── numbering-systems.json # 1 file, global
 │   ├── number-symbols.json    # 1 file, all locales
 │   ├── list-patterns.json     # 1 file, all locales
 │   ├── calendars/<locale>.json        # 96 files (17 calendar tables each)
@@ -66,7 +67,7 @@ rhoella-cldr/
 └── python/ rust/ …            # the per-registry wrapper packages
 ```
 
-At CLDR 49.0.0 the inventory is **1,044 artifacts, 28,965,809 bytes**:
+At CLDR 49.0.0 the inventory is **1,045 artifacts, 28,985,093 bytes**:
 
 | family | files | bytes | baked by |
 |---|---|---:|---:|
@@ -96,7 +97,8 @@ At CLDR 49.0.0 the inventory is **1,044 artifacts, 28,965,809 bytes**:
 | `likely-subtags.json` | 1 | 159,315 | `tools/bake_likely_subtags.rb` |
 | `measurement-data.json` | 1 | 13,400 | `tools/bake_measurement_data.rb` |
 | `locale-aliases.json` | 1 | 70,351 | `tools/bake_locale_aliases.rb` |
-| `delta.json` | 1 | 223 | `tools/bake_delta.rb` |
+| `numbering-systems.json` | 1 | 19,281 | `tools/bake_numbering_systems.rb` |
+| `delta.json` | 1 | 224 | `tools/bake_delta.rb` |
 
 The locale set is `BAKE_LOCALES` in `tools/bake_cldr.rb` — THE checked-in
 constant, the union of three named tiers:

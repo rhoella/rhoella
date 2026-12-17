@@ -163,6 +163,32 @@ fn canonical_locale_inner(locale: String) -> Result<String, Error> {
     rhoella::cldr_data::canonical_locale(&locale).map_err(|e| core_error(&ruby, e))
 }
 
+fn numbering_system_inner(code: String) -> Result<Option<String>, Error> {
+    let ruby = Ruby::get().expect("ruby initialized");
+    rhoella::cldr_data::numbering_system(&code)
+        .map(|value| value.map(|v| v.to_string()))
+        .map_err(|e| core_error(&ruby, e))
+}
+
+fn numbering_systems_inner() -> Result<String, Error> {
+    let ruby = Ruby::get().expect("ruby initialized");
+    rhoella::cldr_data::numbering_systems()
+        .map(|value| value.to_string())
+        .map_err(|e| core_error(&ruby, e))
+}
+
+fn default_numbering_system_inner(locale: String) -> Result<Option<String>, Error> {
+    let ruby = Ruby::get().expect("ruby initialized");
+    rhoella::cldr_data::default_numbering_system(&locale).map_err(|e| core_error(&ruby, e))
+}
+
+fn other_numbering_systems_inner(locale: String) -> Result<Option<String>, Error> {
+    let ruby = Ruby::get().expect("ruby initialized");
+    rhoella::cldr_data::other_numbering_systems(&locale)
+        .map(|value| value.map(|v| v.to_string()))
+        .map_err(|e| core_error(&ruby, e))
+}
+
 fn calendar_symbols_inner(locale: String, calendar: String) -> Result<Option<String>, Error> {
     let ruby = Ruby::get().expect("ruby initialized");
     rhoella::cldr_data::calendar_symbols_in(&locale, &calendar)
@@ -523,6 +549,10 @@ fn init(ruby: &Ruby) -> Result<(), Error> {
     cldr.define_module_function("maximize_locale", function!(maximize_locale_inner, 1))?;
     cldr.define_module_function("minimize_locale", function!(minimize_locale_inner, 2))?;
     cldr.define_module_function("canonical_locale", function!(canonical_locale_inner, 1))?;
+    cldr.define_module_function("numbering_system", function!(numbering_system_inner, 1))?;
+    cldr.define_module_function("numbering_systems", function!(numbering_systems_inner, 0))?;
+    cldr.define_module_function("default_numbering_system", function!(default_numbering_system_inner, 1))?;
+    cldr.define_module_function("other_numbering_systems", function!(other_numbering_systems_inner, 1))?;
     cldr.define_module_function("calendar_symbols", function!(calendar_symbols_inner, 2))?;
     cldr.define_module_function("list_patterns", function!(list_patterns_inner, 0))?;
     cldr.define_module_function("list", function!(list_inner, 4))?;

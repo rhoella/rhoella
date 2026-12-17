@@ -492,6 +492,45 @@ module Rhoella
         parts.join("-")
       end
 
+      # The numbering-system registry record for a code (rhoella/rhoella#218):
+      # {"type" => "numeric", "digits" => "0123456789"} for the numeric
+      # systems, {"type" => "algorithmic", "rules" => "roman-upper"} for the
+      # algorithmic ones — from the global numbering-systems.json registry.
+      # nil for an unknown code.
+      def numbering_system(code)
+        load_artifact("numbering-systems.json")["systems"][code.to_s]
+      end
+
+      # The whole numbering-system registry (rhoella/rhoella#218): code →
+      # record across the 97 CLDR systems (78 numeric, 19 algorithmic).
+      def numbering_systems
+        load_artifact("numbering-systems.json")["systems"]
+      end
+
+      # The locale's default numbering system (rhoella/rhoella#218): the
+      # defaultNumberingSystem id from the per-locale record (bn → beng,
+      # my → mymr, ar → latn) through the locale ladder. nil for a locale
+      # the package lacks.
+      def default_numbering_system(locale = "en-US")
+        record = numbering_system_locale(locale)
+        record && record["default_numbering_system"]
+      end
+
+      # The locale's alternative numbering systems (rhoella/rhoella#218):
+      # the otherNumberingSystems map — native / traditional / finance
+      # (zh → {"native" => "hanidec", "traditional" => "hans", "finance" =>
+      # "hansfin"}) through the locale ladder. nil for a locale the package
+      # lacks.
+      def other_numbering_systems(locale = "en-US")
+        record = numbering_system_locale(locale)
+        record && record["other_numbering_systems"]
+      end
+
+      private def numbering_system_locale(locale)
+        table = load_artifact("numbering-systems.json")["locales"]
+        table[resolve(locale, table.keys)]
+      end
+
       # The symbol tables for a calendar in a locale: months, days,
       # dayPeriods, quarters, eras — the gregorian table by default
       # (rhoella/rhoella#169 widens the surface to the sixteen
