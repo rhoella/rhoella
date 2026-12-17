@@ -194,6 +194,15 @@ RSpec.describe "the Rust engine binding", if: Rhoella::Native.available? do
     end
   end
 
+  it "matches the reference locale-alias surface" do
+    %w[iw in ji sh sh-RS en-UK ru-SU en-SU uk-SU und-hepburn-heploc
+       ja-Latn-hepburn-heploc zh-guoyu zh-cmn-Hans i-mingo en-GB-oed EN-us
+       en_US Latn-US und-heploc en-AN pap-AN en-scouse-fonipa].each do |locale|
+      expect(Rhoella::Native.canonical_locale(locale))
+        .to eq(with_ruby_engine { Rhoella::Cldr.canonical_locale(locale) })
+    end
+  end
+
   it "matches the reference collation keys and comparisons" do
     pairs = [["a", "b"], ["é", "e"], ["å", "z"], ["ä", "z"], ["日", "月"], ["ﬁ", "fi"]]
     [nil, "de", "sv", "ja", "zh"].each do |locale|

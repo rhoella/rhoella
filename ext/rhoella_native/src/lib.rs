@@ -158,6 +158,11 @@ fn minimize_locale_inner(locale: String, favor: String) -> Result<Option<String>
     rhoella::cldr_data::minimize_locale(&locale, &favor).map_err(|e| core_error(&ruby, e))
 }
 
+fn canonical_locale_inner(locale: String) -> Result<String, Error> {
+    let ruby = Ruby::get().expect("ruby initialized");
+    rhoella::cldr_data::canonical_locale(&locale).map_err(|e| core_error(&ruby, e))
+}
+
 fn calendar_symbols_inner(locale: String, calendar: String) -> Result<Option<String>, Error> {
     let ruby = Ruby::get().expect("ruby initialized");
     rhoella::cldr_data::calendar_symbols_in(&locale, &calendar)
@@ -517,6 +522,7 @@ fn init(ruby: &Ruby) -> Result<(), Error> {
     cldr.define_module_function("collation_parent", function!(collation_parent_inner, 1))?;
     cldr.define_module_function("maximize_locale", function!(maximize_locale_inner, 1))?;
     cldr.define_module_function("minimize_locale", function!(minimize_locale_inner, 2))?;
+    cldr.define_module_function("canonical_locale", function!(canonical_locale_inner, 1))?;
     cldr.define_module_function("calendar_symbols", function!(calendar_symbols_inner, 2))?;
     cldr.define_module_function("list_patterns", function!(list_patterns_inner, 0))?;
     cldr.define_module_function("list", function!(list_inner, 4))?;
