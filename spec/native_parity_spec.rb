@@ -160,6 +160,19 @@ RSpec.describe "the Rust engine binding", if: Rhoella::Native.available? do
       .to raise_error(Rhoella::CldrError, /unknown unit category "bogus"/)
   end
 
+  it "matches the reference parent-locale surfaces" do
+    %w[en en-GB en-001 en-AU es-419 es-AR pt-AO zh-Hant zh-Hant-TW
+       zh-Hant-MO hi-Latn sr-Latn sr-Latn-RS nb und xx ru-Latn en-Latn
+       en-Latn-US fr-Cyrl en_US].each do |locale|
+      expect(Rhoella::Native.parent_locale(locale))
+        .to eq(with_ruby_engine { Rhoella::Cldr.parent_locale(locale) })
+    end
+    %w[yue yue-CN yue-Hans yue-Hant zh en].each do |locale|
+      expect(Rhoella::Native.collation_parent(locale))
+        .to eq(with_ruby_engine { Rhoella::Cldr.collation_parent(locale) })
+    end
+  end
+
   it "matches the reference collation keys and comparisons" do
     pairs = [["a", "b"], ["é", "e"], ["å", "z"], ["ä", "z"], ["日", "月"], ["ﬁ", "fi"]]
     [nil, "de", "sv", "ja", "zh"].each do |locale|

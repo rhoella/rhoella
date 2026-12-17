@@ -131,6 +131,16 @@ fn unit_preference_inner(
         .map_err(|e| core_error(&ruby, e))
 }
 
+fn parent_locale_inner(locale: String) -> Result<String, Error> {
+    let ruby = Ruby::get().expect("ruby initialized");
+    rhoella::cldr_data::parent_locale(&locale).map_err(|e| core_error(&ruby, e))
+}
+
+fn collation_parent_inner(locale: String) -> Result<Option<String>, Error> {
+    let ruby = Ruby::get().expect("ruby initialized");
+    rhoella::cldr_data::collation_parent(&locale).map_err(|e| core_error(&ruby, e))
+}
+
 fn calendar_symbols_inner(locale: String, calendar: String) -> Result<Option<String>, Error> {
     let ruby = Ruby::get().expect("ruby initialized");
     rhoella::cldr_data::calendar_symbols_in(&locale, &calendar)
@@ -485,6 +495,8 @@ fn init(ruby: &Ruby) -> Result<(), Error> {
     cldr.define_module_function("day_period", function!(day_period_inner, 3))?;
     cldr.define_module_function("unit_preferences", function!(unit_preferences_inner, 1))?;
     cldr.define_module_function("unit_preference", function!(unit_preference_inner, 3))?;
+    cldr.define_module_function("parent_locale", function!(parent_locale_inner, 1))?;
+    cldr.define_module_function("collation_parent", function!(collation_parent_inner, 1))?;
     cldr.define_module_function("calendar_symbols", function!(calendar_symbols_inner, 2))?;
     cldr.define_module_function("list_patterns", function!(list_patterns_inner, 0))?;
     cldr.define_module_function("list", function!(list_inner, 4))?;

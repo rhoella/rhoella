@@ -545,6 +545,23 @@ module Rhoella
     Cldr.unit_preference(category, locale, usage: usage)
   end
 
+  # The CLDR parent of a locale (rhoella#206): the explicit parentLocale
+  # override when present, else the nonlikelyScript rule, else the default
+  # truncation. Always a string (the chain ends at und).
+  def self.parent_locale(locale = "en-US")
+    return Native.parent_locale(locale) if Native.active?
+
+    Cldr.parent_locale(locale)
+  end
+
+  # The collation-component parent of a locale (rhoella#206): the CLDR
+  # parentLocale overrides for collation data, or nil.
+  def self.collation_parent(locale = "en-US")
+    return Native.collation_parent(locale) if Native.active?
+
+    Cldr.collation_parent(locale)
+  end
+
   # Join already-localized items with the locale's baked listPattern
   # (the host localizes; rhoella only joins).
   def self.list(items, locale: "en-US", conj: "and", style: "standard")

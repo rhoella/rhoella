@@ -124,6 +124,14 @@ module Rhoella
         parse(invoke(cldr, :unit_preference, category.to_s, locale.to_s, usage.to_s))
       end
 
+      def parent_locale(locale = "en-US")
+        invoke(cldr, :parent_locale, locale.to_s)
+      end
+
+      def collation_parent(locale = "en-US")
+        invoke(cldr, :collation_parent, locale.to_s)
+      end
+
       def calendar_symbols(locale, calendar = :gregorian)
         parse(invoke(cldr, :calendar_symbols, locale.to_s, calendar.to_s))
       end
