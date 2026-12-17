@@ -79,6 +79,13 @@ fn week_data_inner(locale: String) -> Result<Option<String>, Error> {
         .map_err(|e| core_error(&ruby, e))
 }
 
+fn measurement_data_inner(locale: String) -> Result<Option<String>, Error> {
+    let ruby = Ruby::get().expect("ruby initialized");
+    rhoella::cldr_data::measurement_data(&locale)
+        .map(|value| value.map(|v| v.to_string()))
+        .map_err(|e| core_error(&ruby, e))
+}
+
 fn currency_fraction_inner(code: String) -> Result<String, Error> {
     let ruby = Ruby::get().expect("ruby initialized");
     rhoella::cldr_data::currency_fraction(&code)
@@ -498,6 +505,7 @@ fn init(ruby: &Ruby) -> Result<(), Error> {
     cldr.define_module_function("plural_category", function!(plural_category_inner, 3))?;
     cldr.define_module_function("plural_range", function!(plural_range_inner, 3))?;
     cldr.define_module_function("week_data", function!(week_data_inner, 1))?;
+    cldr.define_module_function("measurement_data", function!(measurement_data_inner, 1))?;
     cldr.define_module_function("currency_fraction", function!(currency_fraction_inner, 1))?;
     cldr.define_module_function("calendar_preference", function!(calendar_preference_inner, 1))?;
     cldr.define_module_function("time_data", function!(time_data_inner, 1))?;

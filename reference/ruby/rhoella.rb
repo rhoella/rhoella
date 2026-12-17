@@ -480,6 +480,15 @@ module Rhoella
     Cldr.week_data(locale)
   end
 
+  # The measurement vocabulary for a locale (rhoella#212): the resolved
+  # record — region, measurement_system, temperature_system, paper_size.
+  # nil for a locale the package lacks.
+  def self.measurement_data(locale = "en-US")
+    return Native.measurement_data(locale) if Native.active?
+
+    Cldr.measurement_data(locale)
+  end
+
   # The currency fraction metadata for a code (rhoella#193): the resolved
   # record — digits, rounding, cash_digits, cash_rounding. A code the
   # table does not list falls to the default record; never nil.

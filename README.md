@@ -149,7 +149,8 @@ locale:, type:)`, `Rhoella.plural_range(start, stop, locale)`,
 `Rhoella.unit_preference(category, locale, usage:)`,
 `Rhoella.parent_locale(locale)`, `Rhoella.collation_parent(locale)`,
 `Rhoella.maximize_locale(locale)`,
-`Rhoella.minimize_locale(locale, favor:)`
+`Rhoella.minimize_locale(locale, favor:)`,
+`Rhoella.measurement_data(locale)`
 and `Rhoella.list(items, locale:, conj:, style:)`.
 Rule syntax the RBNF evaluator does not implement raises
 `Rhoella::Rbnf::UnsupportedRuleError` — the evaluator renders the
