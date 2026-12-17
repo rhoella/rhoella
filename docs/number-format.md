@@ -100,6 +100,72 @@ A consumer renders grouping only when the integer part is long enough:
 not — `minimumGroupingDigits: 1` means "don't group a number shorter than the
 group width itself").
 
+## Numbering systems — the registry and the per-locale defaults
+
+`rhoella#218` — the CLDR **numbering systems** family: one global artifact
+`numbering-systems.json` (19,281 bytes at CLDR 49) baked by
+`tools/bake_numbering_systems.rb` from `cldr-core` supplemental
+`numberingSystems.json` plus `cldr-numbers-full`'s per-locale `numbers.json`:
+
+```json
+{ "cldr_release": "49.0.0",
+  "systems": {
+    "latn":  { "type": "numeric", "digits": "0123456789" },
+    "arab":  { "type": "numeric", "digits": "٠١٢٣٤٥٦٧٨٩" },
+    "roman": { "type": "algorithmic", "rules": "roman-upper" },
+    "hans":  { "type": "algorithmic", "rules": "zh/SpelloutRules/spellout-cardinal" },
+    … 97 systems … },
+  "locales": {
+    "en": { "cldr_release": "49.0.0", "locale": "en",
+            "default_numbering_system": "latn",
+            "other_numbering_systems": { "native": "latn" } },
+    "zh": { "locale": "zh", "default_numbering_system": "latn",
+            "other_numbering_systems": { "native": "hanidec",
+                                         "traditional": "hans",
+                                         "finance": "hansfin" } },
+    … 96 baked locales … } }
+```
+
+- **`systems`** — the 97-system registry: 78 numeric (the 10-character
+  `digits` string, astral-plane digits included: `adlm`, `ahom`, `bhks`, …)
+  and 19 algorithmic (the RBNF `rules` reference — a ruleset name like
+  `roman-upper` or an explicit `locale/group/ruleset` path like
+  `zh/SpelloutRules/spellout-cardinal`).
+- **`locales`** — per baked locale the `default_numbering_system` id (from
+  `numbers.json`'s `defaultNumberingSystem`: `en` → `latn`, `bn` → `beng`,
+  `fa` → `arabext`, `mr` → `deva`, `my` → `mymr`) and the
+  `other_numbering_systems` map (`native` on every locale; `traditional`
+  for `ja`, `zh`, `zh-Hant`, `el`, `he`, `hy`, `ka`, `ta`; `finance` for
+  `ja`, `zh`, `zh-Hant`). The subtag ladder applies (`en-US` → `en`,
+  recorded in `inherited_from`).
+
+The surfaces (Ruby names; the ports camelCase them):
+
+```ruby
+Rhoella.numbering_system("arab")     # { "type" => "numeric", "digits" => "٠١٢٣٤٥٦٧٨٩" }
+Rhoella.numbering_system("roman")    # { "type" => "algorithmic", "rules" => "roman-upper" }
+Rhoella.numbering_system("nope")     # nil
+Rhoella.numbering_systems            # the whole 97-code registry map
+Rhoella.default_numbering_system("bn")   # "beng"
+Rhoella.other_numbering_systems("zh")    # { "native" => "hanidec", "traditional" => "hans",
+                                         #   "finance" => "hansfin" }
+```
+
+- `numbering_system(code)` — the registry record for a code; unknown code → nil.
+- `numbering_systems` — the whole registry map (code → record).
+- `default_numbering_system(locale = "en-US")` — the locale's default
+  numbering-system id through the subtag ladder; unknown locale → nil.
+- `other_numbering_systems(locale = "en-US")` — the `native`/`traditional`/
+  `finance` map through the subtag ladder; unknown locale → nil.
+
+**Oracle**: `tools/numbering_systems_oracle.rb` — **312 cases**: the 97
+system records, 5 unknown codes, 96 locales × (default + other), 7 ladder
+locales, 2 unknown locales — plus the whole registry map. Consumed as
+`numbering-systems-oracle.json` by `rhoella-rs/tests/numbering_systems.rs`,
+`rhoella-ts/test_numbering_systems.ts`, and
+`rhoella-py/test_numbering_systems.py`; the port fixtures are all-from-tag
+at rhoella-cldr **v0.2.28**.
+
 ## The `NUMBER` Fluent function
 
 `Functions::DEFAULT["NUMBER"]` — Fluent NUMBER semantics over decimal-string

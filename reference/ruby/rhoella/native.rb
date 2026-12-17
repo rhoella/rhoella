@@ -148,6 +148,22 @@ module Rhoella
         invoke(cldr, :canonical_locale, locale.to_s)
       end
 
+      def numbering_system(code)
+        parse(invoke(cldr, :numbering_system, code.to_s))
+      end
+
+      def numbering_systems
+        parse(invoke(cldr, :numbering_systems))
+      end
+
+      def default_numbering_system(locale = "en-US")
+        invoke(cldr, :default_numbering_system, locale.to_s)
+      end
+
+      def other_numbering_systems(locale = "en-US")
+        parse(invoke(cldr, :other_numbering_systems, locale.to_s))
+      end
+
       def calendar_symbols(locale, calendar = :gregorian)
         parse(invoke(cldr, :calendar_symbols, locale.to_s, calendar.to_s))
       end

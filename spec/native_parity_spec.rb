@@ -203,6 +203,22 @@ RSpec.describe "the Rust engine binding", if: Rhoella::Native.available? do
     end
   end
 
+  it "matches the reference numbering-system surface" do
+    expect(Rhoella::Native.numbering_system("latn"))
+      .to eq(with_ruby_engine { Rhoella::Cldr.numbering_system("latn") })
+    expect(Rhoella::Native.numbering_system("roman"))
+      .to eq(with_ruby_engine { Rhoella::Cldr.numbering_system("roman") })
+    expect(Rhoella::Native.numbering_system("nope")).to be_nil
+    expect(Rhoella::Native.numbering_systems)
+      .to eq(with_ruby_engine { Rhoella::Cldr.numbering_systems })
+    %w[en zh ja bn fa mr my ar en-US zh-Hant-TW fr-FR xx].each do |locale|
+      expect(Rhoella::Native.default_numbering_system(locale))
+        .to eq(with_ruby_engine { Rhoella::Cldr.default_numbering_system(locale) })
+      expect(Rhoella::Native.other_numbering_systems(locale))
+        .to eq(with_ruby_engine { Rhoella::Cldr.other_numbering_systems(locale) })
+    end
+  end
+
   it "matches the reference collation keys and comparisons" do
     pairs = [["a", "b"], ["é", "e"], ["å", "z"], ["ä", "z"], ["日", "月"], ["ﬁ", "fi"]]
     [nil, "de", "sv", "ja", "zh"].each do |locale|

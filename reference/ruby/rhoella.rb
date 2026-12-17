@@ -597,6 +597,43 @@ module Rhoella
     Cldr.canonical_locale(locale)
   end
 
+  # The numbering-system registry record for a code (rhoella#218):
+  # {"type" => "numeric", "digits" => "0123456789"} or
+  # {"type" => "algorithmic", "rules" => "roman-upper"}. nil for an
+  # unknown code.
+  def self.numbering_system(code)
+    return Native.numbering_system(code) if Native.active?
+
+    Cldr.numbering_system(code)
+  end
+
+  # The whole numbering-system registry (rhoella#218): code → record over
+  # the 97 CLDR numbering systems (78 numeric, 19 algorithmic).
+  def self.numbering_systems
+    return Native.numbering_systems if Native.active?
+
+    Cldr.numbering_systems
+  end
+
+  # The locale's default numbering system (rhoella#218): the
+  # defaultNumberingSystem id — bn → beng, my → mymr, ar → latn. nil for
+  # a locale the package lacks.
+  def self.default_numbering_system(locale = "en-US")
+    return Native.default_numbering_system(locale) if Native.active?
+
+    Cldr.default_numbering_system(locale)
+  end
+
+  # The locale's alternative numbering systems (rhoella#218): the
+  # otherNumberingSystems map — native / traditional / finance (zh →
+  # {"native" => "hanidec", "traditional" => "hans", "finance" =>
+  # "hansfin"}). nil for a locale the package lacks.
+  def self.other_numbering_systems(locale = "en-US")
+    return Native.other_numbering_systems(locale) if Native.active?
+
+    Cldr.other_numbering_systems(locale)
+  end
+
   # Join already-localized items with the locale's baked listPattern
   # (the host localizes; rhoella only joins).
   def self.list(items, locale: "en-US", conj: "and", style: "standard")
