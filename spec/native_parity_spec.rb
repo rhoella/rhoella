@@ -219,6 +219,20 @@ RSpec.describe "the Rust engine binding", if: Rhoella::Native.available? do
     end
   end
 
+  it "matches the reference territory-containment surface" do
+    %w[001 003 005 019 021 EU UN 155 QO].each do |code|
+      expect(Rhoella::Native.territory_containment(code))
+        .to eq(with_ruby_engine { Rhoella::Cldr.territory_containment(code) })
+      expect(Rhoella::Native.territory_contains(code))
+        .to eq(with_ruby_engine { Rhoella::Cldr.territory_contains(code) })
+    end
+    expect(Rhoella::Native.territory_containment("US")).to be_nil
+    %w[001 US 005 019 DE AT 155 ZZ].each do |code|
+      expect(Rhoella::Native.territory_containers(code))
+        .to eq(with_ruby_engine { Rhoella::Cldr.territory_containers(code) })
+    end
+  end
+
   it "matches the reference collation keys and comparisons" do
     pairs = [["a", "b"], ["é", "e"], ["å", "z"], ["ä", "z"], ["日", "月"], ["ﬁ", "fi"]]
     [nil, "de", "sv", "ja", "zh"].each do |locale|

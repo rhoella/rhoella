@@ -634,6 +634,33 @@ module Rhoella
     Cldr.other_numbering_systems(locale)
   end
 
+  # The territory containment record for a code (rhoella#221): the
+  # container record — "contains", the "grouping" / "deprecated" status
+  # lists and "is_grouping" on the six grouping containers. nil for an
+  # unknown code.
+  def self.territory_containment(code)
+    return Native.territory_containment(code) if Native.active?
+
+    Cldr.territory_containment(code)
+  end
+
+  # The codes a territory container contains (rhoella#221): the record's
+  # "contains" list — 001 → 019 002 150 142 009. nil for an unknown code.
+  def self.territory_contains(code)
+    return Native.territory_contains(code) if Native.active?
+
+    Cldr.territory_contains(code)
+  end
+
+  # The containers a territory code is contained in (rhoella#221): the
+  # inverse of the containment map — US → ["021", "UN"], 005 →
+  # ["019", "419"]. Sorted; empty for a code no container carries.
+  def self.territory_containers(code)
+    return Native.territory_containers(code) if Native.active?
+
+    Cldr.territory_containers(code)
+  end
+
   # Join already-localized items with the locale's baked listPattern
   # (the host localizes; rhoella only joins).
   def self.list(items, locale: "en-US", conj: "and", style: "standard")

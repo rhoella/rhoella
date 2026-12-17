@@ -531,6 +531,34 @@ module Rhoella
         table[resolve(locale, table.keys)]
       end
 
+      # The territory containment record for a code (rhoella/rhoella#221):
+      # the container record — "contains" (the contained codes), the
+      # "grouping" / "deprecated" status child lists where CLDR gives them
+      # and the "is_grouping" flag on the six grouping containers (003,
+      # 202, 419, EU, EZ, UN) — from the global territory-containment.json
+      # map. nil for an unknown code.
+      def territory_containment(code)
+        load_artifact("territory-containment.json")["containers"][code.to_s]
+      end
+
+      # The codes a territory container contains (rhoella/rhoella#221):
+      # the record's "contains" list — 001 → 019 002 150 142 009; 021 →
+      # BM CA GL PM US. nil for an unknown code.
+      def territory_contains(code)
+        record = territory_containment(code)
+        record && record["contains"]
+      end
+
+      # The containers a territory code is contained in
+      # (rhoella/rhoella#221): the inverse of the containment map — US →
+      # ["021", "UN"], 005 → ["019", "419"], 019 → ["001"]. Sorted; an
+      # empty array for a code no container carries.
+      def territory_containers(code)
+        code = code.to_s
+        containers = load_artifact("territory-containment.json")["containers"]
+        containers.keys.select { |key| containers[key]["contains"].include?(code) }.sort.freeze
+      end
+
       # The symbol tables for a calendar in a locale: months, days,
       # dayPeriods, quarters, eras — the gregorian table by default
       # (rhoella/rhoella#169 widens the surface to the sixteen

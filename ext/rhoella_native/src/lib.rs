@@ -189,6 +189,27 @@ fn other_numbering_systems_inner(locale: String) -> Result<Option<String>, Error
         .map_err(|e| core_error(&ruby, e))
 }
 
+fn territory_containment_inner(code: String) -> Result<Option<String>, Error> {
+    let ruby = Ruby::get().expect("ruby initialized");
+    rhoella::cldr_data::territory_containment(&code)
+        .map(|value| value.map(|v| v.to_string()))
+        .map_err(|e| core_error(&ruby, e))
+}
+
+fn territory_contains_inner(code: String) -> Result<Option<String>, Error> {
+    let ruby = Ruby::get().expect("ruby initialized");
+    rhoella::cldr_data::territory_contains(&code)
+        .map(|value| value.map(|v| v.to_string()))
+        .map_err(|e| core_error(&ruby, e))
+}
+
+fn territory_containers_inner(code: String) -> Result<String, Error> {
+    let ruby = Ruby::get().expect("ruby initialized");
+    rhoella::cldr_data::territory_containers(&code)
+        .map(|value| serde_json::to_string(&value).expect("territory containers serialize"))
+        .map_err(|e| core_error(&ruby, e))
+}
+
 fn calendar_symbols_inner(locale: String, calendar: String) -> Result<Option<String>, Error> {
     let ruby = Ruby::get().expect("ruby initialized");
     rhoella::cldr_data::calendar_symbols_in(&locale, &calendar)
@@ -553,6 +574,9 @@ fn init(ruby: &Ruby) -> Result<(), Error> {
     cldr.define_module_function("numbering_systems", function!(numbering_systems_inner, 0))?;
     cldr.define_module_function("default_numbering_system", function!(default_numbering_system_inner, 1))?;
     cldr.define_module_function("other_numbering_systems", function!(other_numbering_systems_inner, 1))?;
+    cldr.define_module_function("territory_containment", function!(territory_containment_inner, 1))?;
+    cldr.define_module_function("territory_contains", function!(territory_contains_inner, 1))?;
+    cldr.define_module_function("territory_containers", function!(territory_containers_inner, 1))?;
     cldr.define_module_function("calendar_symbols", function!(calendar_symbols_inner, 2))?;
     cldr.define_module_function("list_patterns", function!(list_patterns_inner, 0))?;
     cldr.define_module_function("list", function!(list_inner, 4))?;
