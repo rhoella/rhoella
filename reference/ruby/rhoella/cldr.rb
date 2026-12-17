@@ -41,6 +41,10 @@ module Rhoella
     TIME_ZONE_WIDTHS = %w[long short].freeze
     TIME_ZONE_KINDS = %w[generic standard daylight].freeze
 
+    # The day-period rule table kinds (rhoella/rhoella#199): the CLDR
+    # dayPeriodRuleSet variants.
+    DAY_PERIOD_TYPES = %w[format selection].freeze
+
     class << self
       # The explicit data-path seam (hosts/tests): point the loader at a
       # sealed package directory, bypassing the gem/ENV resolution.
@@ -144,6 +148,67 @@ module Rhoella
       def time_data(locale = "en-US")
         table = load_artifact("time-data.json")["locales"]
         table[resolve(locale, table.keys)]
+      end
+
+      # The day-period rule tables for a locale (rhoella/rhoella#199): the
+      # {"format" => {...}, "selection" => {...}} record from the global
+      # day-period-rules.json map through the locale ladder. nil for a
+      # locale the package lacks.
+      def day_period_rules(locale = "en-US")
+        table = load_artifact("day-period-rules.json")["locales"]
+        table[resolve(locale, table.keys)]
+      end
+
+      # The day period for a time of day (rhoella/rhoella#199): a "HH:MM"
+      # 24-hour time (00:00-23:59) mapped through the locale's rule table —
+      # the fixed `at` points (noon, midnight) first, then the covering
+      # `from`/`before` interval (midnight-spanning allowed); a locale with
+      # no rule table (or an unknown locale) takes the TR35 fallback: am
+      # before 12:00, pm from 12:00. `type` selects the format (default) or
+      # selection table; an unknown type or a malformed time is a loud
+      # CldrError.
+      def day_period(time, locale = "en-US", type: :format)
+        kind = day_period_type(type)
+        minutes = day_period_minutes(time)
+        table = day_period_rules(locale)&.fetch(kind)
+        return minutes < 720 ? "am" : "pm" unless table
+
+        table.each do |name, rule|
+          return name if rule["at"] && day_period_minutes(rule["at"]) == minutes
+        end
+        table.each do |name, rule|
+          next unless rule["from"]
+
+          from = day_period_minutes(rule["from"])
+          before = day_period_minutes(rule["before"], allow_24: true)
+          hit = if before > from
+                  minutes >= from && minutes < before
+                else
+                  minutes >= from || minutes < before
+                end
+          return name if hit
+        end
+        minutes < 720 ? "am" : "pm"
+      end
+
+      private def day_period_type(type)
+        name = type.to_s
+        unless DAY_PERIOD_TYPES.include?(name)
+          raise CldrError, "unknown day period rule type #{name.inspect} (format, selection)"
+        end
+        name
+      end
+
+      private def day_period_minutes(time, allow_24: false)
+        match = /\A(\d{2}):(\d{2})\z/.match(time.to_s)
+        hour = match && match[1].to_i
+        minute = match && match[2].to_i
+        valid = match && minute <= 59 &&
+                (hour <= 23 || (allow_24 && hour == 24 && minute.zero?))
+        unless valid
+          raise CldrError, "invalid time #{time.to_s.inspect} (HH:MM, 00:00-23:59)"
+        end
+        hour * 60 + minute
       end
 
       # The symbol tables for a calendar in a locale: months, days,

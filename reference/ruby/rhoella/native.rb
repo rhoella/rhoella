@@ -108,6 +108,14 @@ module Rhoella
         parse(invoke(cldr, :time_data, locale.to_s))
       end
 
+      def day_period_rules(locale = "en-US")
+        parse(invoke(cldr, :day_period_rules, locale.to_s))
+      end
+
+      def day_period(time, locale = "en-US", type = :format)
+        invoke(cldr, :day_period, time.to_s, locale.to_s, type.to_s)
+      end
+
       def calendar_symbols(locale, calendar = :gregorian)
         parse(invoke(cldr, :calendar_symbols, locale.to_s, calendar.to_s))
       end

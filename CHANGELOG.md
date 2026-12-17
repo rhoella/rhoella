@@ -4,6 +4,10 @@ Every notable change is documented here, newest first. The GitHub
 Release objects are the canonical record — this file mirrors them
 (rhoella/rhoella).
 
+## [v0.3.38](https://github.com/rhoella/rhoella/releases/tag/v0.3.38) — 2026-12-17
+
+The day-period rules (rhoella/rhoella#199): `Rhoella.day_period_rules(locale = "en-US")` reads the `{format, selection}` rule table record, and `Rhoella.day_period(time, locale = "en-US", type: :format)` maps a `"HH:MM"` 24-hour time to its day period — the fixed `at` points first (noon, midnight), then the covering `from`/`before` interval (midnight-spanning allowed); a locale without a rule table (or an unknown locale) takes the TR35 fallback: `am` before 12:00, `pm` from 12:00. `type` selects the format (default) or selection table; an unknown type or a malformed time is loud. The vendor fixture moves to rhoella-cldr **v0.2.22**; the magnus bridge dispatches through the Rust core 0.3.35; the 1,523-case oracle pins the four legs; `docs/dates.md` adds Part VIII and `docs/locale-data-package.md` the widened inventory (1,039 artifacts).
+
 ## [v0.3.37](https://github.com/rhoella/rhoella/releases/tag/v0.3.37) — 2026-12-17
 
 The supplemental calendar vocabulary (rhoella/rhoella#196): `Rhoella.calendar_preference(locale = "en-US")` reads the territory's ordered list of commonly used CLDR calendars, and `Rhoella.time_data(locale = "en-US")` reads the hour-cycle preference record — `preferred` (the `j` symbol's hour cycle) and `allowed` (the tokens in preference order). `nil` for a locale the package lacks. The vendor fixture moves to rhoella-cldr **v0.2.21**; the magnus bridge dispatches through the Rust core 0.3.34; the 210-case oracle pins the four legs; `docs/dates.md` adds Part VII and `docs/locale-data-package.md` the widened inventory (1,038 artifacts).
