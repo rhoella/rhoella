@@ -42,6 +42,7 @@ rhoella-cldr/
 │   ├── calendar-preferences.json # 1 file, all locales
 │   ├── time-data.json         # 1 file, all locales
 │   ├── day-period-rules.json  # 1 file, all locales
+│   ├── unit-preferences.json  # 1 file, all locales
 │   ├── number-symbols.json    # 1 file, all locales
 │   ├── list-patterns.json     # 1 file, all locales
 │   ├── calendars/<locale>.json        # 96 files (17 calendar tables each)
@@ -61,7 +62,7 @@ rhoella-cldr/
 └── python/ rust/ …            # the per-registry wrapper packages
 ```
 
-At CLDR 49.0.0 the inventory is **1,039 artifacts, 28,398,003 bytes**:
+At CLDR 49.0.0 the inventory is **1,040 artifacts, 28,624,720 bytes**:
 
 | family | files | bytes | baked by |
 |---|---|---:|---:|
@@ -86,6 +87,7 @@ At CLDR 49.0.0 the inventory is **1,039 artifacts, 28,398,003 bytes**:
 | `calendar-preferences.json` | 1 | 2,497 | `tools/bake_calendar_preferences.rb` |
 | `time-data.json` | 1 | 4,752 | `tools/bake_time_data.rb` |
 | `day-period-rules.json` | 1 | 43,498 | `tools/bake_day_periods.rb` |
+| `unit-preferences.json` | 1 | 226,717 | `tools/bake_unit_preferences.rb` |
 | `delta.json` | 1 | 223 | `tools/bake_delta.rb` |
 
 The locale set is `BAKE_LOCALES` in `tools/bake_cldr.rb` — THE checked-in
@@ -291,6 +293,7 @@ ruby tools/bake_currency_fractions.rb
 ruby tools/bake_calendar_preferences.rb
 ruby tools/bake_time_data.rb
 ruby tools/bake_day_periods.rb
+ruby tools/bake_unit_preferences.rb
 ruby tools/bake_delta.rb <previous-tag>
 ruby tools/verify_cldr.rb               # the CI gate
 ```
@@ -312,7 +315,7 @@ The named-collation-variant trap lives in `bake_collation.rb`:
 
 1. **Ruby reference** (`rhoella`): the monorepo vendors a dev/test fixture at
    `vendor/cldr/`, pinned to a `rhoella-cldr` tag via CI's `CLDR_PACKAGE_REF`
-   (currently `v0.2.22`). The gate is `diff -r -x .git testsuite ../rhoella-testsuite`
+   (currently `v0.2.23`). The gate is `diff -r -x .git testsuite ../rhoella-testsuite`
    and a fixtures-verify against the vendor. **Trap:** the vendor must be
    ALL-FROM-TAG — the cldr release follow-up re-bakes `delta.json` on main
    after the tag, so main's manifest+delta differ from the tag's; vendor the

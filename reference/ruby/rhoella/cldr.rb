@@ -45,6 +45,13 @@ module Rhoella
     # dayPeriodRuleSet variants.
     DAY_PERIOD_TYPES = %w[format selection].freeze
 
+    # The unit preference categories (rhoella/rhoella#202): the CLDR
+    # unitPreferenceData category vocabulary.
+    UNIT_PREFERENCE_CATEGORIES = %w[
+      area concentration consumption duration energy force length mass mass-density
+      power pressure speed temperature volume year-duration
+    ].freeze
+
     class << self
       # The explicit data-path seam (hosts/tests): point the loader at a
       # sealed package directory, bypassing the gem/ENV resolution.
@@ -209,6 +216,44 @@ module Rhoella
           raise CldrError, "invalid time #{time.to_s.inspect} (HH:MM, 00:00-23:59)"
         end
         hour * 60 + minute
+      end
+
+      # The unit preference record for a locale (rhoella/rhoella#202): the
+      # territory's resolved {category => {usage => ranked unit list}}
+      # record from the global unit-preferences.json map through the locale
+      # ladder. nil for a locale the package lacks.
+      def unit_preferences(locale = "en-US")
+        table = load_artifact("unit-preferences.json")["locales"]
+        table[resolve(locale, table.keys)]
+      end
+
+      # The ranked unit preference list for a category and usage
+      # (rhoella/rhoella#202): the locale's record for the category, its
+      # usage entry — falling back through the TR35 usage truncation
+      # (drop the last "-segment" until a usage is found, ending at
+      # "default"). nil for a locale the package lacks; an unknown
+      # category is a loud CldrError naming the categories.
+      def unit_preference(category, locale = "en-US", usage: "default")
+        name = category.to_s
+        unless UNIT_PREFERENCE_CATEGORIES.include?(name)
+          raise CldrError, "unknown unit category #{name.inspect} " \
+                           "(#{UNIT_PREFERENCE_CATEGORIES.join(', ')})"
+        end
+        record = unit_preferences(locale)
+        return unless record
+
+        unit_preference_usage(record[name], usage.to_s)
+      end
+
+      private def unit_preference_usage(usages, usage)
+        name = usage
+        until name == "default"
+          return usages[name] if usages.key?(name)
+
+          dash = name.rindex("-")
+          name = dash ? name[0...dash] : "default"
+        end
+        usages["default"]
       end
 
       # The symbol tables for a calendar in a locale: months, days,

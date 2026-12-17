@@ -116,6 +116,14 @@ module Rhoella
         invoke(cldr, :day_period, time.to_s, locale.to_s, type.to_s)
       end
 
+      def unit_preferences(locale = "en-US")
+        parse(invoke(cldr, :unit_preferences, locale.to_s))
+      end
+
+      def unit_preference(category, locale = "en-US", usage = "default")
+        parse(invoke(cldr, :unit_preference, category.to_s, locale.to_s, usage.to_s))
+      end
+
       def calendar_symbols(locale, calendar = :gregorian)
         parse(invoke(cldr, :calendar_symbols, locale.to_s, calendar.to_s))
       end
