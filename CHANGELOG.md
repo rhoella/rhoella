@@ -4,6 +4,10 @@ Every notable change is documented here, newest first. The GitHub
 Release objects are the canonical record — this file mirrors them
 (rhoella/rhoella).
 
+## [v0.3.42](https://github.com/rhoella/rhoella/releases/tag/v0.3.42) — 2026-12-17
+
+The measurement vocabulary (rhoella/rhoella#212): `Rhoella.measurement_data(locale = "en-US")` reads the territory's resolved measurementData record — `region`, `measurement_system` (`metric`/`US`/`UK`), `temperature_system` (the temperature-category override where CLDR gives one — `my` is `UK` overall, `metric` for temperature) and `paper_size` (`A4`/`US-Letter`) — through the locale ladder; `nil` for a locale the package lacks. The vendor fixture moves to rhoella-cldr **v0.2.26**; the magnus bridge dispatches through the Rust core 0.3.39; the 105-case oracle pins the four legs; `docs/units-and-currencies.md` adds Part V and `docs/locale-data-package.md` the widened inventory (1,043 artifacts).
+
 ## [v0.3.41](https://github.com/rhoella/rhoella/releases/tag/v0.3.41) — 2026-12-17
 
 The likely subtags (rhoella/rhoella#209): `Rhoella.maximize_locale(locale = "en-US")` returns TR35's Add Likely Subtags — the most likely full lang-Script-Region form (`zh-TW` → `zh-Hant-TW`, `und-Arab-AF` → `fa-Arab-AF`, `en-ZZ` → `en-Latn-US`; `nil` when no lookup entry matches) — and `Rhoella.minimize_locale(locale = "en-US", favor: "region")` the reverse (Remove Likely Subtags), with `favor: "script"` flipping the trial order; an unknown favor is loud. The vendor fixture moves to rhoella-cldr **v0.2.25**; the magnus bridge dispatches through the Rust core 0.3.38; the 1,156-case oracle pins the four legs; `docs/locale-data-package.md` documents the family and the widened inventory (1,042 artifacts).

@@ -563,6 +563,59 @@ locale.
 - **Fixture**: all ports sync their cldr fixture all-from-tag at
   rhoella-cldr **v0.2.23**.
 
+## Part V: Measurement system and paper size (`data/measurement-data.json`)
+
+`rhoella#212` — the CLDR supplemental `measurementData`: for each
+territory the measurement system (`metric`, `US`, `UK`), the
+temperature-category override and the standard paper size. Per baked
+locale (96) the territory-resolved record (13,400 bytes at CLDR 49):
+
+```json
+{ "cldr_release": "49.0.0",
+  "locales": {
+    "en": { "cldr_release": "49.0.0", "locale": "en", "region": "US",
+            "measurement_system": "US", "temperature_system": "US",
+            "paper_size": "US-Letter" },
+    … } }
+```
+
+- **`measurement_system`** — the region's measurementSystem: the table
+  carries `001` metric, `GB` UK, `LR` US, `MM` UK, `US` US; every other
+  region falls to the `001` `metric` default.
+- **`temperature_system`** — the temperature-category override
+  (`measurementSystem-category-temperature`: BS/BZ/KY/PR/PW US; LR/MM
+  metric) when the region has one, else the general `measurement_system`
+  (`my` → MM: `UK` overall, `metric` for temperature).
+- **`paper_size`** — the region's paperSize: `001` A4, the US-Letter
+  territories (US, CA, MX, CO, PH, …).
+- **Region resolution** mirrors weekData: explicit region subtag →
+  likelySubtags region → `001`.
+
+### `measurement_data(locale = "en-US")`
+
+```ruby
+Rhoella.measurement_data("en")["measurement_system"]     # "US"
+Rhoella.measurement_data("en-GB")["measurement_system"]  # "UK"
+Rhoella.measurement_data("en-001")["measurement_system"] # "metric"
+Rhoella.measurement_data("en-CA")["paper_size"]          # "US-Letter"
+Rhoella.measurement_data("my").slice("region", "measurement_system", "temperature_system")
+# => {"region" => "MM", "measurement_system" => "UK", "temperature_system" => "metric"}
+Rhoella.measurement_data("xx")                           # nil
+```
+
+Returns the locale's resolved record — `region`, `measurement_system`,
+`temperature_system`, `paper_size` — through the subtag ladder; `nil`
+for an unknown locale.
+
+**Oracle**: `tools/measurement_data_oracle.rb` — **105 cases**: the 96
+baked-locale records, seven ladder rows (`fr-FR`, `es-ES`, `de-DE`,
+`pt-BR`, `zh-Hant-TW`, `en-GB-x`, `sr-Latn-RS`) and two unknown-locale
+rows. Consumed as `measurement-data-oracle.json` by
+`rhoella-rs/tests/measurement_data.rs`,
+`rhoella-ts/test_measurement_data.ts`, and
+`rhoella-py/test_measurement_data.py`; the port fixtures are
+all-from-tag at rhoella-cldr **v0.2.26**.
+
 ## Validation order and error contract
 
 Every leg MUST validate closed-set arguments BEFORE locale resolution, so an
@@ -601,6 +654,7 @@ invalid `form`, `compound`, or counted-compound call is always loud even when
 | Currency fraction | `currency_fraction(code)` | `currency_fraction(code) -> Result<Value>` | `currencyFraction(code)` | `currency_fraction(code)` |
 | Unit preferences record | `unit_preferences(locale = "en-US")` | `unit_preferences(locale) -> Result<Option<Value>>` | `unitPreferences(locale?)` | `unit_preferences(locale="en-US")` |
 | Unit preference list | `unit_preference(category, locale = "en-US", usage: "default")` | `unit_preference(category, locale, usage) -> Result<Option<Value>>` | `unitPreference(category, locale?, usage?)` | `unit_preference(category, locale="en-US", usage="default")` |
+| Measurement data | `measurement_data(locale = "en-US")` | `measurement_data(locale) -> Result<Option<Value>>` | `measurementData(locale?)` | `measurement_data(locale="en-US")` |
 
 **TypeScript napi routing invariant (`src/native-methods.ts`):** Every host
 export above is listed in `NATIVE_CLDR_METHODS` mapping JS names (`unitName`,
@@ -643,6 +697,12 @@ exports can never silently bypass the native addon.
    `rhoella-rs/tests/unit_preferences.rs`,
    `rhoella-ts/test_unit_preferences.ts`, and
    `rhoella-py/test_unit_preferences.py`.
+7. **Measurement-data oracle** (`rhoella/tools/measurement_data_oracle.rb`):
+   **105** value-cases — the 96 baked-locale records, seven ladder rows and
+   two unknown-locale rows against `measurement_data`. Verified in
+   `rhoella-rs/tests/measurement_data.rs`,
+   `rhoella-ts/test_measurement_data.ts`, and
+   `rhoella-py/test_measurement_data.py`.
 
 ## Not in scope
 

@@ -187,6 +187,13 @@ RSpec.describe "the Rust engine binding", if: Rhoella::Native.available? do
       .to raise_error(Rhoella::CldrError, 'unknown minimize favor "x" (region, script)')
   end
 
+  it "matches the reference measurement-data surface" do
+    %w[en en-GB en-001 en-CA es-MX my fil fr zh-Hant sr-Latn-ME xx].each do |locale|
+      expect(Rhoella::Native.measurement_data(locale))
+        .to eq(with_ruby_engine { Rhoella::Cldr.measurement_data(locale) })
+    end
+  end
+
   it "matches the reference collation keys and comparisons" do
     pairs = [["a", "b"], ["é", "e"], ["å", "z"], ["ä", "z"], ["日", "月"], ["ﬁ", "fi"]]
     [nil, "de", "sv", "ja", "zh"].each do |locale|
