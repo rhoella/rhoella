@@ -48,6 +48,7 @@ rhoella-cldr/
 │   ├── measurement-data.json  # 1 file, all locales
 │   ├── locale-aliases.json    # 1 file, global
 │   ├── numbering-systems.json # 1 file, global
+│   ├── territory-containment.json # 1 file, global
 │   ├── number-symbols.json    # 1 file, all locales
 │   ├── list-patterns.json     # 1 file, all locales
 │   ├── calendars/<locale>.json        # 96 files (17 calendar tables each)
@@ -67,7 +68,7 @@ rhoella-cldr/
 └── python/ rust/ …            # the per-registry wrapper packages
 ```
 
-At CLDR 49.0.0 the inventory is **1,045 artifacts, 28,985,093 bytes**:
+At CLDR 49.0.0 the inventory is **1,046 artifacts, 28,988,952 bytes**:
 
 | family | files | bytes | baked by |
 |---|---|---:|---:|
@@ -98,7 +99,8 @@ At CLDR 49.0.0 the inventory is **1,045 artifacts, 28,985,093 bytes**:
 | `measurement-data.json` | 1 | 13,400 | `tools/bake_measurement_data.rb` |
 | `locale-aliases.json` | 1 | 70,351 | `tools/bake_locale_aliases.rb` |
 | `numbering-systems.json` | 1 | 19,281 | `tools/bake_numbering_systems.rb` |
-| `delta.json` | 1 | 224 | `tools/bake_delta.rb` |
+| `territory-containment.json` | 1 | 3,855 | `tools/bake_territory_containment.rb` |
+| `delta.json` | 1 | 228 | `tools/bake_delta.rb` |
 
 The locale set is `BAKE_LOCALES` in `tools/bake_cldr.rb` — THE checked-in
 constant, the union of three named tiers:
@@ -455,6 +457,69 @@ the rule order, chained rules, syntax). Consumed as
 `rhoella-ts/test_locale_aliases.ts`, and
 `rhoella-py/test_locale_aliases.py`; the port fixtures are
 all-from-tag at rhoella-cldr **v0.2.27**.
+
+### The territory containment (`data/territory-containment.json`)
+
+`rhoella#221` — the CLDR territory containment hierarchy, one global
+artifact (3,855 bytes at CLDR 49) baked by
+`tools/bake_territory_containment.rb` from `cldr-core` supplemental
+`territoryContainment.json`: the 35 container records, keyed by
+territory code.
+
+```json
+{ "cldr_release": "49.0.0",
+  "containers": {
+    "001": { "contains": ["019", "002", "150", "142", "009"],
+             "grouping": ["EU", "EZ", "UN"], "deprecated": ["QU"] },
+    "021": { "contains": ["BM", "CA", "GL", "PM", "US"] },
+    "003": { "contains": ["021", "013", "029"], "is_grouping": true },
+    "EU":  { "contains": ["AT", "BE", … ], "is_grouping": true },
+    … 35 containers … } }
+```
+
+- **`contains`** — the hierarchical children of the container (`001`
+  World → `019 002 150 142 009`; `019` Americas → `021 013 029 005`;
+  `021` Northern America → `BM CA GL PM US`).
+- **`is_grouping`** — the six grouping containers that are not part of
+  the containment tree: `003` (North America), `202` (Sub-Saharan
+  Africa), `419` (Latin America and the Caribbean), `EU`, `EZ`, `UN`.
+- **`grouping`** / **`deprecated`** — the status child lists where CLDR
+  gives them: the grouping children (`001` → `EU EZ UN`, `002` → `202`,
+  `019` → `003 419`) and the deprecated children (`001` → `QU`, `017` →
+  `ZR`, `029` → `AN`, `035` → `BU TP`, `039` → `CS YU`, `145` →
+  `NT YD`, `151` → `SU`, `155` → `DD FX`).
+
+The surfaces (Ruby names; the ports camelCase them):
+
+```ruby
+Rhoella.territory_containment("001")
+# { "contains" => %w[019 002 150 142 009], "grouping" => %w[EU EZ UN], "deprecated" => ["QU"] }
+Rhoella.territory_containment("003")
+# { "contains" => %w[021 013 029], "is_grouping" => true }
+Rhoella.territory_contains("021")        # %w[BM CA GL PM US]
+Rhoella.territory_containers("US")       # %w[021 UN]
+Rhoella.territory_containers("005")      # %w[019 419]
+Rhoella.territory_containers("001")      # []
+Rhoella.territory_containment("US")      # nil
+```
+
+- `territory_containment(code)` — the container record; nil for a code
+  that is not a container (a leaf region, an unknown code).
+- `territory_contains(code)` — the record's `contains` list; nil for a
+  non-container.
+- `territory_containers(code)` — the inverse: the containers whose
+  `contains` lists include the code, sorted (`US` → `021`, `UN`; `005`
+  → `019`, `419`; `019` → `001`); an empty array for a root or an
+  unknown code.
+
+**Oracle**: `tools/territory_containment_oracle.rb` — **371 cases**: the
+35 container records, the 35 contains lists, the 292 known codes'
+inverse containers and 3 unknown-code probes. Consumed as
+`territory-containment-oracle.json` by
+`rhoella-rs/tests/territory_containment.rs`,
+`rhoella-ts/test_territory_containment.ts`, and
+`rhoella-py/test_territory_containment.py`; the port fixtures are
+all-from-tag at rhoella-cldr **v0.2.29**.
 
 ### The error law (two tiers, exactly)
 

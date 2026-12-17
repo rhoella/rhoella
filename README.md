@@ -153,7 +153,9 @@ locale:, type:)`, `Rhoella.plural_range(start, stop, locale)`,
 `Rhoella.measurement_data(locale)`, `Rhoella.canonical_locale(locale)`,
 `Rhoella.numbering_system(code)`, `Rhoella.numbering_systems`,
 `Rhoella.default_numbering_system(locale)`,
-`Rhoella.other_numbering_systems(locale)`
+`Rhoella.other_numbering_systems(locale)`,
+`Rhoella.territory_containment(code)`, `Rhoella.territory_contains(code)`,
+`Rhoella.territory_containers(code)`
 and `Rhoella.list(items, locale:, conj:, style:)`.
 Rule syntax the RBNF evaluator does not implement raises
 `Rhoella::Rbnf::UnsupportedRuleError` — the evaluator renders the

@@ -164,6 +164,18 @@ module Rhoella
         parse(invoke(cldr, :other_numbering_systems, locale.to_s))
       end
 
+      def territory_containment(code)
+        parse(invoke(cldr, :territory_containment, code.to_s))
+      end
+
+      def territory_contains(code)
+        parse(invoke(cldr, :territory_contains, code.to_s))
+      end
+
+      def territory_containers(code)
+        parse(invoke(cldr, :territory_containers, code.to_s))
+      end
+
       def calendar_symbols(locale, calendar = :gregorian)
         parse(invoke(cldr, :calendar_symbols, locale.to_s, calendar.to_s))
       end
