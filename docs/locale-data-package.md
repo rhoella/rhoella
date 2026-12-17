@@ -44,6 +44,7 @@ rhoella-cldr/
 │   ├── day-period-rules.json  # 1 file, all locales
 │   ├── unit-preferences.json  # 1 file, all locales
 │   ├── parent-locales.json    # 1 file, global
+│   ├── likely-subtags.json    # 1 file, global
 │   ├── number-symbols.json    # 1 file, all locales
 │   ├── list-patterns.json     # 1 file, all locales
 │   ├── calendars/<locale>.json        # 96 files (17 calendar tables each)
@@ -63,7 +64,7 @@ rhoella-cldr/
 └── python/ rust/ …            # the per-registry wrapper packages
 ```
 
-At CLDR 49.0.0 the inventory is **1,041 artifacts, 28,722,743 bytes**:
+At CLDR 49.0.0 the inventory is **1,042 artifacts, 28,882,058 bytes**:
 
 | family | files | bytes | baked by |
 |---|---|---:|---:|
@@ -90,6 +91,7 @@ At CLDR 49.0.0 the inventory is **1,041 artifacts, 28,722,743 bytes**:
 | `day-period-rules.json` | 1 | 43,498 | `tools/bake_day_periods.rb` |
 | `unit-preferences.json` | 1 | 226,717 | `tools/bake_unit_preferences.rb` |
 | `parent-locales.json` | 1 | 98,025 | `tools/bake_parent_locales.rb` |
+| `likely-subtags.json` | 1 | 159,315 | `tools/bake_likely_subtags.rb` |
 | `delta.json` | 1 | 223 | `tools/bake_delta.rb` |
 
 The locale set is `BAKE_LOCALES` in `tools/bake_cldr.rb` — THE checked-in
@@ -319,6 +321,67 @@ nonlikelyScript, underscore, unknown) and 10 collation probes. Consumed as
 `rhoella-ts/test_parent_locales.ts`, and `rhoella-py/test_parent_locales.py`;
 the port fixtures are all-from-tag at rhoella-cldr **v0.2.24**.
 
+### The likely subtags (`data/likely-subtags.json`)
+
+`rhoella#209` — the CLDR likely-subtags table: the input of TR35's Add
+Likely Subtags (maximize) and Remove Likely Subtags (minimize). A global
+artifact (159,315 bytes at CLDR 49): 7,868 sorted partial locale ids
+mapped to their most likely full `lang-Script-Region` form.
+
+```json
+{ "cldr_release": "49.0.0",
+  "likely_subtags": { "aa": "aa-Latn-ET", "en": "en-Latn-US",
+                      "zh-Hant": "zh-Hant-TW", "zh-TW": "zh-Hant-TW",
+                      "und-Arab-AF": "fa-Arab-AF", … } }
+```
+
+#### `maximize_locale(locale = "en-US")`
+
+```ruby
+Rhoella.maximize_locale("en")          # "en-Latn-US"
+Rhoella.maximize_locale("zh-TW")       # "zh-Hant-TW"
+Rhoella.maximize_locale("und-TW")      # "zh-Hant-TW"
+Rhoella.maximize_locale("und-Arab-AF") # "fa-Arab-AF"
+Rhoella.maximize_locale("en-ZZ")       # "en-Latn-US"  (ZZ stripped)
+Rhoella.maximize_locale("en-Latn-US")  # "en-Latn-US"  (unchanged)
+Rhoella.maximize_locale("xx")          # nil (no lookup entry)
+```
+
+TR35 Add Likely Subtags: normalize the subtags to canonical case
+(language lowercase, script Title, region UPPER), strip the `Zzzz`
+script and the `ZZ` region, and — unless the language is not `und` and
+both script and region are present (then the id is returned as-is) —
+look up `lang-script-region`, `lang-script`, `lang-region`, `lang` in
+that order; the first match fills the missing components (an `und`
+language also takes the match's language). `nil` when no entry matches.
+
+#### `minimize_locale(locale = "en-US", favor: "region")`
+
+```ruby
+Rhoella.minimize_locale("zh-Hant")                # "zh-TW"
+Rhoella.minimize_locale("zh-TW")                  # "zh-TW"
+Rhoella.minimize_locale("zh-Hant-TW")             # "zh-TW"
+Rhoella.minimize_locale("zh-TW", favor: "script") # "zh-Hant"
+Rhoella.minimize_locale("sr-ME")                  # "sr-ME"
+Rhoella.minimize_locale("de-Latn-DE")             # "de"
+Rhoella.minimize_locale("xx")                     # nil
+```
+
+TR35 Remove Likely Subtags: maximize first; then the first trial of
+`lang`, `lang-region`, `lang-script` (the default, region-favoring
+order) — or `lang`, `lang-script`, `lang-region` with
+`favor: "script"` — that maximizes back to the maximum wins; otherwise
+the maximum itself. An unknown favor is loud:
+`unknown minimize favor "x" (region, script)`.
+
+**Oracle**: `tools/likely_subtags_oracle.rb` — **1,156 cases**: 96
+baked locales × (maximize, minimize region, minimize script), 584 dashed
+keys + 203 sampled language keys maximized, 27 probes × 3. Consumed as
+`likely-subtags-oracle.json` by `rhoella-rs/tests/likely_subtags.rs`,
+`rhoella-ts/test_likely_subtags.ts`, and
+`rhoella-py/test_likely_subtags.py`; the port fixtures are all-from-tag
+at rhoella-cldr **v0.2.25**.
+
 ### The error law (two tiers, exactly)
 
 | tier | condition | behavior |
@@ -374,6 +437,7 @@ ruby tools/bake_time_data.rb
 ruby tools/bake_day_periods.rb
 ruby tools/bake_unit_preferences.rb
 ruby tools/bake_parent_locales.rb
+ruby tools/bake_likely_subtags.rb
 ruby tools/bake_delta.rb <previous-tag>
 ruby tools/verify_cldr.rb               # the CI gate
 ```
@@ -395,7 +459,7 @@ The named-collation-variant trap lives in `bake_collation.rb`:
 
 1. **Ruby reference** (`rhoella`): the monorepo vendors a dev/test fixture at
    `vendor/cldr/`, pinned to a `rhoella-cldr` tag via CI's `CLDR_PACKAGE_REF`
-   (currently `v0.2.24`). The gate is `diff -r -x .git testsuite ../rhoella-testsuite`
+   (currently `v0.2.25`). The gate is `diff -r -x .git testsuite ../rhoella-testsuite`
    and a fixtures-verify against the vendor. **Trap:** the vendor must be
    ALL-FROM-TAG — the cldr release follow-up re-bakes `delta.json` on main
    after the tag, so main's manifest+delta differ from the tag's; vendor the

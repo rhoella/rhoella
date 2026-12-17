@@ -562,6 +562,24 @@ module Rhoella
     Cldr.collation_parent(locale)
   end
 
+  # The CLDR likely subtags maximized (rhoella#209): TR35's Add Likely
+  # Subtags — the most likely full lang-Script-Region form, or nil when
+  # no lookup entry matches.
+  def self.maximize_locale(locale = "en-US")
+    return Native.maximize_locale(locale) if Native.active?
+
+    Cldr.maximize_locale(locale)
+  end
+
+  # The CLDR likely subtags minimized (rhoella#209): TR35's Remove Likely
+  # Subtags. favor: "region" (default) or "script"; an unknown favor is
+  # loud; nil when the locale has no likely entry.
+  def self.minimize_locale(locale = "en-US", favor: "region")
+    return Native.minimize_locale(locale, favor) if Native.active?
+
+    Cldr.minimize_locale(locale, favor: favor)
+  end
+
   # Join already-localized items with the locale's baked listPattern
   # (the host localizes; rhoella only joins).
   def self.list(items, locale: "en-US", conj: "and", style: "standard")
