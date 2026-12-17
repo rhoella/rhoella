@@ -113,6 +113,24 @@ fn day_period_inner(time: String, locale: String, rule_type: String) -> Result<S
         .map_err(|e| core_error(&ruby, e))
 }
 
+fn unit_preferences_inner(locale: String) -> Result<Option<String>, Error> {
+    let ruby = Ruby::get().expect("ruby initialized");
+    rhoella::cldr_data::unit_preferences(&locale)
+        .map(|value| value.map(|v| v.to_string()))
+        .map_err(|e| core_error(&ruby, e))
+}
+
+fn unit_preference_inner(
+    category: String,
+    locale: String,
+    usage: String,
+) -> Result<Option<String>, Error> {
+    let ruby = Ruby::get().expect("ruby initialized");
+    rhoella::cldr_data::unit_preference(&category, &locale, &usage)
+        .map(|value| value.map(|v| v.to_string()))
+        .map_err(|e| core_error(&ruby, e))
+}
+
 fn calendar_symbols_inner(locale: String, calendar: String) -> Result<Option<String>, Error> {
     let ruby = Ruby::get().expect("ruby initialized");
     rhoella::cldr_data::calendar_symbols_in(&locale, &calendar)
@@ -465,6 +483,8 @@ fn init(ruby: &Ruby) -> Result<(), Error> {
     cldr.define_module_function("time_data", function!(time_data_inner, 1))?;
     cldr.define_module_function("day_period_rules", function!(day_period_rules_inner, 1))?;
     cldr.define_module_function("day_period", function!(day_period_inner, 3))?;
+    cldr.define_module_function("unit_preferences", function!(unit_preferences_inner, 1))?;
+    cldr.define_module_function("unit_preference", function!(unit_preference_inner, 3))?;
     cldr.define_module_function("calendar_symbols", function!(calendar_symbols_inner, 2))?;
     cldr.define_module_function("list_patterns", function!(list_patterns_inner, 0))?;
     cldr.define_module_function("list", function!(list_inner, 4))?;

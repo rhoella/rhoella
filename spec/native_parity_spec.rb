@@ -145,6 +145,21 @@ RSpec.describe "the Rust engine binding", if: Rhoella::Native.available? do
       .to eq(with_ruby_engine { Rhoella::Cldr.day_period("12:00", "en", type: :selection) })
   end
 
+  it "matches the reference unit-preference surfaces" do
+    %w[en en-GB fr-CA ja zh-Hant es-419 en-001 en-150 ar de-CH fr-FR en-GB-x xx].each do |locale|
+      expect(Rhoella::Native.unit_preferences(locale))
+        .to eq(with_ruby_engine { Rhoella::Cldr.unit_preferences(locale) })
+    end
+    %w[default road person-height].each do |usage|
+      expect(Rhoella::Native.unit_preference("length", "en", usage))
+        .to eq(with_ruby_engine { Rhoella::Cldr.unit_preference("length", "en", usage: usage) })
+    end
+    expect(Rhoella::Native.unit_preference("area", "en", "land-agriculture-grain"))
+      .to eq(with_ruby_engine { Rhoella::Cldr.unit_preference("area", "en", usage: "land") })
+    expect { Rhoella::Native.unit_preference("bogus", "en") }
+      .to raise_error(Rhoella::CldrError, /unknown unit category "bogus"/)
+  end
+
   it "matches the reference collation keys and comparisons" do
     pairs = [["a", "b"], ["é", "e"], ["å", "z"], ["ä", "z"], ["日", "月"], ["ﬁ", "fi"]]
     [nil, "de", "sv", "ja", "zh"].each do |locale|

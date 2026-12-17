@@ -526,6 +526,25 @@ module Rhoella
     Cldr.day_period(time, locale, type: type)
   end
 
+  # The unit preference record for a locale (rhoella#202): the
+  # territory's resolved {category => {usage => ranked unit list}}
+  # record. nil for a locale the package lacks.
+  def self.unit_preferences(locale = "en-US")
+    return Native.unit_preferences(locale) if Native.active?
+
+    Cldr.unit_preferences(locale)
+  end
+
+  # The ranked unit preference list for a category and usage
+  # (rhoella#202): the TR35 usage truncation falls back through the
+  # "-" segments to "default". nil for a locale the package lacks; an
+  # unknown category is loud.
+  def self.unit_preference(category, locale = "en-US", usage: "default")
+    return Native.unit_preference(category, locale, usage) if Native.active?
+
+    Cldr.unit_preference(category, locale, usage: usage)
+  end
+
   # Join already-localized items with the locale's baked listPattern
   # (the host localizes; rhoella only joins).
   def self.list(items, locale: "en-US", conj: "and", style: "standard")

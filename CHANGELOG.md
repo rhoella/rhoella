@@ -4,6 +4,10 @@ Every notable change is documented here, newest first. The GitHub
 Release objects are the canonical record — this file mirrors them
 (rhoella/rhoella).
 
+## [v0.3.39](https://github.com/rhoella/rhoella/releases/tag/v0.3.39) — 2026-12-17
+
+The unit preferences (rhoella/rhoella#202): `Rhoella.unit_preferences(locale = "en-US")` reads the territory-resolved record — category → usage → ranked unit list (`{"unit" => ..., "geq" => ...}`) — for 15 categories and 41 category-usage pairs, and `Rhoella.unit_preference(category, locale = "en-US", usage: "default")` returns one ranked list. A usage name the record lacks truncates at the last dash toward `default` (TR35: `land-agriculture-grain` → `land`); an unknown category is loud; an unknown locale is `nil`. The vendor fixture moves to rhoella-cldr **v0.2.23**; the magnus bridge dispatches through the Rust core 0.3.36; the 3,972-case oracle pins the four legs; `docs/units-and-currencies.md` adds Part IV and `docs/locale-data-package.md` the widened inventory (1,040 artifacts).
+
 ## [v0.3.38](https://github.com/rhoella/rhoella/releases/tag/v0.3.38) — 2026-12-17
 
 The day-period rules (rhoella/rhoella#199): `Rhoella.day_period_rules(locale = "en-US")` reads the `{format, selection}` rule table record, and `Rhoella.day_period(time, locale = "en-US", type: :format)` maps a `"HH:MM"` 24-hour time to its day period — the fixed `at` points first (noon, midnight), then the covering `from`/`before` interval (midnight-spanning allowed); a locale without a rule table (or an unknown locale) takes the TR35 fallback: `am` before 12:00, `pm` from 12:00. `type` selects the format (default) or selection table; an unknown type or a malformed time is loud. The vendor fixture moves to rhoella-cldr **v0.2.22**; the magnus bridge dispatches through the Rust core 0.3.35; the 1,523-case oracle pins the four legs; `docs/dates.md` adds Part VIII and `docs/locale-data-package.md` the widened inventory (1,039 artifacts).

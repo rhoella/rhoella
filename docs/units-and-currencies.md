@@ -464,6 +464,105 @@ record). Never `nil` — the function has no miss tier.
 - **Fixture**: all ports sync their cldr fixture all-from-tag at
   rhoella-cldr **v0.2.20**.
 
+## Part IV: Unit preferences (`data/unit-preferences.json`)
+
+`rhoella#202` — the CLDR supplemental `unitPreferenceData`: for each
+territory the ranked list of preferred units when displaying a quantity of a
+given category and usage (TR35 unit preferences). A global artifact
+(226,717 bytes at CLDR 49): 96 baked locales, 15 categories, 41
+category-usage pairs — every locale carries the full table, resolved to its
+territory record.
+
+```json
+{ "cldr_release": "49.0.0",
+  "locales": {
+    "en": {
+      "length": {
+        "default": [ { "unit": "mile" }, { "unit": "foot" }, { "unit": "inch" } ],
+        "road": [ { "unit": "mile", "geq": 0.5 }, { "unit": "foot", "geq": 100.0 },
+                  { "unit": "foot", "geq": 10.0 }, { "unit": "foot" } ],
+        "person-height": [ { "unit": "foot-and-inch", "geq": 3.0 }, { "unit": "inch" } ] },
+      "temperature": { "default": [ { "unit": "fahrenheit" } ],
+                       "weather": [ { "unit": "fahrenheit" } ] },
+      … } } }
+```
+
+- **Categories (15)**: `area concentration consumption duration energy force
+  length mass mass-density power pressure speed temperature volume
+  year-duration`.
+- **Category-usage pairs (41)**: `area` → default, floor, geograph, land;
+  `concentration` → blood-glucose, default; `consumption` → default,
+  vehicle-fuel; `duration` → default, media; `energy` → default, food;
+  `force` → default; `length` → default, focal-length, person, person-height,
+  rainfall, road, snowfall, vehicle, visiblty; `mass` → default, person;
+  `mass-density` → default; `power` → default, engine; `pressure` → baromtrc,
+  default; `speed` → default, rainfall, snowfall, wind; `temperature` →
+  default, weather; `volume` → default, fluid, oil, vehicle; `year-duration`
+  → default, person-age.
+- **Rank list**: ordered largest first; each entry is `{"unit": ...}` and
+  carries `"geq": <number>` when CLDR gives a threshold — the entry applies
+  when the quantity is at least `geq` of the previous unit. The final entry
+  has no `geq`. Numbers are JSON floats where CLDR gives decimals
+  (`0.5`, `0.9`, `2.5`, `300.0`).
+- **Territory resolution** mirrors weekData: the explicit region subtag of
+  the locale, else the likelySubtags region, else `001`; the usage table's
+  entry for that region, falling to its `001` default when the region has no
+  entry. The locale lookup is the usual subtag ladder (`fr-FR` → `fr`,
+  `zh-Hant-TW` → `zh-Hant`, `sr-Latn-RS` → `sr`, `en-GB-x` → `en-GB`).
+
+### `unit_preferences(locale = "en-US")`
+
+```ruby
+Rhoella.unit_preferences("en")["length"]["default"]
+# => [{"unit"=>"mile"}, {"unit"=>"foot"}, {"unit"=>"inch"}]
+Rhoella.unit_preferences("en-GB")["length"]["road"]
+# => [{"unit"=>"mile", "geq"=>0.5}, {"unit"=>"yard", "geq"=>100.0}, ...]
+Rhoella.unit_preferences("en-001")["length"]["default"]
+# => [{"unit"=>"kilometer"}, {"unit"=>"meter"}, {"unit"=>"centimeter"}]
+Rhoella.unit_preferences("xx")  # nil
+```
+
+Returns the locale's territory-resolved record — `category => usage => rank
+list` — or `nil` for an unknown locale (the subtag ladder miss).
+
+### `unit_preference(category, locale = "en-US", usage: "default")`
+
+```ruby
+Rhoella.unit_preference("length", "en")
+# => [{"unit"=>"mile"}, {"unit"=>"foot"}, {"unit"=>"inch"}]
+Rhoella.unit_preference("length", "en", usage: "road")
+# => [{"unit"=>"mile", "geq"=>0.5}, {"unit"=>"foot", "geq"=>100.0}, ...]
+Rhoella.unit_preference("area", "en", usage: "land")       # => [{"unit"=>"acre"}]
+Rhoella.unit_preference("volume", "en", usage: "fluid").map { |e| e["unit"] }
+# => ["gallon", "quart", "pint", "cup", "fluid-ounce", "tablespoon", "teaspoon"]
+Rhoella.unit_preference("length", "xx")                    # nil
+```
+
+Returns the ranked list for a category and usage; `nil` for an unknown
+locale.
+
+- **Usage fallback (TR35)**: a usage name the record does not carry is
+  truncated at its last dash until a known usage or `default`:
+  `land-agriculture-grain` → `land-agriculture` → `land`;
+  `person-height-imperial` → `person-height`; `unknown-usage-name` →
+  `unknown-usage` → `unknown` → `default`.
+- **Unknown category is loud** before locale resolution:
+  `unknown unit category "bogus" (area, concentration, consumption, duration,
+  energy, force, length, mass, mass-density, power, pressure, speed,
+  temperature, volume, year-duration)`.
+
+### Verification (unit preferences)
+
+- **Oracle**: `tools/unit_preferences_oracle.rb` — **3,972 cases**: 18
+  `unit_preferences` records (10 record locales, six ladder locales, two
+  unknown), the 96-locale × 41-pair `unit_preference` grid (3,936), ten
+  fallback probes, six ladder rows and two unknown-locale rows. Consumed as
+  `unit-preferences-oracle.json` by `rhoella-rs/tests/unit_preferences.rs`,
+  `rhoella-ts/test_unit_preferences.ts`, and
+  `rhoella-py/test_unit_preferences.py`.
+- **Fixture**: all ports sync their cldr fixture all-from-tag at
+  rhoella-cldr **v0.2.23**.
+
 ## Validation order and error contract
 
 Every leg MUST validate closed-set arguments BEFORE locale resolution, so an
@@ -478,6 +577,7 @@ invalid `form`, `compound`, or counted-compound call is always loud even when
 | Unknown duration type | `CldrError` | `unknown duration type "<t>" (hm, hms, ms)` |
 | Unknown coordinate direction | `CldrError` | `unknown coordinate direction "<d>" (east, north, south, west)` |
 | Unknown currency `form` | `CldrError` | `unknown currency form "<f>" (standard, narrow)` |
+| Unknown unit preference category | `CldrError` | `unknown unit category "<c>" (area, concentration, consumption, duration, energy, force, length, mass, mass-density, power, pressure, speed, temperature, volume, year-duration)` |
 | Unknown locale (subtag ladder miss) | `nil` / `None` / `null` | — |
 | Missing unit in resolved locale | `CldrError` | `no unit "<u>" in the package (form "<f>", locale "<k>")` |
 | Missing currency in resolved locale | `CldrError` | `no currency "<code>" in the package (locale "<k>")` |
@@ -499,6 +599,8 @@ invalid `form`, `compound`, or counted-compound call is always loud even when
 | Currency symbol | `currency_symbol(code, locale = "en-US", form: "standard")` | `currency_symbol(code, locale, form)` | `currencySymbol(code, locale?, form?)` | `currency_symbol(code, locale="en-US", form="standard")` |
 | Currency pattern | `currency_pattern(code, count:, locale: "en-US")` | `currency_pattern(code, count, locale)` | `currencyPattern(code, count, locale?)` | `currency_pattern(code, count, locale="en-US")` |
 | Currency fraction | `currency_fraction(code)` | `currency_fraction(code) -> Result<Value>` | `currencyFraction(code)` | `currency_fraction(code)` |
+| Unit preferences record | `unit_preferences(locale = "en-US")` | `unit_preferences(locale) -> Result<Option<Value>>` | `unitPreferences(locale?)` | `unit_preferences(locale="en-US")` |
+| Unit preference list | `unit_preference(category, locale = "en-US", usage: "default")` | `unit_preference(category, locale, usage) -> Result<Option<Value>>` | `unitPreference(category, locale?, usage?)` | `unit_preference(category, locale="en-US", usage="default")` |
 
 **TypeScript napi routing invariant (`src/native-methods.ts`):** Every host
 export above is listed in `NATIVE_CLDR_METHODS` mapping JS names (`unitName`,
@@ -534,6 +636,13 @@ exports can never silently bypass the native addon.
    `rhoella-rs/tests/currency_fractions.rs`,
    `rhoella-ts/test_currency_fractions.ts`, and
    `rhoella-py/test_currency_fractions.py`.
+6. **Unit-preferences oracle** (`rhoella/tools/unit_preferences_oracle.rb`):
+   **3,972** value-cases — the 18 preference records (record, ladder and
+   unknown locales), the 96-locale × 41-pair grid, the TR35 usage-truncation
+   fallbacks, ladder and unknown-locale rows. Verified in
+   `rhoella-rs/tests/unit_preferences.rs`,
+   `rhoella-ts/test_unit_preferences.ts`, and
+   `rhoella-py/test_unit_preferences.py`.
 
 ## Not in scope
 
