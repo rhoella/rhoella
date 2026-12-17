@@ -144,6 +144,10 @@ module Rhoella
         invoke(cldr, :minimize_locale, locale.to_s, favor.to_s)
       end
 
+      def canonical_locale(locale = "en-US")
+        invoke(cldr, :canonical_locale, locale.to_s)
+      end
+
       def calendar_symbols(locale, calendar = :gregorian)
         parse(invoke(cldr, :calendar_symbols, locale.to_s, calendar.to_s))
       end

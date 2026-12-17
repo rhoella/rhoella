@@ -4,6 +4,10 @@ Every notable change is documented here, newest first. The GitHub
 Release objects are the canonical record — this file mirrors them
 (rhoella/rhoella).
 
+## [v0.3.43](https://github.com/rhoella/rhoella/releases/tag/v0.3.43) — 2026-12-17
+
+The locale aliases (rhoella/rhoella#215): `Rhoella.canonical_locale(locale = "en-US")` returns the canonicalized locale id per TR35 Annex C — the canonical syntax (case, variant order, the initial script subtag), the BCP47 legacy-rule replacement (`i-mingo` → `see-x-i-mingo`, `zh-cmn-Hans` → `zh-Hans`, `no-bok` → `nb`), the ordered Alias Rules loop (`iw` → `he`, `sh` → `sr-Latn`, `en-UK` → `en-GB`, `zh-guoyu` → `zh`, `heploc` → `alalc97`) and the Territory Exception (a multi-replacement territory resolves via the language's likely territory — `ru-SU` → `ru-RU`, `en-SU` → `en-RU`). The vendor fixture moves to rhoella-cldr **v0.2.27**; the magnus bridge dispatches through the Rust core 0.3.40; the 891-case oracle pins the four legs; `docs/locale-data-package.md` documents the family and the widened inventory (1,044 artifacts).
+
 ## [v0.3.42](https://github.com/rhoella/rhoella/releases/tag/v0.3.42) — 2026-12-17
 
 The measurement vocabulary (rhoella/rhoella#212): `Rhoella.measurement_data(locale = "en-US")` reads the territory's resolved measurementData record — `region`, `measurement_system` (`metric`/`US`/`UK`), `temperature_system` (the temperature-category override where CLDR gives one — `my` is `UK` overall, `metric` for temperature) and `paper_size` (`A4`/`US-Letter`) — through the locale ladder; `nil` for a locale the package lacks. The vendor fixture moves to rhoella-cldr **v0.2.26**; the magnus bridge dispatches through the Rust core 0.3.39; the 105-case oracle pins the four legs; `docs/units-and-currencies.md` adds Part V and `docs/locale-data-package.md` the widened inventory (1,043 artifacts).

@@ -377,6 +377,121 @@ module Rhoella
         [language, script, region]
       end
 
+      # The canonicalized locale id (rhoella/rhoella#215): TR35 Annex C —
+      # canonical syntax, the BCP47 legacy-rule replacement, the ordered
+      # Alias Rules loop (iw -> he, sh -> sr-Latn, zh-guoyu -> zh, ...)
+      # and the Territory Exception (a multi-replacement territory
+      # resolves via the language's likely territory, else the first).
+      # The plain language-script-region-variants id; extensions are out
+      # of scope.
+      def canonical_locale(locale = "en-US")
+        canonical_locale_in(load_artifact("locale-aliases.json"), locale)
+      end
+
+      private def canonical_locale_in(artifact, locale)
+        raw = locale.to_s.tr("_", "-")
+        legacy = artifact["legacy"]
+        hit = legacy[raw.downcase]
+        return hit if hit
+
+        fields = canonical_fields(raw)
+        return raw if fields.nil?
+
+        rules = artifact["rules"]
+        likely = load_artifact("likely-subtags.json")["likely_subtags"]
+        20.times do
+          rule = rules.find { |candidate| canonical_rule_matches?(candidate, fields) }
+          break unless rule
+
+          canonical_apply_rule(rule, fields, likely)
+        end
+        canonical_id(fields)
+      end
+
+      private def canonical_fields(id)
+        parts = id.split("-")
+        return nil if parts.empty?
+
+        language = nil
+        script = nil
+        region = nil
+        variants = []
+        index = 0
+        if parts[0].casecmp?("root")
+          language = parts[0]
+          index = 1
+        elsif parts[0].match?(/\A[A-Za-z]{4}\z/)
+          index = 0
+        else
+          language = parts[0].downcase
+          index = 1
+        end
+        parts[index..].each do |part|
+          if script.nil? && part.match?(/\A[A-Za-z]{4}\z/)
+            script = part.capitalize
+          elsif region.nil? && (part.match?(/\A[A-Za-z]{2}\z/) || part.match?(/\A[0-9]{3}\z/))
+            region = part.upcase
+          else
+            variants << part.downcase
+          end
+        end
+        language = nil if language == "und"
+        { "l" => language ? [language] : [], "s" => script ? [script] : [],
+          "r" => region ? [region] : [], "v" => variants.uniq }
+      end
+
+      private def canonical_rule_matches?(rule, fields)
+        %w[l s r v].all? { |field| (rule["type"][field] - fields[field]).empty? }
+      end
+
+      private def canonical_apply_rule(rule, fields, likely)
+        type = rule["type"]
+        repl = rule["repl"]
+        %w[l s v].each do |field|
+          if !type[field].empty?
+            fields[field] = ((fields[field] - type[field]) + repl[field]).uniq
+          elsif fields[field].empty? && !repl[field].empty?
+            fields[field] = repl[field].dup
+          end
+        end
+        candidates =
+          if !type["r"].empty?
+            ((fields["r"] - type["r"]) + repl["r"]).uniq
+          elsif fields["r"].empty? && !repl["r"].empty?
+            repl["r"].dup
+          else
+            fields["r"].dup
+          end
+        fields["r"] =
+          if candidates.size > 1
+            [territory_exception(candidates, fields, likely)]
+          else
+            candidates
+          end
+      end
+
+      private def territory_exception(candidates, fields, likely)
+        language = fields["l"].first
+        return candidates.first unless language
+
+        script = fields["s"].first
+        key = script ? "#{language}-#{script}" : language
+        resolved = likely[key] || likely[language]
+        if resolved
+          region = resolved.split("-")[2]
+          return region if region && candidates.include?(region)
+        end
+        candidates.first
+      end
+
+      private def canonical_id(fields)
+        parts = [fields["l"].first || "und"]
+        parts << fields["s"].first if fields["s"].first
+        parts << fields["r"].first if fields["r"].first
+        parts.concat(fields["v"].sort)
+        parts.join("-")
+      end
+
       # The symbol tables for a calendar in a locale: months, days,
       # dayPeriods, quarters, eras — the gregorian table by default
       # (rhoella/rhoella#169 widens the surface to the sixteen

@@ -589,6 +589,14 @@ module Rhoella
     Cldr.minimize_locale(locale, favor: favor)
   end
 
+  # The canonicalized locale id (rhoella#215): TR35 Annex C — the alias
+  # rules canonicalization (iw -> he, sh -> sr-Latn, en-UK -> en-GB, ...).
+  def self.canonical_locale(locale = "en-US")
+    return Native.canonical_locale(locale) if Native.active?
+
+    Cldr.canonical_locale(locale)
+  end
+
   # Join already-localized items with the locale's baked listPattern
   # (the host localizes; rhoella only joins).
   def self.list(items, locale: "en-US", conj: "and", style: "standard")

@@ -46,6 +46,7 @@ rhoella-cldr/
 │   ├── parent-locales.json    # 1 file, global
 │   ├── likely-subtags.json    # 1 file, global
 │   ├── measurement-data.json  # 1 file, all locales
+│   ├── locale-aliases.json    # 1 file, global
 │   ├── number-symbols.json    # 1 file, all locales
 │   ├── list-patterns.json     # 1 file, all locales
 │   ├── calendars/<locale>.json        # 96 files (17 calendar tables each)
@@ -65,7 +66,7 @@ rhoella-cldr/
 └── python/ rust/ …            # the per-registry wrapper packages
 ```
 
-At CLDR 49.0.0 the inventory is **1,043 artifacts, 28,895,460 bytes**:
+At CLDR 49.0.0 the inventory is **1,044 artifacts, 28,965,809 bytes**:
 
 | family | files | bytes | baked by |
 |---|---|---:|---:|
@@ -94,6 +95,7 @@ At CLDR 49.0.0 the inventory is **1,043 artifacts, 28,895,460 bytes**:
 | `parent-locales.json` | 1 | 98,025 | `tools/bake_parent_locales.rb` |
 | `likely-subtags.json` | 1 | 159,315 | `tools/bake_likely_subtags.rb` |
 | `measurement-data.json` | 1 | 13,400 | `tools/bake_measurement_data.rb` |
+| `locale-aliases.json` | 1 | 70,351 | `tools/bake_locale_aliases.rb` |
 | `delta.json` | 1 | 223 | `tools/bake_delta.rb` |
 
 The locale set is `BAKE_LOCALES` in `tools/bake_cldr.rb` — THE checked-in
@@ -384,6 +386,74 @@ keys + 203 sampled language keys maximized, 27 probes × 3. Consumed as
 `rhoella-py/test_likely_subtags.py`; the port fixtures are all-from-tag
 at rhoella-cldr **v0.2.25**.
 
+### The locale aliases (`data/locale-aliases.json`)
+
+`rhoella#215` — the CLDR alias tables, preprocessed per TR35 Annex C
+(LocaleId Canonicalization) into the ordered Alias Rules and the BCP47
+legacy rules. A global artifact (70,351 bytes at CLDR 49):
+
+```json
+{ "cldr_release": "49.0.0",
+  "legacy": { "i-mingo": "see-x-i-mingo", "zh-cmn-hans": "zh-Hans", … },
+  "rules": [
+    { "type": {"l": ["sh"], "s": [], "r": [], "v": []},
+      "repl": {"l": ["sr"], "s": ["Latn"], "r": [], "v": []} },
+    … 813 ordered rules … ] }
+```
+
+- **`rules`** — the 813 Alias Rules in the TR35 order: the multimap
+  `type`/`repl` field sets over language (`l`), script (`s`), region
+  (`r`) and variants (`v`); the language rules (`iw` → `he`, `sh` →
+  `sr-Latn`, `zh-guoyu` → `zh`), the script rule (`Qaai` → `Zinh`),
+  the region rules (`UK` → `GB`; the 23 multi-replacement territories
+  like `SU` carry their replacement set — resolved by the Territory
+  Exception) and the variant rules (`heploc` → `alalc97`). The alpha-3
+  territory types are discarded per TR35.
+- **`legacy`** — the 27 BCP47 legacy rules: the invalid-languageId
+  languageAlias types (`i-mingo` → `see-x-i-mingo`, `zh-cmn-Hans` →
+  `zh-Hans`, `no-bok` → `nb`, `en-GB-oed` → `en-GB-oxendict`), keyed
+  lowercase for a case-insensitive exact match.
+
+### `canonical_locale(locale = "en-US")`
+
+```ruby
+Rhoella.canonical_locale("iw")                 # "he"
+Rhoella.canonical_locale("sh-RS")              # "sr-Latn-RS"
+Rhoella.canonical_locale("en-UK")              # "en-GB"
+Rhoella.canonical_locale("zh-guoyu")           # "zh"
+Rhoella.canonical_locale("ru-SU")              # "ru-RU"  (Territory Exception)
+Rhoella.canonical_locale("und-hepburn-heploc") # "und-alalc97" (rule order)
+Rhoella.canonical_locale("zh-cmn-Hans")        # "zh-Hans" (legacy rule)
+Rhoella.canonical_locale("EN-us")              # "en-US"  (syntax)
+Rhoella.canonical_locale("en-scouse-fonipa")   # "en-fonipa-scouse"
+```
+
+The canonicalized locale id per TR35 Annex C:
+
+1. the syntax canonicalization — `_` → `-`, language lowercase, script
+   Title, region UPPER, variants lowercase and sorted; an initial
+   four-letter subtag is a script (`Latn-US` → `und-Latn-US`); `und`
+   is the empty language;
+2. the BCP47 legacy replacement — an exact (case-insensitive) match
+   against the 27 legacy keys returns the replacement;
+3. the ordered Alias Rules loop — the first rule whose type fields are
+   all present in the id is applied (field set replacement), repeating
+   until no rule matches (bounded);
+4. the Territory Exception — a multi-replacement territory resolves to
+   the language's likely territory (via the likely-subtags table) when
+   that territory is in the replacement set, else the first.
+
+The plain language-script-region-variants id; extensions (and the
+`subdivisionAlias`/`zoneAlias` tables) are out of scope.
+
+**Oracle**: `tools/locale_aliases_oracle.rb` — **891 cases**: the 813
+rule types, the 27 legacy keys and 51 probes (the Territory Exception,
+the rule order, chained rules, syntax). Consumed as
+`locale-aliases-oracle.json` by `rhoella-rs/tests/locale_aliases.rs`,
+`rhoella-ts/test_locale_aliases.ts`, and
+`rhoella-py/test_locale_aliases.py`; the port fixtures are
+all-from-tag at rhoella-cldr **v0.2.27**.
+
 ### The error law (two tiers, exactly)
 
 | tier | condition | behavior |
@@ -441,6 +511,7 @@ ruby tools/bake_unit_preferences.rb
 ruby tools/bake_parent_locales.rb
 ruby tools/bake_likely_subtags.rb
 ruby tools/bake_measurement_data.rb
+ruby tools/bake_locale_aliases.rb
 ruby tools/bake_delta.rb <previous-tag>
 ruby tools/verify_cldr.rb               # the CI gate
 ```
@@ -462,7 +533,7 @@ The named-collation-variant trap lives in `bake_collation.rb`:
 
 1. **Ruby reference** (`rhoella`): the monorepo vendors a dev/test fixture at
    `vendor/cldr/`, pinned to a `rhoella-cldr` tag via CI's `CLDR_PACKAGE_REF`
-   (currently `v0.2.26`). The gate is `diff -r -x .git testsuite ../rhoella-testsuite`
+   (currently `v0.2.27`). The gate is `diff -r -x .git testsuite ../rhoella-testsuite`
    and a fixtures-verify against the vendor. **Trap:** the vendor must be
    ALL-FROM-TAG — the cldr release follow-up re-bakes `delta.json` on main
    after the tag, so main's manifest+delta differ from the tag's; vendor the
