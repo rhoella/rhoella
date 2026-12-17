@@ -43,6 +43,7 @@ rhoella-cldr/
 │   ├── time-data.json         # 1 file, all locales
 │   ├── day-period-rules.json  # 1 file, all locales
 │   ├── unit-preferences.json  # 1 file, all locales
+│   ├── parent-locales.json    # 1 file, global
 │   ├── number-symbols.json    # 1 file, all locales
 │   ├── list-patterns.json     # 1 file, all locales
 │   ├── calendars/<locale>.json        # 96 files (17 calendar tables each)
@@ -62,7 +63,7 @@ rhoella-cldr/
 └── python/ rust/ …            # the per-registry wrapper packages
 ```
 
-At CLDR 49.0.0 the inventory is **1,040 artifacts, 28,624,720 bytes**:
+At CLDR 49.0.0 the inventory is **1,041 artifacts, 28,722,743 bytes**:
 
 | family | files | bytes | baked by |
 |---|---|---:|---:|
@@ -88,6 +89,7 @@ At CLDR 49.0.0 the inventory is **1,040 artifacts, 28,624,720 bytes**:
 | `time-data.json` | 1 | 4,752 | `tools/bake_time_data.rb` |
 | `day-period-rules.json` | 1 | 43,498 | `tools/bake_day_periods.rb` |
 | `unit-preferences.json` | 1 | 226,717 | `tools/bake_unit_preferences.rb` |
+| `parent-locales.json` | 1 | 98,025 | `tools/bake_parent_locales.rb` |
 | `delta.json` | 1 | 223 | `tools/bake_delta.rb` |
 
 The locale set is `BAKE_LOCALES` in `tools/bake_cldr.rb` — THE checked-in
@@ -240,6 +242,83 @@ miss**, not an error — see the error law. Every family keeps its own locale
 index (grep over `manifest["artifacts"]` keys: `rbnf/` has 90 locales,
 `calendars/` 96, the rest 97 because `root` is included where CLDR defines it).
 
+### The CLDR parent-locale overrides (`data/parent-locales.json`)
+
+`rhoella#206` — the CLDR `parentLocales` supplemental data: the overrides
+CLDR applies to the default inheritance (remove the last subtag). A global
+artifact (98,025 bytes at CLDR 49):
+
+```json
+{ "cldr_release": "49.0.0",
+  "parent_locales": { "en-AU": "en-001", "es-AR": "es-419", "hi-Latn": "en-IN",
+                      "zh-Hant": "und", "zh-Hant-MO": "zh-Hant-HK", "nb": "no", … },
+  "collations": { "yue": "zh-Hant", "yue-CN": "zh-Hans", … },
+  "nonlikely_script": "und",
+  "likely_scripts": { "en": "Latn", "ru": "Cyrl", "zh": "Hans", … } }
+```
+
+- **`parent_locales`** — 198 main-component overrides (sorted): `en-AU` →
+  `en-001`, `en-GB` → `en-001`, `es-AR` → `es-419`,
+  `pt-AO` → `pt-PT`, `hi-Latn` → `en-IN`, `zh-Hant` → `und`,
+  `zh-Hant-MO` → `zh-Hant-HK`, `nb`/`nn`/`no-NO` → `no`. `und` is the root
+  parent (CLDR's XML writes `root`; the bake normalizes).
+- **`collations`** — 5 collation-component overrides: `yue` → `zh-Hant`,
+  `yue-Hant` → `zh-Hant`, `yue-CN` → `zh-Hans`, `yue-Hans` → `zh-Hans`,
+  `yue-Hans-CN` → `zh-Hans`.
+- **`nonlikely_script`** — `und`: the `nonlikelyScript` rule — a `lang-script`
+  locale whose script is not the language's likely script parents to the root.
+- **`likely_scripts`** — 7,284 languages → the script component of their
+  base-language likely subtag (derived from `likelySubtags.json`), the rule's
+  input.
+
+#### `parent_locale(locale = "en-US")`
+
+```ruby
+Rhoella.parent_locale("en-AU")      # "en-001"  (explicit override)
+Rhoella.parent_locale("es-AR")      # "es-419"
+Rhoella.parent_locale("zh-Hant")    # "und"
+Rhoella.parent_locale("zh-Hant-MO") # "zh-Hant-HK"
+Rhoella.parent_locale("hi-Latn")    # "en-IN"
+Rhoella.parent_locale("en-US")      # "en"     (default truncation)
+Rhoella.parent_locale("en-Latn-US") # "en-Latn"
+Rhoella.parent_locale("en-Latn")    # "en"     (script is the likely script)
+Rhoella.parent_locale("ru-Latn")    # "und"    (nonlikelyScript rule)
+Rhoella.parent_locale("en")         # "und"
+```
+
+The CLDR parent of the locale, per the TR35 inheritance:
+
+1. the explicit `parent_locales` override when the package carries one
+   (exact id; `_` normalizes to `-`);
+2. else the `nonlikelyScript` rule: a two-subtag `lang-script` locale (the
+   second subtag is four letters) whose script is not the language's likely
+   script → `und`;
+3. else the default: the last subtag is removed (`en-US` → `en`,
+   `en-Latn-US` → `en-Latn`, `zh-Hant-TW` → `zh-Hant`); a single-subtag
+   locale's parent is `und`.
+
+Always a string — the chain always reaches `und`. Structural, not a lookup:
+unknown ids still truncate (`xx-YY` → `xx`, `xx` → `und`).
+
+#### `collation_parent(locale = "en-US")`
+
+```ruby
+Rhoella.collation_parent("yue")         # "zh-Hant"
+Rhoella.collation_parent("yue-CN")      # "zh-Hans"
+Rhoella.collation_parent("yue-Hant-CN") # nil
+Rhoella.collation_parent("en")          # nil
+```
+
+The collation-component override (`collations`) or `nil` — exact id lookup
+only (`_` normalizes to `-`).
+
+**Oracle**: `tools/parent_locales_oracle.rb` — **359 cases**: the 96 baked
+locales, the 198 override keys, 55 probes (truncation, likely-script,
+nonlikelyScript, underscore, unknown) and 10 collation probes. Consumed as
+`parent-locales-oracle.json` by `rhoella-rs/tests/parent_locales.rs`,
+`rhoella-ts/test_parent_locales.ts`, and `rhoella-py/test_parent_locales.py`;
+the port fixtures are all-from-tag at rhoella-cldr **v0.2.24**.
+
 ### The error law (two tiers, exactly)
 
 | tier | condition | behavior |
@@ -294,6 +373,7 @@ ruby tools/bake_calendar_preferences.rb
 ruby tools/bake_time_data.rb
 ruby tools/bake_day_periods.rb
 ruby tools/bake_unit_preferences.rb
+ruby tools/bake_parent_locales.rb
 ruby tools/bake_delta.rb <previous-tag>
 ruby tools/verify_cldr.rb               # the CI gate
 ```
@@ -315,7 +395,7 @@ The named-collation-variant trap lives in `bake_collation.rb`:
 
 1. **Ruby reference** (`rhoella`): the monorepo vendors a dev/test fixture at
    `vendor/cldr/`, pinned to a `rhoella-cldr` tag via CI's `CLDR_PACKAGE_REF`
-   (currently `v0.2.23`). The gate is `diff -r -x .git testsuite ../rhoella-testsuite`
+   (currently `v0.2.24`). The gate is `diff -r -x .git testsuite ../rhoella-testsuite`
    and a fixtures-verify against the vendor. **Trap:** the vendor must be
    ALL-FROM-TAG — the cldr release follow-up re-bakes `delta.json` on main
    after the tag, so main's manifest+delta differ from the tag's; vendor the

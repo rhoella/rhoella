@@ -4,6 +4,10 @@ Every notable change is documented here, newest first. The GitHub
 Release objects are the canonical record — this file mirrors them
 (rhoella/rhoella).
 
+## [v0.3.40](https://github.com/rhoella/rhoella/releases/tag/v0.3.40) — 2026-12-17
+
+The parent locales (rhoella/rhoella#206): `Rhoella.parent_locale(locale = "en-US")` returns the CLDR parent of a locale per the TR35 inheritance — the explicit parentLocale override when one is registered (`en-AU` → `en-001`, `zh-Hant-MO` → `zh-Hant-HK`, `hi-Latn` → `en-IN`), else the nonlikelyScript rule (`ru-Latn` → `und`), else the default truncation (`en-Latn-US` → `en-Latn`, `en` → `und`); always a string. `Rhoella.collation_parent(locale)` reads the collation-component overrides (`yue` → `zh-Hant`) or `nil`. The vendor fixture moves to rhoella-cldr **v0.2.24**; the magnus bridge dispatches through the Rust core 0.3.37; the 359-case oracle pins the four legs; `docs/locale-data-package.md` documents the family and the widened inventory (1,041 artifacts).
+
 ## [v0.3.39](https://github.com/rhoella/rhoella/releases/tag/v0.3.39) — 2026-12-17
 
 The unit preferences (rhoella/rhoella#202): `Rhoella.unit_preferences(locale = "en-US")` reads the territory-resolved record — category → usage → ranked unit list (`{"unit" => ..., "geq" => ...}`) — for 15 categories and 41 category-usage pairs, and `Rhoella.unit_preference(category, locale = "en-US", usage: "default")` returns one ranked list. A usage name the record lacks truncates at the last dash toward `default` (TR35: `land-agriculture-grain` → `land`); an unknown category is loud; an unknown locale is `nil`. The vendor fixture moves to rhoella-cldr **v0.2.23**; the magnus bridge dispatches through the Rust core 0.3.36; the 3,972-case oracle pins the four legs; `docs/units-and-currencies.md` adds Part IV and `docs/locale-data-package.md` the widened inventory (1,040 artifacts).

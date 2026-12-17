@@ -256,6 +256,39 @@ module Rhoella
         usages["default"]
       end
 
+      # The CLDR parent of a locale (rhoella/rhoella#206): the explicit
+      # parentLocale override when the package carries one (en-AU -> en-001,
+      # pt-AO -> pt-PT, es-AR -> es-419, hi-Latn -> en-IN, zh-Hant -> und,
+      # zh-Hant-MO -> zh-Hant-HK), else the nonlikelyScript rule — a
+      # lang-script locale whose script is not the language's likely script
+      # has the root parent und — else the default truncation (the last
+      # subtag removed; a single-subtag locale's parent is und). Always a
+      # string.
+      def parent_locale(locale = "en-US")
+        artifact = load_artifact("parent-locales.json")
+        id = locale.to_s.tr("_", "-")
+        parents = artifact["parent_locales"]
+        return parents[id] if parents.key?(id)
+
+        parts = id.split("-")
+        script = parts[1]
+        if parts.size == 2 && script.match?(/\A[A-Za-z]{4}\z/)
+          likely = artifact["likely_scripts"][parts[0]]
+          return artifact["nonlikely_script"] if likely && likely.downcase != script.downcase
+        end
+        return artifact["nonlikely_script"] if parts.size <= 1
+
+        parts[0...-1].join("-")
+      end
+
+      # The collation-component parent of a locale (rhoella/rhoella#206):
+      # CLDR's parentLocale overrides for collation data (yue -> zh-Hant,
+      # yue-CN -> zh-Hans, ...). nil when the locale has no override.
+      def collation_parent(locale = "en-US")
+        table = load_artifact("parent-locales.json")["collations"]
+        table[locale.to_s.tr("_", "-")]
+      end
+
       # The symbol tables for a calendar in a locale: months, days,
       # dayPeriods, quarters, eras — the gregorian table by default
       # (rhoella/rhoella#169 widens the surface to the sixteen
