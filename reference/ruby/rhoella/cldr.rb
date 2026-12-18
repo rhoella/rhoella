@@ -618,6 +618,20 @@ module Rhoella
         load_artifact("subdivision-containment.json")["containers"]
       end
 
+      # The character fallback record for a code point (rhoella/rhoella#230):
+      # the ordered substitute strings for a U+XXXX code point — U+00AD →
+      # ["-"]; U+2015 → ["—", "-"]; U+00A9 → ["(C)"]. nil for an unknown
+      # code point.
+      def character_fallback(code)
+        load_artifact("character-fallbacks.json")["fallbacks"][code.to_s]
+      end
+
+      # The whole character fallback registry (rhoella/rhoella#230): the
+      # 169 code points → ordered substitute strings.
+      def character_fallbacks
+        load_artifact("character-fallbacks.json")["fallbacks"]
+      end
+
       # The symbol tables for a calendar in a locale: months, days,
       # dayPeriods, quarters, eras — the gregorian table by default
       # (rhoella/rhoella#169 widens the surface to the sixteen

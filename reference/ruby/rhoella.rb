@@ -712,6 +712,23 @@ module Rhoella
     Cldr.subdivision_containment
   end
 
+  # The character fallback record for a code point (rhoella#230): the
+  # ordered substitute strings for a U+XXXX code point — U+00AD → ["-"];
+  # U+2015 → ["—", "-"]. nil for an unknown code point.
+  def self.character_fallback(code)
+    return Native.character_fallback(code) if Native.active?
+
+    Cldr.character_fallback(code)
+  end
+
+  # The whole character fallback registry (rhoella#230): the 169 code
+  # points → ordered substitute strings.
+  def self.character_fallbacks
+    return Native.character_fallbacks if Native.active?
+
+    Cldr.character_fallbacks
+  end
+
   # Join already-localized items with the locale's baked listPattern
   # (the host localizes; rhoella only joins).
   def self.list(items, locale: "en-US", conj: "and", style: "standard")
