@@ -593,6 +593,31 @@ module Rhoella
         load_artifact("windows-zones.json")["zones"][windows_id.to_s]
       end
 
+      # The subdivision containment record for a code (rhoella/rhoella#227):
+      # the container code's contained subdivision codes — AD → ad02 …;
+      # AZ → … aznx …; aznx → azbab azcul azkan aznv azord azsad azsah
+      # azsar. nil for an unknown code.
+      def subdivision_contains(code)
+        load_artifact("subdivision-containment.json")["containers"][code.to_s]
+      end
+
+      # The container of a subdivision code (rhoella/rhoella#227): the
+      # reverse of the containment map — usak → US; azbab → aznx. nil for
+      # an unknown subdivision code.
+      def subdivision_container(code)
+        code = code.to_s
+        subdivision_containment.each do |container, subdivisions|
+          return container if subdivisions.include?(code)
+        end
+        nil
+      end
+
+      # The whole subdivision containment registry (rhoella/rhoella#227):
+      # container code → [subdivision codes] over the 413 containers.
+      def subdivision_containment
+        load_artifact("subdivision-containment.json")["containers"]
+      end
+
       # The symbol tables for a calendar in a locale: months, days,
       # dayPeriods, quarters, eras — the gregorian table by default
       # (rhoella/rhoella#169 widens the surface to the sixteen

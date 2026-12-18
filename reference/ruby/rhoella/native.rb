@@ -188,6 +188,18 @@ module Rhoella
         invoke(cldr, :windows_zone_name, iana_id.to_s)
       end
 
+      def subdivision_contains(code)
+        parse(invoke(cldr, :subdivision_contains, code.to_s))
+      end
+
+      def subdivision_container(code)
+        invoke(cldr, :subdivision_container, code.to_s)
+      end
+
+      def subdivision_containment
+        parse(invoke(cldr, :subdivision_containment))
+      end
+
       def calendar_symbols(locale, calendar = :gregorian)
         parse(invoke(cldr, :calendar_symbols, locale.to_s, calendar.to_s))
       end

@@ -687,6 +687,31 @@ module Rhoella
     Cldr.windows_zone_name(iana_id)
   end
 
+  # The subdivision containment record for a code (rhoella#227): the
+  # container code's contained subdivision codes. nil for an unknown code.
+  def self.subdivision_contains(code)
+    return Native.subdivision_contains(code) if Native.active?
+
+    Cldr.subdivision_contains(code)
+  end
+
+  # The container of a subdivision code (rhoella#227): the reverse of the
+  # containment map — usak → US; azbab → aznx. nil for an unknown
+  # subdivision code.
+  def self.subdivision_container(code)
+    return Native.subdivision_container(code) if Native.active?
+
+    Cldr.subdivision_container(code)
+  end
+
+  # The whole subdivision containment registry (rhoella#227): container
+  # code → [subdivision codes] over the 413 containers.
+  def self.subdivision_containment
+    return Native.subdivision_containment if Native.active?
+
+    Cldr.subdivision_containment
+  end
+
   # Join already-localized items with the locale's baked listPattern
   # (the host localizes; rhoella only joins).
   def self.list(items, locale: "en-US", conj: "and", style: "standard")
