@@ -811,6 +811,32 @@ module Rhoella
     Cldr.zone_alias(zone_id)
   end
 
+  # The person-names record for a locale (rhoella#245).
+  def self.person_names(locale = "en-US")
+    return Native.person_names(locale) if Native.active?
+
+    Cldr.person_names(locale)
+  end
+
+  # The locale's default name order (rhoella#245): "givenFirst" or
+  # "surnameFirst".
+  def self.person_name_order(locale = "en-US")
+    return Native.person_name_order(locale) if Native.active?
+
+    Cldr.person_name_order(locale)
+  end
+
+  # One person-name pattern from the locale's graph (rhoella#245):
+  # order / length / usage / formality default to the locale's own.
+  def self.person_name_pattern(locale = "en-US", order: nil, length: nil, usage: nil, formality: nil)
+    if Native.active?
+      return Native.person_name_pattern(locale, order, length, usage, formality)
+    end
+
+    Cldr.person_name_pattern(locale, order: order, length: length,
+                                      usage: usage, formality: formality)
+  end
+
   # The emoji annotation record for one emoji (rhoella#239):
   # {"default" => [keywords…], "tts" => [name]} — the locale's own
   # annotation map first, then its parent subtag maps (en-AU → en);

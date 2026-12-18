@@ -335,6 +335,29 @@ RSpec.describe "the Rust engine binding", if: Rhoella::Native.available? do
     end
   end
 
+  it "matches the reference person-names surface" do
+    %w[en en-US ja de-AT zh xx].each do |locale|
+      expect(Rhoella::Native.person_names(locale))
+        .to eq(with_ruby_engine { Rhoella::Cldr.person_names(locale) })
+      expect(Rhoella::Native.person_name_order(locale))
+        .to eq(with_ruby_engine { Rhoella::Cldr.person_name_order(locale) })
+    end
+    [
+      ["en", {}],
+      ["en", { "order" => "givenFirst", "length" => "short", "usage" => "addressing", "formality" => "formal" }],
+      ["ja", {}],
+      ["en", { "usage" => "nope" }],
+      ["xx", {}]
+    ].each do |locale, opts|
+      expect(Rhoella::Native.person_name_pattern(locale, opts["order"], opts["length"],
+                                                         opts["usage"], opts["formality"]))
+        .to eq(with_ruby_engine do
+          Rhoella::Cldr.person_name_pattern(locale, order: opts["order"], length: opts["length"],
+                                                    usage: opts["usage"], formality: opts["formality"])
+        end)
+    end
+  end
+
   it "matches the reference collation keys and comparisons" do
     pairs = [["a", "b"], ["é", "e"], ["å", "z"], ["ä", "z"], ["日", "月"], ["ﬁ", "fi"]]
     [nil, "de", "sv", "ja", "zh"].each do |locale|

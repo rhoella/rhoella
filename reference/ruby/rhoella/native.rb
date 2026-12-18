@@ -248,6 +248,18 @@ module Rhoella
         parse(invoke(cldr, :zone_alias, zone_id.to_s))
       end
 
+      def person_names(locale = "en-US")
+        parse(invoke(cldr, :person_names, locale.to_s))
+      end
+
+      def person_name_order(locale = "en-US")
+        invoke(cldr, :person_name_order, locale.to_s)
+      end
+
+      def person_name_pattern(locale, order = nil, length = nil, usage = nil, formality = nil)
+        invoke(cldr, :person_name_pattern, locale.to_s, order, length, usage, formality)
+      end
+
       def emoji_annotation(emoji, locale = "en-US")
         parse(invoke(cldr, :emoji_annotation, emoji.to_s, locale.to_s))
       end

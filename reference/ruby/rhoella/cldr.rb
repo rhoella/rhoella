@@ -776,6 +776,57 @@ module Rhoella
         load_artifact("subdivision-zone-aliases.json")["zone_aliases"][zone_id.to_s]
       end
 
+      # The person-names record for a locale (rhoella/rhoella#245): the
+      # personNames record through the subtag ladder — givenFirst /
+      # surnameFirst lists, formality, length, the space replacements,
+      # initial / initialSequence, the personName pattern graph and
+      # sampleName. nil for a locale the package lacks.
+      def person_names(locale = "en-US")
+        key = resolve(locale, person_name_locales)
+        return unless key
+
+        load_artifact("person-names/#{key}.json")["person_names"]
+      end
+
+      # The locale's default name order (rhoella/rhoella#245):
+      # "surnameFirst" when the record's surnameFirst list carries the
+      # locale's language, else "givenFirst". nil for a locale the
+      # package lacks.
+      def person_name_order(locale = "en-US")
+        key = resolve(locale, person_name_locales)
+        return unless key
+
+        record = load_artifact("person-names/#{key}.json")["person_names"]
+        language = key.split("-").first
+        (record["surnameFirst"] || []).include?(language) ? "surnameFirst" : "givenFirst"
+      end
+
+      # One person-name pattern (rhoella/rhoella#245): the pattern
+      # string from the personName graph (order x length x usage x
+      # formality). Defaults: order = person_name_order(locale), length
+      # and formality = the record's defaults, usage = "referring".
+      # nil for a locale the package lacks or a combination the locale
+      # does not carry.
+      def person_name_pattern(locale = "en-US", order: nil, length: nil, usage: nil, formality: nil)
+        key = resolve(locale, person_name_locales)
+        return unless key
+
+        record = load_artifact("person-names/#{key}.json")["person_names"]
+        language = key.split("-").first
+        surname_first = (record["surnameFirst"] || []).include?(language)
+        chosen_order = order || (surname_first ? "surnameFirst" : "givenFirst")
+        chosen_length = length || record["length"]
+        chosen_usage = usage || "referring"
+        chosen_formality = formality || record["formality"]
+        record.dig("personName", chosen_order, chosen_length, chosen_usage, chosen_formality)
+      end
+
+      def person_name_locales
+        @person_name_locales ||= manifest["artifacts"].keys
+                                          .grep(%r{\Aperson-names/(.+)\.json\z}) { Regexp.last_match(1) }
+                                          .reject { |key| key == "manifest" }
+      end
+
       # The emoji annotation record for one emoji (rhoella/rhoella#239):
       # the {"default" => [keywords…], "tts" => [name]} record for the
       # emoji — the locale's own annotation map first, then its parent
