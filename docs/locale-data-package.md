@@ -50,6 +50,7 @@ rhoella-cldr/
 │   ├── numbering-systems.json # 1 file, global
 │   ├── territory-containment.json # 1 file, global
 │   ├── windows-zones.json     # 1 file, global
+│   ├── subdivision-containment.json # 1 file, global
 │   ├── number-symbols.json    # 1 file, all locales
 │   ├── list-patterns.json     # 1 file, all locales
 │   ├── calendars/<locale>.json        # 96 files (17 calendar tables each)
@@ -69,7 +70,7 @@ rhoella-cldr/
 └── python/ rust/ …            # the per-registry wrapper packages
 ```
 
-At CLDR 49.0.0 the inventory is **1,047 artifacts, 29,006,953 bytes**:
+At CLDR 49.0.0 the inventory is **1,048 artifacts, 29,046,897 bytes**:
 
 | family | files | bytes | baked by |
 |---|---|---:|---:|
@@ -102,7 +103,8 @@ At CLDR 49.0.0 the inventory is **1,047 artifacts, 29,006,953 bytes**:
 | `numbering-systems.json` | 1 | 19,281 | `tools/bake_numbering_systems.rb` |
 | `territory-containment.json` | 1 | 3,855 | `tools/bake_territory_containment.rb` |
 | `windows-zones.json` | 1 | 18,009 | `tools/bake_windows_zones.rb` |
-| `delta.json` | 1 | 220 | `tools/bake_delta.rb` |
+| `subdivision-containment.json` | 1 | 39,934 | `tools/bake_subdivision_containment.rb` |
+| `delta.json` | 1 | 230 | `tools/bake_delta.rb` |
 
 The locale set is `BAKE_LOCALES` in `tools/bake_cldr.rb` — THE checked-in
 constant, the union of three named tiers:
@@ -522,6 +524,61 @@ inverse containers and 3 unknown-code probes. Consumed as
 `rhoella-ts/test_territory_containment.ts`, and
 `rhoella-py/test_territory_containment.py`; the port fixtures are
 all-from-tag at rhoella-cldr **v0.2.29**.
+
+### The subdivision containment (`data/subdivision-containment.json`)
+
+`rhoella#227` — the CLDR subdivision containment hierarchy, one global
+artifact (39,934 bytes at CLDR 49) baked by
+`tools/bake_subdivision_containment.rb` from `cldr-core` supplemental
+`subdivisionContainment.json`: 413 container codes (200 upper-case
+region codes and 213 lower-case subdivision containers), each mapped to
+its contained subdivision codes — 5,046 subdivisions in all, each in
+exactly one container.
+
+```json
+{ "cldr_release": "49.0.0",
+  "containers": {
+    "AD": ["ad02", "ad03", "ad04", "ad05", "ad06", "ad07", "ad08"],
+    "AZ": ["azabs", …, "aznx", …],
+    "aznx": ["azbab", "azcul", "azkan", "aznv", "azord", "azsad", "azsah", "azsar"],
+    "GB": ["gbeng", "gbnir", "gbsct", "gbwls"],
+    "US": ["usak", "usal", …, "uswy"],
+    … 413 containers … } }
+```
+
+- The region-level containers (`US` → 57 subdivisions; `GB` → the four
+  nations) and the nested subdivision containers (`AZ` → `aznx`; `aznx`
+  → `azbab …`; `BD` → `bda … bdh` → `bd01 …`).
+- Every subdivision code appears in exactly one container's list (the
+  reverse is single-valued).
+
+The surfaces (Ruby names; the ports camelCase them):
+
+```ruby
+Rhoella.subdivision_contains("GB")        # ["gbeng", "gbnir", "gbsct", "gbwls"]
+Rhoella.subdivision_contains("aznx")      # ["azbab", "azcul", "azkan", "aznv", "azord", "azsad", "azsah", "azsar"]
+Rhoella.subdivision_contains("Nope")      # nil
+Rhoella.subdivision_container("usak")     # "US"
+Rhoella.subdivision_container("azbab")    # "aznx"
+Rhoella.subdivision_container("US")       # nil
+Rhoella.subdivision_containment.size      # 413
+```
+
+- `subdivision_contains(code)` — the contained subdivision codes for a
+  container code (a region or a subdivision container); nil for an
+  unknown code.
+- `subdivision_container(code)` — the container of a subdivision code
+  (the unique reverse lookup); nil for a code no container carries.
+- `subdivision_containment` — the whole 413-container map.
+
+**Oracle**: `tools/subdivision_containment_oracle.rb` — **5,464 cases**:
+the 413 container contains lists, the 5,046 subdivision container
+lookups, 3 unknown-contains probes and 2 unknown-container probes — plus
+the whole map. Consumed as `subdivision-containment-oracle.json` by
+`rhoella-rs/tests/subdivision_containment.rs`,
+`rhoella-ts/test_subdivision_containment.ts`, and
+`rhoella-py/test_subdivision_containment.py`; the port fixtures are
+all-from-tag at rhoella-cldr **v0.2.31**.
 
 ### The error law (two tiers, exactly)
 

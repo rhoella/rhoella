@@ -252,6 +252,17 @@ RSpec.describe "the Rust engine binding", if: Rhoella::Native.available? do
     end
   end
 
+  it "matches the reference subdivision-containment surface" do
+    %w[AD AZ aznx BD GB US ZZ usak Nope].each do |code|
+      expect(Rhoella::Native.subdivision_contains(code))
+        .to eq(with_ruby_engine { Rhoella::Cldr.subdivision_contains(code) })
+      expect(Rhoella::Native.subdivision_container(code))
+        .to eq(with_ruby_engine { Rhoella::Cldr.subdivision_container(code) })
+    end
+    expect(Rhoella::Native.subdivision_containment)
+      .to eq(with_ruby_engine { Rhoella::Cldr.subdivision_containment })
+  end
+
   it "matches the reference collation keys and comparisons" do
     pairs = [["a", "b"], ["é", "e"], ["å", "z"], ["ä", "z"], ["日", "月"], ["ﬁ", "fi"]]
     [nil, "de", "sv", "ja", "zh"].each do |locale|

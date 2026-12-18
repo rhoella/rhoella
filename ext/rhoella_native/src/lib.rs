@@ -229,6 +229,25 @@ fn windows_zone_name_inner(iana_id: String) -> Result<Option<String>, Error> {
     rhoella::cldr_data::windows_zone_name(&iana_id).map_err(|e| core_error(&ruby, e))
 }
 
+fn subdivision_contains_inner(code: String) -> Result<Option<String>, Error> {
+    let ruby = Ruby::get().expect("ruby initialized");
+    rhoella::cldr_data::subdivision_contains(&code)
+        .map(|value| value.map(|v| v.to_string()))
+        .map_err(|e| core_error(&ruby, e))
+}
+
+fn subdivision_container_inner(code: String) -> Result<Option<String>, Error> {
+    let ruby = Ruby::get().expect("ruby initialized");
+    rhoella::cldr_data::subdivision_container(&code).map_err(|e| core_error(&ruby, e))
+}
+
+fn subdivision_containment_inner() -> Result<String, Error> {
+    let ruby = Ruby::get().expect("ruby initialized");
+    rhoella::cldr_data::subdivision_containment()
+        .map(|value| value.to_string())
+        .map_err(|e| core_error(&ruby, e))
+}
+
 fn calendar_symbols_inner(locale: String, calendar: String) -> Result<Option<String>, Error> {
     let ruby = Ruby::get().expect("ruby initialized");
     rhoella::cldr_data::calendar_symbols_in(&locale, &calendar)
@@ -599,6 +618,9 @@ fn init(ruby: &Ruby) -> Result<(), Error> {
     cldr.define_module_function("windows_zone", function!(windows_zone_inner, 2))?;
     cldr.define_module_function("windows_zones", function!(windows_zones_inner, 0))?;
     cldr.define_module_function("windows_zone_name", function!(windows_zone_name_inner, 1))?;
+    cldr.define_module_function("subdivision_contains", function!(subdivision_contains_inner, 1))?;
+    cldr.define_module_function("subdivision_container", function!(subdivision_container_inner, 1))?;
+    cldr.define_module_function("subdivision_containment", function!(subdivision_containment_inner, 0))?;
     cldr.define_module_function("calendar_symbols", function!(calendar_symbols_inner, 2))?;
     cldr.define_module_function("list_patterns", function!(list_patterns_inner, 0))?;
     cldr.define_module_function("list", function!(list_inner, 4))?;

@@ -157,7 +157,10 @@ locale:, type:)`, `Rhoella.plural_range(start, stop, locale)`,
 `Rhoella.territory_containment(code)`, `Rhoella.territory_contains(code)`,
 `Rhoella.territory_containers(code)`,
 `Rhoella.windows_zone(windows_id, territory = "001")`,
-`Rhoella.windows_zones`, `Rhoella.windows_zone_name(iana_id)`
+`Rhoella.windows_zones`, `Rhoella.windows_zone_name(iana_id)`,
+`Rhoella.subdivision_contains(code)`,
+`Rhoella.subdivision_container(code)`,
+`Rhoella.subdivision_containment`
 and `Rhoella.list(items, locale:, conj:, style:)`.
 Rule syntax the RBNF evaluator does not implement raises
 `Rhoella::Rbnf::UnsupportedRuleError` — the evaluator renders the
