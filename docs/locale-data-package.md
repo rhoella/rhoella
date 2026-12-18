@@ -53,6 +53,7 @@ rhoella-cldr/
 │   ├── subdivision-containment.json # 1 file, global
 │   ├── character-fallbacks.json # 1 file, global
 │   ├── language-matching.json # 1 file, global
+│   ├── grammatical-features.json # 1 file, global
 │   ├── number-symbols.json    # 1 file, all locales
 │   ├── list-patterns.json     # 1 file, all locales
 │   ├── calendars/<locale>.json        # 96 files (17 calendar tables each)
@@ -72,7 +73,7 @@ rhoella-cldr/
 └── python/ rust/ …            # the per-registry wrapper packages
 ```
 
-At CLDR 49.0.0 the inventory is **1,050 artifacts, 29,074,715 bytes**:
+At CLDR 49.0.0 the inventory is **1,051 artifacts, 29,085,646 bytes**:
 
 | family | files | bytes | baked by |
 |---|---|---:|---:|
@@ -108,7 +109,8 @@ At CLDR 49.0.0 the inventory is **1,050 artifacts, 29,074,715 bytes**:
 | `subdivision-containment.json` | 1 | 39,934 | `tools/bake_subdivision_containment.rb` |
 | `character-fallbacks.json` | 1 | 2,940 | `tools/bake_character_fallbacks.rb` |
 | `language-matching.json` | 1 | 24,884 | `tools/bake_language_matching.rb` |
-| `delta.json` | 1 | 224 | `tools/bake_delta.rb` |
+| `grammatical-features.json` | 1 | 10,928 | `tools/bake_grammatical_features.rb` |
+| `delta.json` | 1 | 227 | `tools/bake_delta.rb` |
 
 The locale set is `BAKE_LOCALES` in `tools/bake_cldr.rb` — THE checked-in
 constant, the union of three named tiers:
@@ -692,6 +694,97 @@ whole record. Consumed as `language-matching-oracle.json` by
 `rhoella-ts/test_language_matching.ts`, and
 `rhoella-py/test_language_matching.py`; the port fixtures are
 all-from-tag at rhoella-cldr **v0.2.33**.
+
+### The grammatical features (`data/grammatical-features.json`)
+
+`rhoella#236` — the CLDR grammatical-feature data, one global artifact
+(10,928 bytes at CLDR 49) baked by `tools/bake_grammatical_features.rb`
+from `cldr-core` supplemental `grammaticalFeatures.json`
+(`grammaticalData`) and `gender.json` (`personList`): the 61
+nominal-target locale records (49 with feature value lists; 12 listed
+with no features), the 3 derivation records (root `und`, `de`, `fr`)
+and the 55-locale person-list gender policy.
+
+```json
+{ "cldr_release": "49.0.0",
+  "locales": {
+    "de": { "grammatical_case": ["nominative", "genitive", "dative", "accusative"],
+            "grammatical_gender": ["masculine", "feminine", "neuter"] },
+    "ru": { "grammatical_case": [ … ],
+            "grammatical_gender": ["masculine", "feminine", "neuter"],
+            "units": { "grammatical_case": ["nominative", "accusative",
+                                            "dative", "genitive",
+                                            "prepositional", "instrumental"] } },
+    "en": {},
+    … 61 locale records … },
+  "derivations": {
+    "und": { "derive_compound": { "gender": { "per": "0", "power": "0",
+                                              "prefix": "0", "times": "1" } },
+             "derive_component": { "case": { "per": { "value0": "compound",
+                                                      "value1": "nominative" }, … },
+                                   "plural": { … } } },
+    "de": { … }, "fr": { … } },
+  "person_list_gender": { "af": "neutral", …, "el": "mixedNeutral", …,
+                          "es": "maleTaints", … } }
+```
+
+- **`locales`** — the 61 nominal-target records: `grammatical_case`,
+  `grammatical_gender`, `grammatical_definiteness` value lists (the
+  CLDR `grammaticalCase` / `grammaticalGender` /
+  `grammaticalDefiniteness` elements), the `scope="units"` restricted
+  lists nested under `units` (present only where CLDR carries a
+  scope=units element — an empty list where CLDR gives none; `de` and
+  many others carry no `units` key). The 12 featureless locales (`af`,
+  `en`, `fil`, `ja`, `ko`, `lo`, `ms`, `my`, `ne`, `th`, `vi`, `zh`)
+  are the empty record `{}`.
+- **`derivations`** — the `grammaticalDerivations` records for the root
+  (`und`) and the two locale overrides (`de`, `fr`): `derive_compound`
+  (the compound's gender derives from the first element `"0"` or second
+  `"1"`, per `per`/`times`/`power`/`prefix`) and `derive_component`
+  (the components' plural / case derive from `value0` / `value1`: the
+  compound's own value `"compound"` or a literal category).
+- **`person_list_gender`** — the `gender.json` `personList` policy per
+  locale: `neutral` (28 locale keys), `mixedNeutral` (2: `el`, `is`),
+  `maleTaints` (25; includes `zh` and `zh-Hant`).
+
+The surfaces (Ruby names; the ports camelCase them):
+
+```ruby
+Rhoella.grammatical_features("de")
+# => {"grammatical_case" => ["nominative", "genitive", "dative", "accusative"],
+#     "grammatical_gender" => ["masculine", "feminine", "neuter"]}
+Rhoella.grammatical_features("ru")["units"]["grammatical_case"].length  # 6
+Rhoella.grammatical_features("en")               # {}
+Rhoella.grammatical_features("xx")               # nil
+Rhoella.grammatical_derivations("de")["derive_compound"]["gender"]["times"]  # "1"
+Rhoella.grammatical_derivations("es")            # == the root und record
+Rhoella.person_list_gender("es")                 # "maleTaints"
+Rhoella.person_list_gender("is")                 # "mixedNeutral"
+Rhoella.person_list_gender("en")                 # "neutral"
+Rhoella.person_list_gender("zh-Hant-TW")         # "maleTaints" (ladder)
+```
+
+- `grammatical_features(locale = "en-US")` — the locale's nominal
+  grammatical-feature record through the subtag ladder (`de-AT` → `de`,
+  `fil-PH` → `fil`, `zh-Hant-TW` → `zh`). `nil` for a locale the
+  package lacks; `{}` for the featureless locales.
+- `grammatical_derivations(locale = "en-US")` — the derivation record
+  for the locale: its own record where CLDR carries one (`de`, `fr`),
+  else the root `und` record. Never nil.
+- `person_list_gender(locale = "en-US")` — the gender-list policy
+  (`neutral` / `mixedNeutral` / `maleTaints`) through the ladder
+  (`zh-Hant` carried separately). `nil` for a locale the table lacks.
+- `grammatical_data` — the whole baked record.
+
+**Oracle**: `tools/grammatical_features_oracle.rb` — **154 cases**: 76
+`features` rows (the 61 baked locales + 15 ladder/probe locales), 11
+`derivations` rows and 67 `person_list_gender` rows (the 55 baked + 12
+probes) — plus the whole record. Consumed as
+`grammatical-features-oracle.json` by
+`rhoella-rs/tests/grammatical_features.rs`,
+`rhoella-ts/test_grammatical_features.ts`, and
+`rhoella-py/test_grammatical_features.py`; the port fixtures are
+all-from-tag at rhoella-cldr **v0.2.34**.
 
 ### The error law (two tiers, exactly)
 
