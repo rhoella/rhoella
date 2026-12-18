@@ -210,6 +210,25 @@ fn territory_containers_inner(code: String) -> Result<String, Error> {
         .map_err(|e| core_error(&ruby, e))
 }
 
+fn windows_zone_inner(windows_id: String, territory: String) -> Result<Option<String>, Error> {
+    let ruby = Ruby::get().expect("ruby initialized");
+    rhoella::cldr_data::windows_zone(&windows_id, &territory)
+        .map(|value| value.map(|v| v.to_string()))
+        .map_err(|e| core_error(&ruby, e))
+}
+
+fn windows_zones_inner() -> Result<String, Error> {
+    let ruby = Ruby::get().expect("ruby initialized");
+    rhoella::cldr_data::windows_zones()
+        .map(|value| value.to_string())
+        .map_err(|e| core_error(&ruby, e))
+}
+
+fn windows_zone_name_inner(iana_id: String) -> Result<Option<String>, Error> {
+    let ruby = Ruby::get().expect("ruby initialized");
+    rhoella::cldr_data::windows_zone_name(&iana_id).map_err(|e| core_error(&ruby, e))
+}
+
 fn calendar_symbols_inner(locale: String, calendar: String) -> Result<Option<String>, Error> {
     let ruby = Ruby::get().expect("ruby initialized");
     rhoella::cldr_data::calendar_symbols_in(&locale, &calendar)
@@ -577,6 +596,9 @@ fn init(ruby: &Ruby) -> Result<(), Error> {
     cldr.define_module_function("territory_containment", function!(territory_containment_inner, 1))?;
     cldr.define_module_function("territory_contains", function!(territory_contains_inner, 1))?;
     cldr.define_module_function("territory_containers", function!(territory_containers_inner, 1))?;
+    cldr.define_module_function("windows_zone", function!(windows_zone_inner, 2))?;
+    cldr.define_module_function("windows_zones", function!(windows_zones_inner, 0))?;
+    cldr.define_module_function("windows_zone_name", function!(windows_zone_name_inner, 1))?;
     cldr.define_module_function("calendar_symbols", function!(calendar_symbols_inner, 2))?;
     cldr.define_module_function("list_patterns", function!(list_patterns_inner, 0))?;
     cldr.define_module_function("list", function!(list_inner, 4))?;

@@ -176,6 +176,18 @@ module Rhoella
         parse(invoke(cldr, :territory_containers, code.to_s))
       end
 
+      def windows_zone(windows_id, territory = "001")
+        parse(invoke(cldr, :windows_zone, windows_id.to_s, territory.to_s))
+      end
+
+      def windows_zones
+        parse(invoke(cldr, :windows_zones))
+      end
+
+      def windows_zone_name(iana_id)
+        invoke(cldr, :windows_zone_name, iana_id.to_s)
+      end
+
       def calendar_symbols(locale, calendar = :gregorian)
         parse(invoke(cldr, :calendar_symbols, locale.to_s, calendar.to_s))
       end

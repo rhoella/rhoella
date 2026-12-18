@@ -661,6 +661,32 @@ module Rhoella
     Cldr.territory_containers(code)
   end
 
+  # The Windows time zone mapping for a Windows zone id (rhoella#224): the
+  # IANA time zone ids for the territory — the territory's entry when
+  # present, else the 001 default. nil for an unknown Windows zone name.
+  def self.windows_zone(windows_id, territory = "001")
+    return Native.windows_zone(windows_id, territory) if Native.active?
+
+    Cldr.windows_zone(windows_id, territory)
+  end
+
+  # The whole Windows time zone mapping registry (rhoella#224): Windows
+  # zone name → {territory → [IANA ids]} over the 142 zones.
+  def self.windows_zones
+    return Native.windows_zones if Native.active?
+
+    Cldr.windows_zones
+  end
+
+  # The Windows zone name of an IANA time zone id (rhoella#224): the
+  # reverse of the mapping — America/New_York → Eastern Standard Time.
+  # nil for an unknown IANA id.
+  def self.windows_zone_name(iana_id)
+    return Native.windows_zone_name(iana_id) if Native.active?
+
+    Cldr.windows_zone_name(iana_id)
+  end
+
   # Join already-localized items with the locale's baked listPattern
   # (the host localizes; rhoella only joins).
   def self.list(items, locale: "en-US", conj: "and", style: "standard")
