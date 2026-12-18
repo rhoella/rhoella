@@ -783,6 +783,34 @@ module Rhoella
     Cldr.person_list_gender(locale)
   end
 
+  # The whole BCP 47 extension keyword registry (rhoella#242).
+  def self.bcp47_keywords
+    return Native.bcp47_keywords if Native.active?
+
+    Cldr.bcp47_keywords
+  end
+
+  # The BCP 47 keyword record for a key (rhoella#242).
+  def self.bcp47_keyword(key)
+    return Native.bcp47_keyword(key) if Native.active?
+
+    Cldr.bcp47_keyword(key)
+  end
+
+  # The subdivision alias record for a code (rhoella#242).
+  def self.subdivision_alias(code)
+    return Native.subdivision_alias(code) if Native.active?
+
+    Cldr.subdivision_alias(code)
+  end
+
+  # The time zone alias record for a zone id (rhoella#242).
+  def self.zone_alias(zone_id)
+    return Native.zone_alias(zone_id) if Native.active?
+
+    Cldr.zone_alias(zone_id)
+  end
+
   # The emoji annotation record for one emoji (rhoella#239):
   # {"default" => [keywords…], "tts" => [name]} — the locale's own
   # annotation map first, then its parent subtag maps (en-AU → en);
