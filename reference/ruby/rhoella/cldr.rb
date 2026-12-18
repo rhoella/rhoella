@@ -632,6 +632,79 @@ module Rhoella
         load_artifact("character-fallbacks.json")["fallbacks"]
       end
 
+      # The language-matching data record (rhoella/rhoella#233): the
+      # whole baked language-matching resource — paradigm_locales,
+      # match_variables, match_variable_regions and the 381 language_match
+      # rules in table order.
+      def language_matching
+        load_artifact("language-matching.json")
+      end
+
+      # The language-matching distance (rhoella/rhoella#233): TR35's
+      # matching distance (MD) between a desired and a supported locale
+      # over the written language-matching table — both locales maximized
+      # (Likely Subtags; und is not maximized), then per differing subtag
+      # in {language, script, region} the first matching rule's distance
+      # (`*` wildcards; the $variables expanded over the territory
+      # containment; oneway rules in the desired → supported direction
+      # only). An Integer.
+      def language_match_distance(desired, supported)
+        data = load_artifact("language-matching.json")
+        likely = load_artifact("likely-subtags.json")["likely_subtags"]
+        desired_fields = language_match_fields(desired, likely)
+        supported_fields = language_match_fields(supported, likely)
+        distance = 0
+        3.times do |level|
+          next if desired_fields[level] == supported_fields[level]
+
+          rule = data["language_match"].find do |candidate|
+            candidate["desired"].count("-") == level &&
+              language_match_rule_matches?(candidate, desired_fields, supported_fields, data)
+          end
+          distance += rule["distance"] if rule
+        end
+        distance
+      end
+
+      private def language_match_fields(locale, likely)
+        language, script, region = parse_locale_id(locale)
+        if language != "und"
+          maximum = maximize_locale_in(likely, locale)
+          return parse_locale_id(maximum) if maximum
+        end
+        [language, script, region]
+      end
+
+      private def language_match_rule_matches?(rule, desired_fields, supported_fields, data)
+        desired_pattern = rule["desired"].split("-")
+        supported_pattern = rule["supported"].split("-")
+        return true if language_match_pattern?(desired_pattern, desired_fields, data) &&
+                       language_match_pattern?(supported_pattern, supported_fields, data)
+        return false if rule["oneway"]
+
+        language_match_pattern?(desired_pattern, supported_fields, data) &&
+          language_match_pattern?(supported_pattern, desired_fields, data)
+      end
+
+      private def language_match_pattern?(pattern, fields, data)
+        pattern.each_with_index.all? do |part, index|
+          language_match_field?(part, fields[index], data)
+        end
+      end
+
+      private def language_match_field?(part, value, data)
+        return true if part == "*"
+
+        if part.start_with?("$!")
+          regions = data["match_variable_regions"][part.sub(/\A\$!/, "$")] || []
+          return !regions.include?(value)
+        elsif part.start_with?("$")
+          regions = data["match_variable_regions"][part] || []
+          return regions.include?(value)
+        end
+        part == value
+      end
+
       # The symbol tables for a calendar in a locale: months, days,
       # dayPeriods, quarters, eras — the gregorian table by default
       # (rhoella/rhoella#169 widens the surface to the sixteen

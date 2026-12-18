@@ -272,6 +272,22 @@ RSpec.describe "the Rust engine binding", if: Rhoella::Native.available? do
       .to eq(with_ruby_engine { Rhoella::Cldr.character_fallbacks })
   end
 
+  it "matches the reference language-matching surface" do
+    [
+      ["en-AU", "en-GB"], ["en-US", "en-GB"], ["es-419", "es-AR"],
+      ["es-419", "es-ES"], ["zh-Hant", "zh-Hans"], ["ja-Hrkt", "ja-Jpan"],
+      ["ja-Jpan", "ja-Hrkt"], ["nb", "no"], ["en", "fr"], ["und", "en"],
+      ["en", "und"]
+    ].each do |desired, supported|
+      expect(Rhoella::Native.language_match_distance(desired, supported))
+        .to eq(with_ruby_engine do
+          Rhoella::Cldr.language_match_distance(desired, supported)
+        end)
+    end
+    expect(Rhoella::Native.language_matching)
+      .to eq(with_ruby_engine { Rhoella::Cldr.language_matching })
+  end
+
   it "matches the reference collation keys and comparisons" do
     pairs = [["a", "b"], ["é", "e"], ["å", "z"], ["ä", "z"], ["日", "月"], ["ﬁ", "fi"]]
     [nil, "de", "sv", "ja", "zh"].each do |locale|

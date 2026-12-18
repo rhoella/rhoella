@@ -208,6 +208,14 @@ module Rhoella
         parse(invoke(cldr, :character_fallbacks))
       end
 
+      def language_matching
+        parse(invoke(cldr, :language_matching))
+      end
+
+      def language_match_distance(desired, supported)
+        invoke(cldr, :language_match_distance, desired.to_s, supported.to_s)
+      end
+
       def calendar_symbols(locale, calendar = :gregorian)
         parse(invoke(cldr, :calendar_symbols, locale.to_s, calendar.to_s))
       end

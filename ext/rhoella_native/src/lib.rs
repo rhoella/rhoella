@@ -262,6 +262,19 @@ fn character_fallbacks_inner() -> Result<String, Error> {
         .map_err(|e| core_error(&ruby, e))
 }
 
+fn language_matching_inner() -> Result<String, Error> {
+    let ruby = Ruby::get().expect("ruby initialized");
+    rhoella::cldr_data::language_matching()
+        .map(|value| value.to_string())
+        .map_err(|e| core_error(&ruby, e))
+}
+
+fn language_match_distance_inner(desired: String, supported: String) -> Result<i64, Error> {
+    let ruby = Ruby::get().expect("ruby initialized");
+    rhoella::cldr_data::language_match_distance(&desired, &supported)
+        .map_err(|e| core_error(&ruby, e))
+}
+
 fn calendar_symbols_inner(locale: String, calendar: String) -> Result<Option<String>, Error> {
     let ruby = Ruby::get().expect("ruby initialized");
     rhoella::cldr_data::calendar_symbols_in(&locale, &calendar)
@@ -637,6 +650,8 @@ fn init(ruby: &Ruby) -> Result<(), Error> {
     cldr.define_module_function("subdivision_containment", function!(subdivision_containment_inner, 0))?;
     cldr.define_module_function("character_fallback", function!(character_fallback_inner, 1))?;
     cldr.define_module_function("character_fallbacks", function!(character_fallbacks_inner, 0))?;
+    cldr.define_module_function("language_matching", function!(language_matching_inner, 0))?;
+    cldr.define_module_function("language_match_distance", function!(language_match_distance_inner, 2))?;
     cldr.define_module_function("calendar_symbols", function!(calendar_symbols_inner, 2))?;
     cldr.define_module_function("list_patterns", function!(list_patterns_inner, 0))?;
     cldr.define_module_function("list", function!(list_inner, 4))?;
