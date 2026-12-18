@@ -200,6 +200,14 @@ module Rhoella
         parse(invoke(cldr, :subdivision_containment))
       end
 
+      def character_fallback(code)
+        parse(invoke(cldr, :character_fallback, code.to_s))
+      end
+
+      def character_fallbacks
+        parse(invoke(cldr, :character_fallbacks))
+      end
+
       def calendar_symbols(locale, calendar = :gregorian)
         parse(invoke(cldr, :calendar_symbols, locale.to_s, calendar.to_s))
       end

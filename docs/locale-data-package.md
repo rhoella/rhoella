@@ -51,6 +51,7 @@ rhoella-cldr/
 │   ├── territory-containment.json # 1 file, global
 │   ├── windows-zones.json     # 1 file, global
 │   ├── subdivision-containment.json # 1 file, global
+│   ├── character-fallbacks.json # 1 file, global
 │   ├── number-symbols.json    # 1 file, all locales
 │   ├── list-patterns.json     # 1 file, all locales
 │   ├── calendars/<locale>.json        # 96 files (17 calendar tables each)
@@ -70,7 +71,7 @@ rhoella-cldr/
 └── python/ rust/ …            # the per-registry wrapper packages
 ```
 
-At CLDR 49.0.0 the inventory is **1,048 artifacts, 29,046,897 bytes**:
+At CLDR 49.0.0 the inventory is **1,049 artifacts, 29,049,833 bytes**:
 
 | family | files | bytes | baked by |
 |---|---|---:|---:|
@@ -104,7 +105,8 @@ At CLDR 49.0.0 the inventory is **1,048 artifacts, 29,046,897 bytes**:
 | `territory-containment.json` | 1 | 3,855 | `tools/bake_territory_containment.rb` |
 | `windows-zones.json` | 1 | 18,009 | `tools/bake_windows_zones.rb` |
 | `subdivision-containment.json` | 1 | 39,934 | `tools/bake_subdivision_containment.rb` |
-| `delta.json` | 1 | 230 | `tools/bake_delta.rb` |
+| `character-fallbacks.json` | 1 | 2,940 | `tools/bake_character_fallbacks.rb` |
+| `delta.json` | 1 | 226 | `tools/bake_delta.rb` |
 
 The locale set is `BAKE_LOCALES` in `tools/bake_cldr.rb` — THE checked-in
 constant, the union of three named tiers:
@@ -579,6 +581,54 @@ the whole map. Consumed as `subdivision-containment-oracle.json` by
 `rhoella-ts/test_subdivision_containment.ts`, and
 `rhoella-py/test_subdivision_containment.py`; the port fixtures are
 all-from-tag at rhoella-cldr **v0.2.31**.
+
+### The character fallbacks (`data/character-fallbacks.json`)
+
+`rhoella#230` — the CLDR character fallback data, one global artifact
+(2,940 bytes at CLDR 49) baked by `tools/bake_character_fallbacks.rb`
+from `cldr-core` supplemental `characterFallbacks.json`
+(`supplemental.characters.character-fallback`): the 169 code points
+mapped to their ordered substitute strings — the fallback rendering when
+the character cannot be displayed.
+
+```json
+{ "cldr_release": "49.0.0",
+  "fallbacks": {
+    "U+00AD": ["-"],
+    "U+2015": ["—", "-"],
+    "U+2019": ["'"],
+    "U+00A9": ["(C)"],
+    "U+058F": ["AMD"],
+    "U+FF9E": ["゛"],
+    "U+3000": ["  "],
+    … 169 code points … } }
+```
+
+- 179 substitute strings in all (160 single, 8 pairs, 1 triple: `U+20B5`
+  → `¢`, `Ȼ`, `GHS`); the keys are the `U+XXXX` code point form.
+- `U+0000`/`U+0041`/`U+1F600` are not in the map (nil).
+
+The surfaces (Ruby names; the ports camelCase them):
+
+```ruby
+Rhoella.character_fallback("U+00AD")     # ["-"]
+Rhoella.character_fallback("U+2015")     # ["—", "-"]
+Rhoella.character_fallback("U+00A9")     # ["(C)"]
+Rhoella.character_fallback("U+0000")     # nil
+Rhoella.character_fallbacks.size         # 169
+```
+
+- `character_fallback(code)` — the ordered substitute strings for a
+  `U+XXXX` code point; nil for an unknown code point.
+- `character_fallbacks` — the whole 169-entry map.
+
+**Oracle**: `tools/character_fallbacks_oracle.rb` — **173 cases**: the
+169 code point lookups and 4 unknown-code probes — plus the whole map.
+Consumed as `character-fallbacks-oracle.json` by
+`rhoella-rs/tests/character_fallbacks.rs`,
+`rhoella-ts/test_character_fallbacks.ts`, and
+`rhoella-py/test_character_fallbacks.py`; the port fixtures are
+all-from-tag at rhoella-cldr **v0.2.32**.
 
 ### The error law (two tiers, exactly)
 

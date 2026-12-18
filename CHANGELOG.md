@@ -4,6 +4,10 @@ Every notable change is documented here, newest first. The GitHub
 Release objects are the canonical record — this file mirrors them
 (rhoella/rhoella).
 
+## [v0.3.48](https://github.com/rhoella/rhoella/releases/tag/v0.3.48) — 2026-12-18
+
+The character fallbacks (rhoella/rhoella#230): `Rhoella.character_fallback(code)` returns the ordered substitute strings for a `U+XXXX` code point — `U+00AD` → `-`, `U+2015` → `—` then `-`, `U+00A9` → `(C)`, `U+058F` → `AMD`, `U+FF9E` → `゛`, `U+3000` → two spaces, `U+20B5` → `¢`, `Ȼ`, `GHS`; `nil` for an unknown code point. `Rhoella.character_fallbacks` returns the whole 169-entry map (179 substitute strings). The vendor fixture moves to rhoella-cldr **v0.2.32**; the magnus bridge dispatches through the Rust core 0.3.45; the 173-case oracle pins the four legs; `docs/locale-data-package.md` documents the family and the widened inventory (1,049 artifacts).
+
 ## [v0.3.47](https://github.com/rhoella/rhoella/releases/tag/v0.3.47) — 2026-12-18
 
 The subdivision containment (rhoella/rhoella#227): `Rhoella.subdivision_contains(code)` returns a container's contained subdivision codes — `GB` → `gbeng gbnir gbsct gbwls`; `US` → 57 subdivisions; the nested `aznx` → `azbab azcul azkan aznv azord azsad azsah azsar`; `nil` for an unknown code. `Rhoella.subdivision_container(code)` returns the unique container of a subdivision (`usak` → `US`; `azbab` → `aznx`; `aznx` → `AZ`; `nil` for a code no container carries) and `Rhoella.subdivision_containment` the whole 413-container map (5,046 subdivisions). The vendor fixture moves to rhoella-cldr **v0.2.31**; the magnus bridge dispatches through the Rust core 0.3.44; the 5,464-case oracle pins the four legs; `docs/locale-data-package.md` documents the family and the widened inventory (1,048 artifacts).

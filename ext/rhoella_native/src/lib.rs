@@ -248,6 +248,20 @@ fn subdivision_containment_inner() -> Result<String, Error> {
         .map_err(|e| core_error(&ruby, e))
 }
 
+fn character_fallback_inner(code: String) -> Result<Option<String>, Error> {
+    let ruby = Ruby::get().expect("ruby initialized");
+    rhoella::cldr_data::character_fallback(&code)
+        .map(|value| value.map(|v| v.to_string()))
+        .map_err(|e| core_error(&ruby, e))
+}
+
+fn character_fallbacks_inner() -> Result<String, Error> {
+    let ruby = Ruby::get().expect("ruby initialized");
+    rhoella::cldr_data::character_fallbacks()
+        .map(|value| value.to_string())
+        .map_err(|e| core_error(&ruby, e))
+}
+
 fn calendar_symbols_inner(locale: String, calendar: String) -> Result<Option<String>, Error> {
     let ruby = Ruby::get().expect("ruby initialized");
     rhoella::cldr_data::calendar_symbols_in(&locale, &calendar)
@@ -621,6 +635,8 @@ fn init(ruby: &Ruby) -> Result<(), Error> {
     cldr.define_module_function("subdivision_contains", function!(subdivision_contains_inner, 1))?;
     cldr.define_module_function("subdivision_container", function!(subdivision_container_inner, 1))?;
     cldr.define_module_function("subdivision_containment", function!(subdivision_containment_inner, 0))?;
+    cldr.define_module_function("character_fallback", function!(character_fallback_inner, 1))?;
+    cldr.define_module_function("character_fallbacks", function!(character_fallbacks_inner, 0))?;
     cldr.define_module_function("calendar_symbols", function!(calendar_symbols_inner, 2))?;
     cldr.define_module_function("list_patterns", function!(list_patterns_inner, 0))?;
     cldr.define_module_function("list", function!(list_inner, 4))?;

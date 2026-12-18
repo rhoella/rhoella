@@ -263,6 +263,15 @@ RSpec.describe "the Rust engine binding", if: Rhoella::Native.available? do
       .to eq(with_ruby_engine { Rhoella::Cldr.subdivision_containment })
   end
 
+  it "matches the reference character-fallback surface" do
+    %w[U+00AD U+2015 U+2019 U+00A9 U+058F U+FF9E U+3000 U+20B5 U+0000 nope].each do |code|
+      expect(Rhoella::Native.character_fallback(code))
+        .to eq(with_ruby_engine { Rhoella::Cldr.character_fallback(code) })
+    end
+    expect(Rhoella::Native.character_fallbacks)
+      .to eq(with_ruby_engine { Rhoella::Cldr.character_fallbacks })
+  end
+
   it "matches the reference collation keys and comparisons" do
     pairs = [["a", "b"], ["é", "e"], ["å", "z"], ["ä", "z"], ["日", "月"], ["ﬁ", "fi"]]
     [nil, "de", "sv", "ja", "zh"].each do |locale|
