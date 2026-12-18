@@ -62,6 +62,7 @@ rhoella-cldr/
 │   ├── collation/<locale>.json        # 65 tailorings
 │   ├── display-names/<locale>.json    # 97 files
 │   ├── annotations/<locale>.json      # 79 files (78 locales + family manifest)
+│   ├── person-names/<locale>.json     # 96 files (95 locales + family manifest)
 │   ├── units/<locale>.json            # 97 files
 │   ├── currencies/<locale>.json       # 97 files
 │   ├── date-formats/<locale>.json     # 97 files
@@ -74,7 +75,7 @@ rhoella-cldr/
 └── python/ rust/ …            # the per-registry wrapper packages
 ```
 
-At CLDR 49.0.0 the inventory is **1,132 artifacts, 47,011,132 bytes**:
+At CLDR 49.0.0 the inventory is **1,228 artifacts, 47,367,724 bytes**:
 
 | family | files | bytes | baked by |
 |---|---|---:|---:|
@@ -114,7 +115,8 @@ At CLDR 49.0.0 the inventory is **1,132 artifacts, 47,011,132 bytes**:
 | `grammatical-features.json` | 1 | 10,928 | `tools/bake_grammatical_features.rb` |
 | `bcp47-keywords.json` | 1 | 83,100 | `tools/bake_bcp47_keywords.rb` |
 | `subdivision-zone-aliases.json` | 1 | 10,762 | `tools/bake_subdivision_zone_aliases.rb` |
-| `delta.json` | 1 | 260 | `tools/bake_delta.rb` |
+| `person-names/` | 96 | 353,680 | `tools/bake_person_names.rb` |
+| `delta.json` | 1 | 3,172 | `tools/bake_delta.rb` |
 
 The locale set is `BAKE_LOCALES` in `tools/bake_cldr.rb` — THE checked-in
 constant, the union of three named tiers:
@@ -924,6 +926,58 @@ plus the whole `bcp47_keywords` record. Consumed as `bcp47-oracle.json`
 by `rhoella-rs/tests/bcp47.rs`, `rhoella-ts/test_bcp47.ts`, and
 `rhoella-py/test_bcp47.py`; the port fixtures are all-from-tag at
 rhoella-cldr **v0.2.36**.
+
+### The person names (`data/person-names/<locale>.json`)
+
+`rhoella#245` — the CLDR person-name formats, the per-locale family
+`data/person-names/<locale>.json` plus the family index
+`data/person-names/manifest.json` (95 baked locales — `en-US` ladders to
+`en`; 353,680 bytes at CLDR 49) baked by `tools/bake_person_names.rb`
+from `cldr-person-names-full` (`personNames.json`).
+
+- **the record** — `givenFirst` / `surnameFirst` locale lists, the
+  default `formality` (`informal`/`formal`) and `length`
+  (`medium`/`short`/`long`), `nativeSpaceReplacement` /
+  `foreignSpaceReplacement`, the `initial` / `initialSequence`
+  patterns, the `personName` graph and `sampleName`.
+- **`personName` graph** — `{order: {length: {usage: {formality:
+  pattern}}}}`: orders `givenFirst`, `surnameFirst` (and `sorting`),
+  lengths `long`, `medium`, `short`, usages `referring`, `addressing`,
+  `monogram`, formalities `formal`, `informal` (plus alt variants).
+  en `givenFirst/medium/referring/informal` → `{given-informal}
+  {surname}`.
+
+The surfaces (Ruby names; the ports camelCase them):
+
+```ruby
+Rhoella.person_names("en")["formality"]   # "informal"
+Rhoella.person_names("en-US")             # == person_names("en") (ladder)
+Rhoella.person_names("xx")                # nil
+Rhoella.person_name_order("en")           # "givenFirst"
+Rhoella.person_name_order("ja")           # "surnameFirst"
+Rhoella.person_name_pattern("en")         # "{given-informal} {surname}"
+Rhoella.person_name_pattern("en", order: "givenFirst", length: "short",
+                                   usage: "addressing", formality: "formal")
+                                          # "{title} {surname}"
+Rhoella.person_name_pattern("en", usage: "nope")  # nil
+```
+
+- `person_names(locale = "en-US")` — the record through the subtag
+  ladder; nil for a locale the package lacks.
+- `person_name_order(locale = "en-US")` — `givenFirst` or
+  `surnameFirst` (the record's own locale list); nil unknown.
+- `person_name_pattern(locale = "en-US", order: nil, length: nil,
+  usage: nil, formality: nil)` — one pattern; defaults resolve to the
+  locale's default order, its `length`, its `formality` and the
+  `referring` usage; nil for a missing combination.
+
+**Oracle**: `tools/person_names_oracle.rb` — **287 cases**: 101 `names`
+rows (95 baked locales + 6 probes), 101 `order` rows and 85 `pattern`
+rows (14 locales × 6 combos + 1 unknown locale) — plus the whole `en`
+record under `person_names_en`. Consumed as `person-names-oracle.json`
+by `rhoella-rs/tests/person_names.rs`, `rhoella-ts/test_person_names.ts`,
+and `rhoella-py/test_person_names.py`; the port fixtures are all-from-tag
+at rhoella-cldr **v0.2.37**.
 
 ### The error law (two tiers, exactly)
 

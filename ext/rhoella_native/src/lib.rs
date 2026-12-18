@@ -343,6 +343,36 @@ fn zone_alias_inner(zone_id: String) -> Result<Option<String>, Error> {
         .map_err(|e| core_error(&ruby, e))
 }
 
+fn person_names_inner(locale: String) -> Result<Option<String>, Error> {
+    let ruby = Ruby::get().expect("ruby initialized");
+    rhoella::cldr_data::person_names(&locale)
+        .map(|value| value.map(|v| v.to_string()))
+        .map_err(|e| core_error(&ruby, e))
+}
+
+fn person_name_order_inner(locale: String) -> Result<Option<String>, Error> {
+    let ruby = Ruby::get().expect("ruby initialized");
+    rhoella::cldr_data::person_name_order(&locale).map_err(|e| core_error(&ruby, e))
+}
+
+fn person_name_pattern_inner(
+    locale: String,
+    order: Option<String>,
+    length: Option<String>,
+    usage: Option<String>,
+    formality: Option<String>,
+) -> Result<Option<String>, Error> {
+    let ruby = Ruby::get().expect("ruby initialized");
+    rhoella::cldr_data::person_name_pattern(
+        &locale,
+        order.as_deref(),
+        length.as_deref(),
+        usage.as_deref(),
+        formality.as_deref(),
+    )
+    .map_err(|e| core_error(&ruby, e))
+}
+
 fn calendar_symbols_inner(locale: String, calendar: String) -> Result<Option<String>, Error> {
     let ruby = Ruby::get().expect("ruby initialized");
     rhoella::cldr_data::calendar_symbols_in(&locale, &calendar)
@@ -730,6 +760,9 @@ fn init(ruby: &Ruby) -> Result<(), Error> {
     cldr.define_module_function("bcp47_keyword", function!(bcp47_keyword_inner, 1))?;
     cldr.define_module_function("subdivision_alias", function!(subdivision_alias_inner, 1))?;
     cldr.define_module_function("zone_alias", function!(zone_alias_inner, 1))?;
+    cldr.define_module_function("person_names", function!(person_names_inner, 1))?;
+    cldr.define_module_function("person_name_order", function!(person_name_order_inner, 1))?;
+    cldr.define_module_function("person_name_pattern", function!(person_name_pattern_inner, 5))?;
     cldr.define_module_function("calendar_symbols", function!(calendar_symbols_inner, 2))?;
     cldr.define_module_function("list_patterns", function!(list_patterns_inner, 0))?;
     cldr.define_module_function("list", function!(list_inner, 4))?;
