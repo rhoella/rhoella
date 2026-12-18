@@ -827,6 +827,117 @@ module Rhoella
                                           .reject { |key| key == "manifest" }
       end
 
+      # The Unicode locale extension (-u-) keywords of a locale id
+      # (rhoella/rhoella#248): the keyword map — de-u-co-phonebk →
+      # {"co" => "phonebk"}, en-US-u-ca-gregory-nu-latn →
+      # {"ca" => "gregory", "nu" => "latn"} — with a valueless key
+      # mapping to true and multi-subtag values joined with "-". nil
+      # when the locale carries no -u- extension.
+      def locale_keywords(locale = "en-US")
+        parts = locale.to_s.tr("_", "-").split("-")
+        start = (1...parts.length).find { |index| parts[index].length == 1 }
+        return unless start && parts[start].downcase == "u"
+
+        keywords = {}
+        key = nil
+        value = nil
+        parts[(start + 1)..].each do |part|
+          break if part.length == 1
+          if part.length == 2
+            keywords[key] = value || true if key
+            key = part
+            value = nil
+          elsif key
+            value = value ? "#{value}-#{part}" : part
+          end
+        end
+        keywords[key] = value || true if key
+        keywords
+      end
+
+      # The segmentation metadata for a locale (rhoella/rhoella#249):
+      # the break-type records from the global segmentations.json map
+      # through the subtag ladder — SentenceBreak / LineBreak /
+      # WordBreak / GraphemeClusterBreak with `standard` suppression
+      # lists, `variables` and `segment_rules`. nil for a locale the
+      # package lacks.
+      def segmentations(locale = "en-US")
+        table = load_artifact("segmentations.json")["locales"]
+        table[resolve(locale, table.keys)]
+      end
+
+      # The SentenceBreak suppression list for a locale
+      # (rhoella/rhoella#249): the abbreviations that do not end a
+      # sentence, through the subtag ladder. nil when the locale
+      # carries no SentenceBreak standard list (or is unknown).
+      def sentence_suppressions(locale = "en-US")
+        record = segmentations(locale)
+        record && record["SentenceBreak"] && record["SentenceBreak"]["standard"]
+      end
+
+      # The unit's grammatical gender (rhoella/rhoella#250): the
+      # per-unit gender of the form's entry — masculine / feminine /
+      # neuter / common / ... — or nil when the locale/unit carries
+      # none.
+      def unit_gender(unit, locale = "en-US", form: "long")
+        entry = unit_entry(unit, locale, form)
+        return unless entry
+
+        entry["gender"]
+      end
+
+      # The case-qualified unit pattern (rhoella/rhoella#250): the
+      # pattern for a grammatical case and count (a number or a
+      # plural-category name, as unit_pattern) from the entry's
+      # `grammatical` map; the "other" category is the fallback. nil
+      # when the locale/unit carries no such case pattern.
+      def unit_grammatical_pattern(unit, count:, locale: "en-US", form: "long", grammatical_case:)
+        entry = unit_entry(unit, locale, form)
+        return unless entry
+
+        table = entry.dig("grammatical", grammatical_case.to_s)
+        return unless table
+
+        category = count_category(count, locale)
+        table[category] || table["other"]
+      end
+
+      # The derived emoji annotation record for one emoji
+      # (rhoella/rhoella#251): the {"default" => [keywords…], "tts" =>
+      # [name]} record over the derived-annotation maps (the derived
+      # emoji — skin-tone and gender sequences) with the per-key ladder
+      # fallback; nil when no candidate carries the key.
+      def emoji_derived_annotation(emoji, locale = "en-US")
+        code = emoji.to_s
+        parts = locale.to_s.tr("_", "-").split("-")
+        until parts.empty?
+          candidate = parts.join("-")
+          if annotation_derived_locales.include?(candidate)
+            map = load_artifact("annotations-derived/#{candidate}.json")["annotations"]
+            return map[code] if map.key?(code)
+          end
+          parts.pop
+        end
+        nil
+      end
+
+      # The derived emoji annotation map for a locale
+      # (rhoella/rhoella#251): the locale's annotations-derived map
+      # through the subtag ladder (the 77 baked derived-annotation
+      # locales). nil for a locale the package lacks.
+      def emoji_derived_annotations(locale = "en-US")
+        key = resolve(locale, annotation_derived_locales)
+        return unless key
+
+        load_artifact("annotations-derived/#{key}.json")["annotations"]
+      end
+
+      def annotation_derived_locales
+        @annotation_derived_locales ||= manifest["artifacts"].keys
+                                                .grep(%r{\Aannotations-derived/(.+)\.json\z}) { Regexp.last_match(1) }
+                                                .reject { |key| key == "manifest" }
+      end
+
       # The emoji annotation record for one emoji (rhoella/rhoella#239):
       # the {"default" => [keywords…], "tts" => [name]} record for the
       # emoji — the locale's own annotation map first, then its parent

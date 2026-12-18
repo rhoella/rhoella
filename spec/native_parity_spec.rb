@@ -358,6 +358,45 @@ RSpec.describe "the Rust engine binding", if: Rhoella::Native.available? do
     end
   end
 
+  it "matches the reference extension surfaces" do
+    %w[de-u-co-phonebk en-US-u-ca-gregory-nu-latn en-u-kr en en-x-u-foo en-u].each do |locale|
+      expect(Rhoella::Native.locale_keywords(locale))
+        .to eq(with_ruby_engine { Rhoella::Cldr.locale_keywords(locale) })
+    end
+    %w[en de-AT ja xx].each do |locale|
+      expect(Rhoella::Native.segmentations(locale))
+        .to eq(with_ruby_engine { Rhoella::Cldr.segmentations(locale) })
+      expect(Rhoella::Native.sentence_suppressions(locale))
+        .to eq(with_ruby_engine { Rhoella::Cldr.sentence_suppressions(locale) })
+    end
+    [["length-kilometer", "de"], ["duration-hour", "de"],
+     ["length-kilometer", "en"], ["length-kilometer", "xx"]].each do |unit, locale|
+      expect(Rhoella::Native.unit_gender(unit, locale))
+        .to eq(with_ruby_engine { Rhoella::Cldr.unit_gender(unit, locale) })
+    end
+    [
+      ["length-kilometer", "other", "de", "long", "dative"],
+      ["length-kilometer", "one", "de", "long", "genitive"],
+      ["length-kilometer", "other", "de", "long", "nope"],
+      ["duration-hour", "many", "ru", "long", "accusative"]
+    ].each do |unit, count, locale, form, grammatical_case|
+      expect(Rhoella::Native.unit_grammatical_pattern(unit, count, locale, form: form,
+                                                               grammatical_case: grammatical_case))
+        .to eq(with_ruby_engine do
+          Rhoella::Cldr.unit_grammatical_pattern(unit, count: count, locale: locale,
+                                                       form: form, grammatical_case: grammatical_case)
+        end)
+    end
+    %w[en en-AU ja xx].each do |locale|
+      expect(Rhoella::Native.emoji_derived_annotations(locale))
+        .to eq(with_ruby_engine { Rhoella::Cldr.emoji_derived_annotations(locale) })
+    end
+    [["👋🏻", "en"], ["👋🏻", "en-AU"], ["😀", "en"], ["x", "xx"]].each do |emoji, locale|
+      expect(Rhoella::Native.emoji_derived_annotation(emoji, locale))
+        .to eq(with_ruby_engine { Rhoella::Cldr.emoji_derived_annotation(emoji, locale) })
+    end
+  end
+
   it "matches the reference collation keys and comparisons" do
     pairs = [["a", "b"], ["é", "e"], ["å", "z"], ["ä", "z"], ["日", "月"], ["ﬁ", "fi"]]
     [nil, "de", "sv", "ja", "zh"].each do |locale|
