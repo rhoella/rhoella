@@ -74,7 +74,7 @@ rhoella-cldr/
 └── python/ rust/ …            # the per-registry wrapper packages
 ```
 
-At CLDR 49.0.0 the inventory is **1,130 artifacts, 46,919,540 bytes**:
+At CLDR 49.0.0 the inventory is **1,132 artifacts, 47,011,132 bytes**:
 
 | family | files | bytes | baked by |
 |---|---|---:|---:|
@@ -112,7 +112,9 @@ At CLDR 49.0.0 the inventory is **1,130 artifacts, 46,919,540 bytes**:
 | `character-fallbacks.json` | 1 | 2,940 | `tools/bake_character_fallbacks.rb` |
 | `language-matching.json` | 1 | 24,884 | `tools/bake_language_matching.rb` |
 | `grammatical-features.json` | 1 | 10,928 | `tools/bake_grammatical_features.rb` |
-| `delta.json` | 1 | 2,530 | `tools/bake_delta.rb` |
+| `bcp47-keywords.json` | 1 | 83,100 | `tools/bake_bcp47_keywords.rb` |
+| `subdivision-zone-aliases.json` | 1 | 10,762 | `tools/bake_subdivision_zone_aliases.rb` |
+| `delta.json` | 1 | 260 | `tools/bake_delta.rb` |
 
 The locale set is `BAKE_LOCALES` in `tools/bake_cldr.rb` — THE checked-in
 constant, the union of three named tiers:
@@ -855,6 +857,73 @@ and `en-AU` maps. Consumed as `annotations-oracle.json` by
 `rhoella-ts/test_annotations.ts`, and
 `rhoella-py/test_annotations.py`; the port fixtures are all-from-tag at
 rhoella-cldr **v0.2.35**.
+
+### The BCP 47 keyword registry (`data/bcp47-keywords.json`)
+
+`rhoella#242` — the CLDR `cldr-bcp47` extension keyword registry, one
+global artifact (83,100 bytes at CLDR 49) baked by
+`tools/bake_bcp47_keywords.rb` from `cldr-bcp47/bcp47/*.json`: the 29
+`u` extension keywords (`ca` calendar, `co` collation, `nu` number,
+`tz` timezone, …) and the 8 `t` extension keywords (`d0`, `h0`, `i0`,
+`k0`, `m0`, `s0`, `t0`, `x0`) — 1,080 values in all.
+
+```json
+{ "cldr_release": "49.0.0",
+  "keywords": {
+    "u": {
+      "ca": { "description": "Calendar algorithm key", "alias": "calendar",
+              "value_type": "incremental",
+              "values": {
+                "buddhist": { "description": "Thai Buddhist calendar" },
+                "dangi": { "description": "Traditional Korean calendar", "since": "22.1" },
+                "ethioaa": { "description": "…", "alias": "ethiopic-amete-alem" },
+                "islamicc": { "description": "…", "alias": "islamic-civil",
+                              "deprecated": true, "preferred": "islamic-civil" },
+                … } },
+      … 29 keys … },
+    "t": { "m0": { "description": "Transform extension mechanism: …", "values": { … } }, … 8 keys … } } }
+```
+
+- **keyword**: `description`, optional `alias`, `value_type`, `since`
+  and `deprecated`; the **`values`** table maps the value name to
+  `description` and optional `alias`, `since`, `deprecated`,
+  `preferred`, `iana` and `region`.
+- `bcp47_keyword(key)` — the keyword record (looked up across the `u`
+  then `t` tables); nil for an unknown key.
+- `bcp47_keywords` — the whole baked map (`u` and `t` tables).
+
+### The subdivision and zone aliases (`data/subdivision-zone-aliases.json`)
+
+`rhoella#242` — the two CLDR alias tables `canonical_locale` does not
+carry, one global artifact (10,762 bytes at CLDR 49) baked by
+`tools/bake_subdivision_zone_aliases.rb` from `cldr-core` supplemental
+`aliases.json` (`supplemental.metadata.alias`): the 147
+`subdivisionAlias` entries (`cn11` → `cnbj`, `lud` → `lucl ludi lurd
+luvd luwi`; reasons `deprecated`/`overlong`) and the 41 flat
+`zoneAlias` ids (`Africa/Timbuktu` → `Africa/Bamako`, `America/Montreal`
+→ `America/Toronto`, `CST6CDT` → `America/Chicago`, `SystemV/PST8` → …).
+
+```json
+{ "cldr_release": "49.0.0",
+  "subdivision_aliases": { "cn11": { "replacement": "cnbj", "reason": "deprecated" },
+                           "lud": { "replacement": "lucl ludi lurd luvd luwi",
+                                    "reason": "deprecated" }, … } ,
+  "zone_aliases": { "Africa/Timbuktu": { "replacement": "Africa/Bamako",
+                                         "reason": "deprecated" }, … } }
+```
+
+- `subdivision_alias(code)` — the alias record (`replacement`,
+  `reason`) or nil.
+- `zone_alias(zone_id)` — the alias record (`replacement`, `reason`)
+  or nil.
+
+**Oracle**: `tools/bcp47_oracle.rb` — **232 cases**: 40 `keyword` rows
+(the 37 keys + 3 unknown probes), 149 `subdivision_alias` rows (the 147
+codes + 2 probes) and 43 `zone_alias` rows (the 41 zones + 2 probes) —
+plus the whole `bcp47_keywords` record. Consumed as `bcp47-oracle.json`
+by `rhoella-rs/tests/bcp47.rs`, `rhoella-ts/test_bcp47.ts`, and
+`rhoella-py/test_bcp47.py`; the port fixtures are all-from-tag at
+rhoella-cldr **v0.2.36**.
 
 ### The error law (two tiers, exactly)
 

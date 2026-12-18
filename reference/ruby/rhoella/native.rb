@@ -232,6 +232,22 @@ module Rhoella
         invoke(cldr, :person_list_gender, locale.to_s)
       end
 
+      def bcp47_keywords
+        parse(invoke(cldr, :bcp47_keywords))
+      end
+
+      def bcp47_keyword(key)
+        parse(invoke(cldr, :bcp47_keyword, key.to_s))
+      end
+
+      def subdivision_alias(code)
+        parse(invoke(cldr, :subdivision_alias, code.to_s))
+      end
+
+      def zone_alias(zone_id)
+        parse(invoke(cldr, :zone_alias, zone_id.to_s))
+      end
+
       def emoji_annotation(emoji, locale = "en-US")
         parse(invoke(cldr, :emoji_annotation, emoji.to_s, locale.to_s))
       end

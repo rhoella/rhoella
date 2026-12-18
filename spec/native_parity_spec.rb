@@ -318,6 +318,23 @@ RSpec.describe "the Rust engine binding", if: Rhoella::Native.available? do
     end
   end
 
+  it "matches the reference BCP 47 keywords and aliases surface" do
+    %w[ca co nu tz m0 t0 zz xx].each do |key|
+      expect(Rhoella::Native.bcp47_keyword(key))
+        .to eq(with_ruby_engine { Rhoella::Cldr.bcp47_keyword(key) })
+    end
+    expect(Rhoella::Native.bcp47_keywords)
+      .to eq(with_ruby_engine { Rhoella::Cldr.bcp47_keywords })
+    %w[cn11 lud cnbj zz].each do |code|
+      expect(Rhoella::Native.subdivision_alias(code))
+        .to eq(with_ruby_engine { Rhoella::Cldr.subdivision_alias(code) })
+    end
+    %w[Africa/Timbuktu America/Montreal CST6CDT SystemV/PST8 America/Nope].each do |zone|
+      expect(Rhoella::Native.zone_alias(zone))
+        .to eq(with_ruby_engine { Rhoella::Cldr.zone_alias(zone) })
+    end
+  end
+
   it "matches the reference collation keys and comparisons" do
     pairs = [["a", "b"], ["é", "e"], ["å", "z"], ["ä", "z"], ["日", "月"], ["ﬁ", "fi"]]
     [nil, "de", "sv", "ja", "zh"].each do |locale|

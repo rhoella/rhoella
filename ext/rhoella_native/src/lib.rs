@@ -315,6 +315,34 @@ fn emoji_annotations_inner(locale: String) -> Result<Option<String>, Error> {
         .map_err(|e| core_error(&ruby, e))
 }
 
+fn bcp47_keywords_inner() -> Result<String, Error> {
+    let ruby = Ruby::get().expect("ruby initialized");
+    rhoella::cldr_data::bcp47_keywords()
+        .map(|value| value.to_string())
+        .map_err(|e| core_error(&ruby, e))
+}
+
+fn bcp47_keyword_inner(key: String) -> Result<Option<String>, Error> {
+    let ruby = Ruby::get().expect("ruby initialized");
+    rhoella::cldr_data::bcp47_keyword(&key)
+        .map(|value| value.map(|v| v.to_string()))
+        .map_err(|e| core_error(&ruby, e))
+}
+
+fn subdivision_alias_inner(code: String) -> Result<Option<String>, Error> {
+    let ruby = Ruby::get().expect("ruby initialized");
+    rhoella::cldr_data::subdivision_alias(&code)
+        .map(|value| value.map(|v| v.to_string()))
+        .map_err(|e| core_error(&ruby, e))
+}
+
+fn zone_alias_inner(zone_id: String) -> Result<Option<String>, Error> {
+    let ruby = Ruby::get().expect("ruby initialized");
+    rhoella::cldr_data::zone_alias(&zone_id)
+        .map(|value| value.map(|v| v.to_string()))
+        .map_err(|e| core_error(&ruby, e))
+}
+
 fn calendar_symbols_inner(locale: String, calendar: String) -> Result<Option<String>, Error> {
     let ruby = Ruby::get().expect("ruby initialized");
     rhoella::cldr_data::calendar_symbols_in(&locale, &calendar)
@@ -698,6 +726,10 @@ fn init(ruby: &Ruby) -> Result<(), Error> {
     cldr.define_module_function("person_list_gender", function!(person_list_gender_inner, 1))?;
     cldr.define_module_function("emoji_annotation", function!(emoji_annotation_inner, 2))?;
     cldr.define_module_function("emoji_annotations", function!(emoji_annotations_inner, 1))?;
+    cldr.define_module_function("bcp47_keywords", function!(bcp47_keywords_inner, 0))?;
+    cldr.define_module_function("bcp47_keyword", function!(bcp47_keyword_inner, 1))?;
+    cldr.define_module_function("subdivision_alias", function!(subdivision_alias_inner, 1))?;
+    cldr.define_module_function("zone_alias", function!(zone_alias_inner, 1))?;
     cldr.define_module_function("calendar_symbols", function!(calendar_symbols_inner, 2))?;
     cldr.define_module_function("list_patterns", function!(list_patterns_inner, 0))?;
     cldr.define_module_function("list", function!(list_inner, 4))?;

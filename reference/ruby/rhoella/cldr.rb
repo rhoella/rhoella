@@ -744,6 +744,38 @@ module Rhoella
         table[resolve(locale, table.keys)]
       end
 
+      # The BCP 47 extension keyword registry (rhoella/rhoella#242): the
+      # whole baked keyword map — the u and t extension tables (29 u
+      # keys, 8 t keys, 1,080 values).
+      def bcp47_keywords
+        load_artifact("bcp47-keywords.json")["keywords"]
+      end
+
+      # The BCP 47 keyword record for a key (rhoella/rhoella#242): the
+      # {description, alias?, value_type?, values} record; the key is
+      # looked up across the u then t extension tables. nil for an
+      # unknown key.
+      def bcp47_keyword(key)
+        keywords = load_artifact("bcp47-keywords.json")["keywords"]
+        %w[u t].each do |extension|
+          table = keywords[extension] || {}
+          return table[key.to_s] if table.key?(key.to_s)
+        end
+        nil
+      end
+
+      # The subdivision alias record for a code (rhoella/rhoella#242):
+      # {"replacement" => ..., "reason" => ...}; nil for an unknown code.
+      def subdivision_alias(code)
+        load_artifact("subdivision-zone-aliases.json")["subdivision_aliases"][code.to_s]
+      end
+
+      # The time zone alias record for a zone id (rhoella/rhoella#242):
+      # {"replacement" => ..., "reason" => ...}; nil for an unknown zone.
+      def zone_alias(zone_id)
+        load_artifact("subdivision-zone-aliases.json")["zone_aliases"][zone_id.to_s]
+      end
+
       # The emoji annotation record for one emoji (rhoella/rhoella#239):
       # the {"default" => [keywords…], "tts" => [name]} record for the
       # emoji — the locale's own annotation map first, then its parent
