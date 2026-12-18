@@ -260,6 +260,35 @@ module Rhoella
         invoke(cldr, :person_name_pattern, locale.to_s, order, length, usage, formality)
       end
 
+      def locale_keywords(locale = "en-US")
+        parse(invoke(cldr, :locale_keywords, locale.to_s))
+      end
+
+      def segmentations(locale = "en-US")
+        parse(invoke(cldr, :segmentations, locale.to_s))
+      end
+
+      def sentence_suppressions(locale = "en-US")
+        parse(invoke(cldr, :sentence_suppressions, locale.to_s))
+      end
+
+      def unit_gender(unit, locale = "en-US", form: "long")
+        invoke(cldr, :unit_gender, unit.to_s, locale.to_s, form.to_s)
+      end
+
+      def unit_grammatical_pattern(unit, count, locale = "en-US", form: "long", grammatical_case: nil)
+        invoke(cldr, :unit_grammatical_pattern, unit.to_s, count.to_s, locale.to_s,
+               form.to_s, grammatical_case.to_s)
+      end
+
+      def emoji_derived_annotation(emoji, locale = "en-US")
+        parse(invoke(cldr, :emoji_derived_annotation, emoji.to_s, locale.to_s))
+      end
+
+      def emoji_derived_annotations(locale = "en-US")
+        parse(invoke(cldr, :emoji_derived_annotations, locale.to_s))
+      end
+
       def emoji_annotation(emoji, locale = "en-US")
         parse(invoke(cldr, :emoji_annotation, emoji.to_s, locale.to_s))
       end

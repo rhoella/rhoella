@@ -373,6 +373,58 @@ fn person_name_pattern_inner(
     .map_err(|e| core_error(&ruby, e))
 }
 
+fn locale_keywords_inner(locale: String) -> Result<Option<String>, Error> {
+    let ruby = Ruby::get().expect("ruby initialized");
+    rhoella::cldr_data::locale_keywords(&locale)
+        .map(|value| value.map(|v| v.to_string()))
+        .map_err(|e| core_error(&ruby, e))
+}
+
+fn segmentations_inner(locale: String) -> Result<Option<String>, Error> {
+    let ruby = Ruby::get().expect("ruby initialized");
+    rhoella::cldr_data::segmentations(&locale)
+        .map(|value| value.map(|v| v.to_string()))
+        .map_err(|e| core_error(&ruby, e))
+}
+
+fn sentence_suppressions_inner(locale: String) -> Result<Option<String>, Error> {
+    let ruby = Ruby::get().expect("ruby initialized");
+    rhoella::cldr_data::sentence_suppressions(&locale)
+        .map(|value| value.map(|v| v.to_string()))
+        .map_err(|e| core_error(&ruby, e))
+}
+
+fn unit_gender_inner(unit: String, locale: String, form: String) -> Result<Option<String>, Error> {
+    let ruby = Ruby::get().expect("ruby initialized");
+    rhoella::cldr_data::unit_gender(&unit, &locale, &form).map_err(|e| core_error(&ruby, e))
+}
+
+fn unit_grammatical_pattern_inner(
+    unit: String,
+    count: String,
+    locale: String,
+    form: String,
+    grammatical_case: String,
+) -> Result<Option<String>, Error> {
+    let ruby = Ruby::get().expect("ruby initialized");
+    rhoella::cldr_data::unit_grammatical_pattern(&unit, &count, &locale, &form, &grammatical_case)
+        .map_err(|e| core_error(&ruby, e))
+}
+
+fn emoji_derived_annotation_inner(emoji: String, locale: String) -> Result<Option<String>, Error> {
+    let ruby = Ruby::get().expect("ruby initialized");
+    rhoella::cldr_data::emoji_derived_annotation(&emoji, &locale)
+        .map(|value| value.map(|v| v.to_string()))
+        .map_err(|e| core_error(&ruby, e))
+}
+
+fn emoji_derived_annotations_inner(locale: String) -> Result<Option<String>, Error> {
+    let ruby = Ruby::get().expect("ruby initialized");
+    rhoella::cldr_data::emoji_derived_annotations(&locale)
+        .map(|value| value.map(|v| v.to_string()))
+        .map_err(|e| core_error(&ruby, e))
+}
+
 fn calendar_symbols_inner(locale: String, calendar: String) -> Result<Option<String>, Error> {
     let ruby = Ruby::get().expect("ruby initialized");
     rhoella::cldr_data::calendar_symbols_in(&locale, &calendar)
@@ -763,6 +815,13 @@ fn init(ruby: &Ruby) -> Result<(), Error> {
     cldr.define_module_function("person_names", function!(person_names_inner, 1))?;
     cldr.define_module_function("person_name_order", function!(person_name_order_inner, 1))?;
     cldr.define_module_function("person_name_pattern", function!(person_name_pattern_inner, 5))?;
+    cldr.define_module_function("locale_keywords", function!(locale_keywords_inner, 1))?;
+    cldr.define_module_function("segmentations", function!(segmentations_inner, 1))?;
+    cldr.define_module_function("sentence_suppressions", function!(sentence_suppressions_inner, 1))?;
+    cldr.define_module_function("unit_gender", function!(unit_gender_inner, 3))?;
+    cldr.define_module_function("unit_grammatical_pattern", function!(unit_grammatical_pattern_inner, 5))?;
+    cldr.define_module_function("emoji_derived_annotation", function!(emoji_derived_annotation_inner, 2))?;
+    cldr.define_module_function("emoji_derived_annotations", function!(emoji_derived_annotations_inner, 1))?;
     cldr.define_module_function("calendar_symbols", function!(calendar_symbols_inner, 2))?;
     cldr.define_module_function("list_patterns", function!(list_patterns_inner, 0))?;
     cldr.define_module_function("list", function!(list_inner, 4))?;

@@ -837,6 +837,60 @@ module Rhoella
                                       usage: usage, formality: formality)
   end
 
+  # The Unicode locale extension (-u-) keywords of a locale id
+  # (rhoella#248).
+  def self.locale_keywords(locale = "en-US")
+    return Native.locale_keywords(locale) if Native.active?
+
+    Cldr.locale_keywords(locale)
+  end
+
+  # The segmentation metadata for a locale (rhoella#249).
+  def self.segmentations(locale = "en-US")
+    return Native.segmentations(locale) if Native.active?
+
+    Cldr.segmentations(locale)
+  end
+
+  # The SentenceBreak suppression list for a locale (rhoella#249).
+  def self.sentence_suppressions(locale = "en-US")
+    return Native.sentence_suppressions(locale) if Native.active?
+
+    Cldr.sentence_suppressions(locale)
+  end
+
+  # The unit's grammatical gender (rhoella#250).
+  def self.unit_gender(unit, locale = "en-US", form: "long")
+    return Native.unit_gender(unit, locale, form: form) if Native.active?
+
+    Cldr.unit_gender(unit, locale, form: form)
+  end
+
+  # The case-qualified unit pattern for a count (rhoella#250).
+  def self.unit_grammatical_pattern(unit, count:, locale: "en-US", form: "long", grammatical_case:)
+    if Native.active?
+      return Native.unit_grammatical_pattern(unit, count, locale, form: form,
+                                                               grammatical_case: grammatical_case)
+    end
+
+    Cldr.unit_grammatical_pattern(unit, count: count, locale: locale, form: form,
+                                        grammatical_case: grammatical_case)
+  end
+
+  # The derived emoji annotation record for one emoji (rhoella#251).
+  def self.emoji_derived_annotation(emoji, locale = "en-US")
+    return Native.emoji_derived_annotation(emoji, locale) if Native.active?
+
+    Cldr.emoji_derived_annotation(emoji, locale)
+  end
+
+  # The derived emoji annotation map for a locale (rhoella#251).
+  def self.emoji_derived_annotations(locale = "en-US")
+    return Native.emoji_derived_annotations(locale) if Native.active?
+
+    Cldr.emoji_derived_annotations(locale)
+  end
+
   # The emoji annotation record for one emoji (rhoella#239):
   # {"default" => [keywords…], "tts" => [name]} — the locale's own
   # annotation map first, then its parent subtag maps (en-AU → en);

@@ -63,6 +63,8 @@ rhoella-cldr/
 │   ├── display-names/<locale>.json    # 97 files
 │   ├── annotations/<locale>.json      # 79 files (78 locales + family manifest)
 │   ├── person-names/<locale>.json     # 96 files (95 locales + family manifest)
+│   ├── annotations-derived/<locale>.json # 78 files (77 locales + family manifest)
+│   ├── segmentations.json            # 1 file, all locales
 │   ├── units/<locale>.json            # 97 files
 │   ├── currencies/<locale>.json       # 97 files
 │   ├── date-formats/<locale>.json     # 97 files
@@ -75,13 +77,13 @@ rhoella-cldr/
 └── python/ rust/ …            # the per-registry wrapper packages
 ```
 
-At CLDR 49.0.0 the inventory is **1,228 artifacts, 47,367,724 bytes**:
+At CLDR 49.0.0 the inventory is **1,307 artifacts, 84,313,722 bytes**:
 
 | family | files | bytes | baked by |
 |---|---|---:|---:|
 | `collation/` | 66 | 8,299,382 | `tools/bake_collation.rb` |
 | `annotations/` | 79 | 17,831,591 | `tools/bake_annotations.rb` |
-| `units/` | 97 | 7,059,867 | `tools/bake_units.rb` |
+| `units/` | 97 | 8,405,540 | `tools/bake_units.rb` |
 | `currencies/` | 97 | 3,406,235 | `tools/bake_currencies.rb` |
 | `display-names/` | 97 | 2,948,899 | `tools/bake_display_names.rb` |
 | `time-zones/` | 97 | 2,924,348 | `tools/bake_time_zones.rb` |
@@ -116,7 +118,9 @@ At CLDR 49.0.0 the inventory is **1,228 artifacts, 47,367,724 bytes**:
 | `bcp47-keywords.json` | 1 | 83,100 | `tools/bake_bcp47_keywords.rb` |
 | `subdivision-zone-aliases.json` | 1 | 10,762 | `tools/bake_subdivision_zone_aliases.rb` |
 | `person-names/` | 96 | 353,680 | `tools/bake_person_names.rb` |
-| `delta.json` | 1 | 3,172 | `tools/bake_delta.rb` |
+| `annotations-derived/` | 78 | 35,581,743 | `tools/bake_annotations_derived.rb` |
+| `segmentations.json` | 1 | 17,388 | `tools/bake_segmentations.rb` |
+| `delta.json` | 1 | 4,366 | `tools/bake_delta.rb` |
 
 The locale set is `BAKE_LOCALES` in `tools/bake_cldr.rb` — THE checked-in
 constant, the union of three named tiers:
@@ -978,6 +982,98 @@ record under `person_names_en`. Consumed as `person-names-oracle.json`
 by `rhoella-rs/tests/person_names.rs`, `rhoella-ts/test_person_names.ts`,
 and `rhoella-py/test_person_names.py`; the port fixtures are all-from-tag
 at rhoella-cldr **v0.2.37**.
+
+### The BCP 47 `-u-` keyword parser (`Rhoella.locale_keywords`)
+
+`rhoella#248` — no artifact: the parser reads the Unicode locale
+extension from a locale id and resolves through the sealed
+`bcp47-keywords.json` registry (v0.2.36). `locale_keywords(locale)`
+returns the keyword map — `de-u-co-phonebk` → `{"co" => "phonebk"}`,
+`en-US-u-ca-gregory-nu-latn` → `{"ca" => "gregory", "nu" => "latn"}`,
+`ja-u-ca-japanese-co-kana`, `en-u-ca-islamic-civil` (multi-subtag
+values joined with `-`), a valueless key (`de-u-kr`) → `true`; `nil`
+when the locale carries no `-u-` extension (or the first extension
+singleton is not `u` — `en-x-u-foo` → nil).
+
+### The segmentations (`data/segmentations.json`)
+
+`rhoella#249` — the CLDR `cldr-segments-full` segmentation metadata,
+one global artifact (17,388 bytes at CLDR 49) for the 12 locales:
+per locale the break-type records — `SentenceBreak` / `LineBreak` /
+`WordBreak` / `GraphemeClusterBreak` — with the `standard` SentenceBreak
+suppression list (the abbreviations that do not end a sentence),
+the `variables` and the `segment_rules`.
+
+```ruby
+Rhoella.sentence_suppressions("en").length  # 151 (L.P., Alt., E.G., ...)
+Rhoella.sentence_suppressions("de-AT").length # 241 (ladder to de)
+Rhoella.sentence_suppressions("ja")         # nil (no SentenceBreak standard list)
+Rhoella.segmentations("ja").keys            # ["LineBreak", "WordBreak"]
+Rhoella.segmentations("xx")                 # nil
+```
+
+- `segmentations(locale = "en-US")` — the per-locale segmentation
+  record through the subtag ladder; nil unknown.
+- `sentence_suppressions(locale = "en-US")` — the SentenceBreak
+  `standard` suppression list through the ladder; nil when absent.
+
+### The units grammatical variants (`unit_gender`, `unit_grammatical_pattern`)
+
+`rhoella#250` — the `units/<locale>.json` entries widened with the
+per-unit grammatical `gender` (long form; 45 locales) and the
+case-qualified `grammatical` patterns (`{case => {count category =>
+pattern}}` — 15 case values across the data).
+
+```ruby
+Rhoella.unit_gender("length-kilometer", "de")          # "masculine"
+Rhoella.unit_gender("duration-hour", "de")             # "feminine"
+Rhoella.unit_gender("length-kilometer", "en")          # nil
+Rhoella.unit_grammatical_pattern("length-kilometer", count: "other",
+                                 locale: "de", grammatical_case: "dative")
+# => "{0} Kilometern"
+Rhoella.unit_grammatical_pattern("length-kilometer", count: "other",
+                                 locale: "de", grammatical_case: "nope")
+# => nil
+```
+
+- `unit_gender(unit, locale = "en-US", form: "long")` — the unit's
+  grammatical gender from the form's entry; nil when absent.
+- `unit_grammatical_pattern(unit, count:, locale: "en-US",
+  form: "long", grammatical_case:)` — the case-qualified pattern for a
+  count (a number or plural-category name, as `unit_pattern`); the
+  `other` category is the fallback; nil when the locale/unit carries
+  no such case pattern.
+
+### The derived emoji annotations (`data/annotations-derived/<locale>.json`)
+
+`rhoella#251` — the emoji annotation tables for the derived emoji
+(skin-tone and gender sequences), the per-locale family
+`data/annotations-derived/<locale>.json` plus the family index
+`data/annotations-derived/manifest.json` (77 baked locales, 167,512
+entries, 35,581,743 bytes at CLDR 49) baked by
+`tools/bake_annotations_derived.rb` from `cldr-annotations-derived-full`
+— `👋🏻` → `waving hand: light skin tone`.
+
+```ruby
+Rhoella.emoji_derived_annotations("en").length  # 2386
+Rhoella.emoji_derived_annotations("en-AU").length # 670 (partial override map)
+Rhoella.emoji_derived_annotation("👋🏻")          # {"default" => [...], "tts" => ["waving hand: light skin tone"]}
+Rhoella.emoji_derived_annotation("😀")          # nil (a base-only emoji)
+```
+
+- `emoji_derived_annotation(emoji, locale = "en-US")` — the record
+  with the per-key subtag-ladder fallback over the derived maps; nil
+  when no candidate carries the key.
+- `emoji_derived_annotations(locale = "en-US")` — the locale's derived
+  map through the subtag ladder; nil for a locale the package lacks.
+
+**Oracle**: `tools/extensions_oracle.rb` — **123 cases**: 14 `keywords`
+rows, 22 `segmentations`, 22 `sentence_suppressions`, 7 `unit_gender`,
+9 `unit_grammatical`, 7 `derived_count` and 42 `derived_annotation`
+rows — plus the `en` segmentations record. Consumed as
+`extensions-oracle.json` by `rhoella-rs/tests/extensions.rs`,
+`rhoella-ts/test_extensions.ts`, and `rhoella-py/test_extensions.py`;
+the port fixtures are all-from-tag at rhoella-cldr **v0.2.38**.
 
 ### The error law (two tiers, exactly)
 
