@@ -52,6 +52,7 @@ rhoella-cldr/
 │   ├── windows-zones.json     # 1 file, global
 │   ├── subdivision-containment.json # 1 file, global
 │   ├── character-fallbacks.json # 1 file, global
+│   ├── language-matching.json # 1 file, global
 │   ├── number-symbols.json    # 1 file, all locales
 │   ├── list-patterns.json     # 1 file, all locales
 │   ├── calendars/<locale>.json        # 96 files (17 calendar tables each)
@@ -71,7 +72,7 @@ rhoella-cldr/
 └── python/ rust/ …            # the per-registry wrapper packages
 ```
 
-At CLDR 49.0.0 the inventory is **1,049 artifacts, 29,049,833 bytes**:
+At CLDR 49.0.0 the inventory is **1,050 artifacts, 29,074,715 bytes**:
 
 | family | files | bytes | baked by |
 |---|---|---:|---:|
@@ -106,7 +107,8 @@ At CLDR 49.0.0 the inventory is **1,049 artifacts, 29,049,833 bytes**:
 | `windows-zones.json` | 1 | 18,009 | `tools/bake_windows_zones.rb` |
 | `subdivision-containment.json` | 1 | 39,934 | `tools/bake_subdivision_containment.rb` |
 | `character-fallbacks.json` | 1 | 2,940 | `tools/bake_character_fallbacks.rb` |
-| `delta.json` | 1 | 226 | `tools/bake_delta.rb` |
+| `language-matching.json` | 1 | 24,884 | `tools/bake_language_matching.rb` |
+| `delta.json` | 1 | 224 | `tools/bake_delta.rb` |
 
 The locale set is `BAKE_LOCALES` in `tools/bake_cldr.rb` — THE checked-in
 constant, the union of three named tiers:
@@ -629,6 +631,67 @@ Consumed as `character-fallbacks-oracle.json` by
 `rhoella-ts/test_character_fallbacks.ts`, and
 `rhoella-py/test_character_fallbacks.py`; the port fixtures are
 all-from-tag at rhoella-cldr **v0.2.32**.
+
+### The language matching (`data/language-matching.json`)
+
+`rhoella#233` — the CLDR written language-matching data, one global
+artifact (24,884 bytes at CLDR 49) baked by
+`tools/bake_language_matching.rb` from `cldr-core` supplemental
+`languageMatching.json` (`written-new`): the 381-rule matching table
+(349 oneway), the 6 paradigm locales and the 4 match variables.
+
+```json
+{ "cldr_release": "49.0.0",
+  "paradigm_locales": ["en", "en-GB", "es", "es-419", "pt-BR", "pt-PT"],
+  "match_variables": { "$americas": "019", "$cnsar": "HK+MO",
+                       "$enUS": "AS+CA+GU+MH+MP+PH+PR+UM+US+VI",
+                       "$maghreb": "MA+DZ+TN+LY+MR+EH" },
+  "match_variable_regions": { "$americas": ["003", "005", …, "US", "419"], … },
+  "language_match": [
+    { "desired": "nb", "supported": "no", "distance": 1 },
+    { "desired": "gsw", "supported": "de", "distance": 4, "oneway": true },
+    … 381 rules in table order …,
+    { "desired": "*-*-*", "supported": "*-*-*", "distance": 4 } ] }
+```
+
+- **`language_match`** — the 381 rules in table order: `desired` →
+  `supported` with a `distance` (1–80); the 349 `oneway: true` rules
+  apply in the desired → supported direction only; patterns carry `*`
+  wildcards and `$variable` / `$!variable` region sets; the level
+  (language, script, region) is the pattern's field count
+  (`*`, `*-*`, `*-*-*`).
+- **`match_variable_regions`** — the variables expanded recursively over
+  the territory containment (grouping children included): `$americas`
+  (019) → 64 regions incl. `419`; `$enUS` → 10; `$maghreb` → 6;
+  `$cnsar` → 2.
+- **`paradigm_locales`** — the 6 paradigm locales.
+
+The surfaces (Ruby names; the ports camelCase them):
+
+```ruby
+Rhoella.language_match_distance("en-AU", "en-GB")     # 3
+Rhoella.language_match_distance("en-US", "en-GB")     # 5
+Rhoella.language_match_distance("es-419", "es-AR")    # 4
+Rhoella.language_match_distance("zh-Hant", "zh-Hans") # 54
+Rhoella.language_match_distance("nb", "no")           # 1
+Rhoella.language_match_distance("und", "en")          # 134
+Rhoella.language_matching["language_match"].length    # 381
+```
+
+- `language_match_distance(desired, supported)` — TR35's matching
+  distance (MD): maximize both locales (Likely Subtags; `und` is not
+  maximized), then per differing subtag in {language, script, region}
+  add the first matching rule's distance (`*` wildcards; the variables
+  expanded; oneway rules desired → supported). An Integer.
+- `language_matching` — the whole baked record.
+
+**Oracle**: `tools/language_matching_oracle.rb` — **2,601 cases**: the
+51-locale probe set's ordered pairs (desired, supported) — plus the
+whole record. Consumed as `language-matching-oracle.json` by
+`rhoella-rs/tests/language_matching.rs`,
+`rhoella-ts/test_language_matching.ts`, and
+`rhoella-py/test_language_matching.py`; the port fixtures are
+all-from-tag at rhoella-cldr **v0.2.33**.
 
 ### The error law (two tiers, exactly)
 

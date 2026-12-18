@@ -4,6 +4,10 @@ Every notable change is documented here, newest first. The GitHub
 Release objects are the canonical record — this file mirrors them
 (rhoella/rhoella).
 
+## [v0.3.49](https://github.com/rhoella/rhoella/releases/tag/v0.3.49) — 2026-12-18
+
+The language matching (rhoella/rhoella#233): `Rhoella.language_match_distance(desired, supported)` returns TR35's matching distance (MD) over the written language-matching table — the maximized locales compared per subtag (language, script, region): the cluster rules (`en-AU` → `en-GB` 3; `en-US` → `en-GB` 5), the script and language distances (`zh-Hant` vs `zh-Hans` 54; `nb` → `no` 1), the oneway direction (`ja-Hrkt` → `ja-Jpan` 5, the reverse 50), the `*` wildcard defaults (80/50/4), `und` unmaximized (134), and the $variables over their expanded region sets. `Rhoella.language_matching` returns the whole baked record (381 rules, 6 paradigm locales, 4 match variables). The vendor fixture moves to rhoella-cldr **v0.2.33**; the magnus bridge dispatches through the Rust core 0.3.46; the 2,601-case oracle pins the four legs; `docs/locale-data-package.md` documents the family and the widened inventory (1,050 artifacts).
+
 ## [v0.3.48](https://github.com/rhoella/rhoella/releases/tag/v0.3.48) — 2026-12-18
 
 The character fallbacks (rhoella/rhoella#230): `Rhoella.character_fallback(code)` returns the ordered substitute strings for a `U+XXXX` code point — `U+00AD` → `-`, `U+2015` → `—` then `-`, `U+00A9` → `(C)`, `U+058F` → `AMD`, `U+FF9E` → `゛`, `U+3000` → two spaces, `U+20B5` → `¢`, `Ȼ`, `GHS`; `nil` for an unknown code point. `Rhoella.character_fallbacks` returns the whole 169-entry map (179 substitute strings). The vendor fixture moves to rhoella-cldr **v0.2.32**; the magnus bridge dispatches through the Rust core 0.3.45; the 173-case oracle pins the four legs; `docs/locale-data-package.md` documents the family and the widened inventory (1,049 artifacts).

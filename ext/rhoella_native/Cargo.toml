@@ -9,5 +9,5 @@ crate-type = ["cdylib"]
 
 [dependencies]
 magnus = "0.9"
-rhoella = "0.3.45"
+rhoella = "0.3.46"
 serde_json = "1"

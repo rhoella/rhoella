@@ -729,6 +729,24 @@ module Rhoella
     Cldr.character_fallbacks
   end
 
+  # The language-matching data record (rhoella#233): the whole baked
+  # language-matching resource — paradigm_locales, match_variables,
+  # match_variable_regions and the 381 language_match rules.
+  def self.language_matching
+    return Native.language_matching if Native.active?
+
+    Cldr.language_matching
+  end
+
+  # The language-matching distance (rhoella#233): TR35's matching
+  # distance (MD) between a desired and a supported locale over the
+  # written language-matching table. An Integer.
+  def self.language_match_distance(desired, supported)
+    return Native.language_match_distance(desired, supported) if Native.active?
+
+    Cldr.language_match_distance(desired, supported)
+  end
+
   # Join already-localized items with the locale's baked listPattern
   # (the host localizes; rhoella only joins).
   def self.list(items, locale: "en-US", conj: "and", style: "standard")
