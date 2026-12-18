@@ -783,6 +783,24 @@ module Rhoella
     Cldr.person_list_gender(locale)
   end
 
+  # The emoji annotation record for one emoji (rhoella#239):
+  # {"default" => [keywords…], "tts" => [name]} — the locale's own
+  # annotation map first, then its parent subtag maps (en-AU → en);
+  # nil when no candidate carries the key.
+  def self.emoji_annotation(emoji, locale = "en-US")
+    return Native.emoji_annotation(emoji, locale) if Native.active?
+
+    Cldr.emoji_annotation(emoji, locale)
+  end
+
+  # The emoji annotation map for a locale (rhoella#239): through the
+  # subtag ladder; nil for a locale the package lacks.
+  def self.emoji_annotations(locale = "en-US")
+    return Native.emoji_annotations(locale) if Native.active?
+
+    Cldr.emoji_annotations(locale)
+  end
+
   # Join already-localized items with the locale's baked listPattern
   # (the host localizes; rhoella only joins).
   def self.list(items, locale: "en-US", conj: "and", style: "standard")

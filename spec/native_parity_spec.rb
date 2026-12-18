@@ -301,6 +301,23 @@ RSpec.describe "the Rust engine binding", if: Rhoella::Native.available? do
       .to eq(with_ruby_engine { Rhoella::Cldr.grammatical_data })
   end
 
+  it "matches the reference emoji-annotation surface" do
+    {
+      "😀" => %w[en en-AU en-US de de-AT ja zh-Hant xx nb-NO],
+      "😃" => %w[en en-AU],
+      "👍" => %w[en de ru ar he]
+    }.each do |emoji, locales|
+      locales.each do |locale|
+        expect(Rhoella::Native.emoji_annotation(emoji, locale))
+          .to eq(with_ruby_engine { Rhoella::Cldr.emoji_annotation(emoji, locale) })
+      end
+    end
+    %w[en en-AU en-US de ja xx bo].each do |locale|
+      expect(Rhoella::Native.emoji_annotations(locale))
+        .to eq(with_ruby_engine { Rhoella::Cldr.emoji_annotations(locale) })
+    end
+  end
+
   it "matches the reference collation keys and comparisons" do
     pairs = [["a", "b"], ["é", "e"], ["å", "z"], ["ä", "z"], ["日", "月"], ["ﬁ", "fi"]]
     [nil, "de", "sv", "ja", "zh"].each do |locale|

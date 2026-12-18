@@ -232,6 +232,14 @@ module Rhoella
         invoke(cldr, :person_list_gender, locale.to_s)
       end
 
+      def emoji_annotation(emoji, locale = "en-US")
+        parse(invoke(cldr, :emoji_annotation, emoji.to_s, locale.to_s))
+      end
+
+      def emoji_annotations(locale = "en-US")
+        parse(invoke(cldr, :emoji_annotations, locale.to_s))
+      end
+
       def calendar_symbols(locale, calendar = :gregorian)
         parse(invoke(cldr, :calendar_symbols, locale.to_s, calendar.to_s))
       end
