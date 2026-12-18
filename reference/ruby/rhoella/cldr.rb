@@ -559,6 +559,40 @@ module Rhoella
         containers.keys.select { |key| containers[key]["contains"].include?(code) }.sort.freeze
       end
 
+      # The Windows time zone mapping for a Windows zone id
+      # (rhoella/rhoella#224): the IANA time zone ids for the territory —
+      # the territory's entry when present, else the 001 default (Eastern
+      # Standard Time → US → America/New_York America/Detroit …; 001 →
+      # America/New_York). nil for an unknown Windows zone name.
+      def windows_zone(windows_id, territory = "001")
+        records = windows_zone_records(windows_id)
+        return unless records
+
+        records[territory.to_s] || records["001"]
+      end
+
+      # The whole Windows time zone mapping registry (rhoella/rhoella#224):
+      # Windows zone name → {territory → [IANA ids]} over the 142 zones.
+      def windows_zones
+        load_artifact("windows-zones.json")["zones"]
+      end
+
+      # The Windows zone name of an IANA time zone id (rhoella/rhoella#224):
+      # the reverse of the mapping (every IANA id belongs to one Windows
+      # zone) — America/New_York → Eastern Standard Time. nil for an unknown
+      # IANA id.
+      def windows_zone_name(iana_id)
+        id = iana_id.to_s
+        windows_zones.each do |windows_id, records|
+          return windows_id if records.values.any? { |ids| ids.include?(id) }
+        end
+        nil
+      end
+
+      private def windows_zone_records(windows_id)
+        load_artifact("windows-zones.json")["zones"][windows_id.to_s]
+      end
+
       # The symbol tables for a calendar in a locale: months, days,
       # dayPeriods, quarters, eras — the gregorian table by default
       # (rhoella/rhoella#169 widens the surface to the sixteen

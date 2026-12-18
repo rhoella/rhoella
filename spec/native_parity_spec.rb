@@ -233,6 +233,25 @@ RSpec.describe "the Rust engine binding", if: Rhoella::Native.available? do
     end
   end
 
+  it "matches the reference Windows time zone mapping surface" do
+    %w[Eastern\ Standard\ Time Alaskan\ Standard\ Time India\ Standard\ Time UTC-11].each do |windows_id|
+      expect(Rhoella::Native.windows_zone(windows_id))
+        .to eq(with_ruby_engine { Rhoella::Cldr.windows_zone(windows_id) })
+    end
+    [["Eastern Standard Time", "US"], ["Eastern Standard Time", "CA"],
+     ["Eastern Standard Time", "FR"], ["UTC-11", "ZZ"]].each do |windows_id, territory|
+      expect(Rhoella::Native.windows_zone(windows_id, territory))
+        .to eq(with_ruby_engine { Rhoella::Cldr.windows_zone(windows_id, territory) })
+    end
+    expect(Rhoella::Native.windows_zone("Nope Standard Time")).to be_nil
+    expect(Rhoella::Native.windows_zones)
+      .to eq(with_ruby_engine { Rhoella::Cldr.windows_zones })
+    %w[America/New_York Europe/London Asia/Shanghai Etc/UTC Nope/Zone].each do |iana_id|
+      expect(Rhoella::Native.windows_zone_name(iana_id))
+        .to eq(with_ruby_engine { Rhoella::Cldr.windows_zone_name(iana_id) })
+    end
+  end
+
   it "matches the reference collation keys and comparisons" do
     pairs = [["a", "b"], ["é", "e"], ["å", "z"], ["ä", "z"], ["日", "月"], ["ﬁ", "fi"]]
     [nil, "de", "sv", "ja", "zh"].each do |locale|

@@ -1009,6 +1009,80 @@ time "<t>" (HH:MM, 00:00-23:59)`.
 - **Fixture**: all ports sync their cldr fixture all-from-tag at
   rhoella-cldr **v0.2.22**.
 
+## Part IX: Windows time zone mapping (`data/windows-zones.json`)
+
+`rhoella#224` — the CLDR Windows time zone mapping: one global artifact
+(18,009 bytes at CLDR 49) baked by `tools/bake_windows_zones.rb` from
+`cldr-core` supplemental `windowsZones.json` — the 142 Windows zone names
+mapped to IANA time zone ids per territory:
+
+```json
+{ "cldr_release": "49.0.0",
+  "zones": {
+    "Eastern Standard Time": {
+      "001": ["America/New_York"],
+      "BS": ["America/Nassau"],
+      "CA": ["America/Toronto", "America/Iqaluit"],
+      "US": ["America/New_York", "America/Detroit", …]
+    },
+    "Alaskan Standard Time": {
+      "001": ["America/Anchorage"],
+      "US": ["America/Anchorage", "America/Juneau", "America/Metlakatla",
+             "America/Nome", "America/Sitka", "America/Yakutat"]
+    },
+    … 142 zones … } }
+```
+
+- **`zones`** — 142 Windows zone records keyed by the Windows zone name
+  (`Eastern Standard Time`, `Pacific Standard Time (Mexico)`, `UTC-11`,
+  …). Each record maps a territory (`001` default — present on every
+  zone; two-letter regions; `ZZ` unknown-region entries on 27 zones) to
+  its array of IANA time zone ids. 505 territory entries in all; 43
+  entries carry several ids (`Alaskan Standard Time` / `US` → six).
+- Every one of the 445 IANA ids belongs to exactly one Windows zone
+  name (the reverse is single-valued).
+
+The surfaces (Ruby names; the ports camelCase them):
+
+```ruby
+Rhoella.windows_zone("Eastern Standard Time")         # ["America/New_York"]
+Rhoella.windows_zone("Eastern Standard Time", "CA")   # ["America/Toronto", "America/Iqaluit"]
+Rhoella.windows_zone("Eastern Standard Time", "FR")   # ["America/New_York"] (001 default)
+Rhoella.windows_zone("UTC-11", "ZZ")                  # ["Etc/GMT+11"]
+Rhoella.windows_zone("Nope Standard Time")            # nil
+Rhoella.windows_zones.size                            # 142
+Rhoella.windows_zone_name("America/New_York")         # "Eastern Standard Time"
+Rhoella.windows_zone_name("Nope/Zone")                # nil
+```
+
+- `windows_zone(windows_id, territory = "001")` — the IANA time zone
+  ids for the territory; a territory the zone does not list falls to the
+  `001` default; nil for an unknown Windows zone name.
+- `windows_zones` — the whole 142-zone registry (zone → territory →
+  ids).
+- `windows_zone_name(iana_id)` — the reverse: the Windows zone name
+  whose mapping includes the IANA id (unique); nil for an unknown id.
+
+### Cross-leg API surface (Windows zones)
+
+| Surface | Ruby | Rust (`cldr_data`) | TypeScript | Python |
+|---|---|---|---|---|
+| Windows zone | `windows_zone(windows_id, territory = "001")` | `windows_zone(windows_id, territory) -> Result<Option<Value>>` | `windowsZone(windowsId, territory?)` | `windows_zone(windows_id, territory="001")` |
+| Windows zones | `windows_zones` | `windows_zones() -> Result<Value>` | `windowsZones()` | `windows_zones()` |
+| Windows zone name | `windows_zone_name(iana_id)` | `windows_zone_name(iana_id) -> Result<Option<String>>` | `windowsZoneName(ianaId)` | `windows_zone_name(iana_id)` |
+
+### Verification (Windows zones)
+
+- **Oracle**: `tools/windows_zones_oracle.rb` — **1,102 cases**: the 142
+  zone defaults, the 505 territory entries, 6 fallback probes, 2 unknown
+  zone names, the 445 `windows_zone_name` ids and 2 unknown ids — plus
+  the whole registry. Consumed as `windows-zones-oracle.json` by
+  `rhoella-rs/tests/windows_zones.rs`,
+  `rhoella-ts/test_windows_zones.ts`, and
+  `rhoella-py/test_windows_zones.py`.
+- **Fixture**: all ports sync their cldr fixture all-from-tag at
+  rhoella-cldr **v0.2.30**.
+
 ## Not in scope
 
 - Parsing or evaluating LDML date format tokens (`EEEE`, `MMMM`, `zzzz`) against
