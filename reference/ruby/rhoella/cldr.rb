@@ -744,6 +744,41 @@ module Rhoella
         table[resolve(locale, table.keys)]
       end
 
+      # The emoji annotation record for one emoji (rhoella/rhoella#239):
+      # the {"default" => [keywords…], "tts" => [name]} record for the
+      # emoji — the locale's own annotation map first, then its parent
+      # subtag maps (en-AU → en); nil when no candidate carries the key.
+      def emoji_annotation(emoji, locale = "en-US")
+        code = emoji.to_s
+        parts = locale.to_s.tr("_", "-").split("-")
+        until parts.empty?
+          candidate = parts.join("-")
+          if annotation_locales.include?(candidate)
+            map = load_artifact("annotations/#{candidate}.json")["annotations"]
+            return map[code] if map.key?(code)
+          end
+          parts.pop
+        end
+        nil
+      end
+
+      # The emoji annotation map for a locale (rhoella/rhoella#239): the
+      # locale's annotations/<locale>.json map through the subtag ladder
+      # — the 78 baked CLDR annotation locales (some partial override
+      # maps). nil for a locale the package lacks.
+      def emoji_annotations(locale = "en-US")
+        key = resolve(locale, annotation_locales)
+        return unless key
+
+        load_artifact("annotations/#{key}.json")["annotations"]
+      end
+
+      def annotation_locales
+        @annotation_locales ||= manifest["artifacts"].keys
+                                          .grep(%r{\Aannotations/(.+)\.json\z}) { Regexp.last_match(1) }
+                                          .reject { |key| key == "manifest" }
+      end
+
       # The symbol tables for a calendar in a locale: months, days,
       # dayPeriods, quarters, eras — the gregorian table by default
       # (rhoella/rhoella#169 widens the surface to the sixteen

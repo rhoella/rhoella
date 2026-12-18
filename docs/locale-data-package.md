@@ -61,6 +61,7 @@ rhoella-cldr/
 │   ├── collation/root.json            # UCA 16 root (DUCET)
 │   ├── collation/<locale>.json        # 65 tailorings
 │   ├── display-names/<locale>.json    # 97 files
+│   ├── annotations/<locale>.json      # 79 files (78 locales + family manifest)
 │   ├── units/<locale>.json            # 97 files
 │   ├── currencies/<locale>.json       # 97 files
 │   ├── date-formats/<locale>.json     # 97 files
@@ -73,11 +74,12 @@ rhoella-cldr/
 └── python/ rust/ …            # the per-registry wrapper packages
 ```
 
-At CLDR 49.0.0 the inventory is **1,051 artifacts, 29,085,646 bytes**:
+At CLDR 49.0.0 the inventory is **1,130 artifacts, 46,919,540 bytes**:
 
 | family | files | bytes | baked by |
 |---|---|---:|---:|
 | `collation/` | 66 | 8,299,382 | `tools/bake_collation.rb` |
+| `annotations/` | 79 | 17,831,591 | `tools/bake_annotations.rb` |
 | `units/` | 97 | 7,059,867 | `tools/bake_units.rb` |
 | `currencies/` | 97 | 3,406,235 | `tools/bake_currencies.rb` |
 | `display-names/` | 97 | 2,948,899 | `tools/bake_display_names.rb` |
@@ -110,7 +112,7 @@ At CLDR 49.0.0 the inventory is **1,051 artifacts, 29,085,646 bytes**:
 | `character-fallbacks.json` | 1 | 2,940 | `tools/bake_character_fallbacks.rb` |
 | `language-matching.json` | 1 | 24,884 | `tools/bake_language_matching.rb` |
 | `grammatical-features.json` | 1 | 10,928 | `tools/bake_grammatical_features.rb` |
-| `delta.json` | 1 | 227 | `tools/bake_delta.rb` |
+| `delta.json` | 1 | 2,530 | `tools/bake_delta.rb` |
 
 The locale set is `BAKE_LOCALES` in `tools/bake_cldr.rb` — THE checked-in
 constant, the union of three named tiers:
@@ -785,6 +787,74 @@ probes) — plus the whole record. Consumed as
 `rhoella-ts/test_grammatical_features.ts`, and
 `rhoella-py/test_grammatical_features.py`; the port fixtures are
 all-from-tag at rhoella-cldr **v0.2.34**.
+
+### The emoji annotations (`data/annotations/<locale>.json`)
+
+`rhoella#239` — the CLDR emoji annotation tables, the per-locale family
+`data/annotations/<locale>.json` plus the family index
+`data/annotations/manifest.json` (78 baked locales, 138,598 entries,
+17,831,591 bytes at CLDR 49) baked by `tools/bake_annotations.rb` from
+`cldr-annotations-full` (`annotations/<locale>/annotations.json`).
+
+```json
+{ "cldr_release": "49.0.0",
+  "locale": "en",
+  "annotations": {
+    "😀": { "default": ["cheerful", "cheery", "face", "grin", "grinning",
+                        "happy", "laugh", "nice", "smile", "smiling", "teeth"],
+            "tts": ["grinning face"] },
+    "👍": { "default": ["+1", "good", "hand", "like", "thumb", "up", "yes"],
+            "tts": ["thumbs up"] },
+    … 1,975 entries … } }
+```
+
+- **`annotations`** — emoji → `default` (the search keywords) and/or
+  `tts` (the text-to-speech name); either field may be absent in a
+  locale's entry. 65 of the 78 baked locales carry the complete
+  1,975-entry map; 13 carry partial override maps (`en-AU` 310,
+  `en-001` 492, `de-CH` 188, `es-419` 1,405, `es-MX` 860, `es-US` 992,
+  `fr-CA` 1,220, `en-GB` 184, `en-IN` 102, `en-CA` 271, `mt` 1,272,
+  `pt-PT` 1,664, `xh` 1,263).
+- **The family index** `annotations/manifest.json` lists the sealed
+  files (`artifacts` → sha256 + bytes); the package `manifest.json`
+  seals `annotations/<locale>.json` and `annotations/manifest.json`.
+- **The lookup ladder** — the remaining baked locales are not stored:
+  they resolve through the subtag ladder (`en-US` → `en`, `de-AT` → `de`,
+  `es-AR` → `es`, `fr-BE` → `fr`); `bo`, `eo` and `nb` carry no
+  annotation data (nil).
+- **The derived annotations** (`cldr-annotations-derived-full` — the
+  composed emoji sequences) are not in this family.
+
+The surfaces (Ruby names; the ports camelCase them):
+
+```ruby
+Rhoella.emoji_annotation("😀")            # {"default" => [...], "tts" => ["grinning face"]}
+Rhoella.emoji_annotation("👍", "de")      # the German record
+Rhoella.emoji_annotation("😀", "en-AU")   # 😀 is not in the en-AU override → falls back to en
+Rhoella.emoji_annotation("😃", "en-AU")   # localized en-AU record
+Rhoella.emoji_annotation("x")             # nil (unknown emoji)
+Rhoella.emoji_annotations("en").length    # 1975
+Rhoella.emoji_annotations("en-US")        # == emoji_annotations("en") (ladder)
+Rhoella.emoji_annotations("en-AU").length # 310 (the partial override map)
+Rhoella.emoji_annotations("xx")           # nil
+```
+
+- `emoji_annotation(emoji, locale = "en-US")` — the annotation record
+  for one emoji, with per-key ladder fallback: the locale's own map
+  first, then each parent subtag map (`en-AU` → `en`); nil when no
+  candidate carries the key (or for an unknown emoji).
+- `emoji_annotations(locale = "en-US")` — the locale's own annotation
+  map through the subtag ladder (the partial override map where CLDR
+  carries one); nil for a locale the package lacks.
+
+**Oracle**: `tools/annotations_oracle.rb` — **385 cases**: 97 `count`
+rows (the 78 baked locales + 19 ladder/unknown probes) and 288
+`annotation` rows (9 probe emoji × 32 locales) — plus the whole `en`
+and `en-AU` maps. Consumed as `annotations-oracle.json` by
+`rhoella-rs/tests/annotations.rs`,
+`rhoella-ts/test_annotations.ts`, and
+`rhoella-py/test_annotations.py`; the port fixtures are all-from-tag at
+rhoella-cldr **v0.2.35**.
 
 ### The error law (two tiers, exactly)
 
