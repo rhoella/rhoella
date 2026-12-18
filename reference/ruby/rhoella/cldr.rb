@@ -705,6 +705,45 @@ module Rhoella
         part == value
       end
 
+      # The grammatical-features data record (rhoella/rhoella#236): the
+      # whole baked grammatical-features resource — the 61 nominal-target
+      # locale records, the three derivation records (und, de, fr) and
+      # the 55-locale person-list gender policy.
+      def grammatical_data
+        load_artifact("grammatical-features.json")
+      end
+
+      # The nominal grammatical-feature record for a locale
+      # (rhoella/rhoella#236): the grammatical features the language's
+      # nominals inflect — grammatical_case / grammatical_gender /
+      # grammatical_definiteness value lists, the units scope restricted
+      # lists under "units" — through the locale ladder. nil for a
+      # locale the package does not carry; {} for the twelve locales
+      # listed with no features.
+      def grammatical_features(locale = "en-US")
+        table = load_artifact("grammatical-features.json")["locales"]
+        table[resolve(locale, table.keys)]
+      end
+
+      # The grammatical derivation rules for a locale (rhoella/rhoella#236):
+      # the derive_compound gender rules and the derive_component
+      # plural/case rules per compound structure — the locale's own
+      # record where CLDR carries one (de, fr), else the root und
+      # record. Never nil.
+      def grammatical_derivations(locale = "en-US")
+        table = load_artifact("grammatical-features.json")["derivations"]
+        table[resolve(locale, table.keys)] || table["und"]
+      end
+
+      # The person-list gender policy for a locale (rhoella/rhoella#236):
+      # neutral / mixedNeutral / maleTaints — the personList value
+      # through the locale ladder (zh-Hant included). nil for a locale
+      # the table does not carry.
+      def person_list_gender(locale = "en-US")
+        table = load_artifact("grammatical-features.json")["person_list_gender"]
+        table[resolve(locale, table.keys)]
+      end
+
       # The symbol tables for a calendar in a locale: months, days,
       # dayPeriods, quarters, eras — the gregorian table by default
       # (rhoella/rhoella#169 widens the surface to the sixteen

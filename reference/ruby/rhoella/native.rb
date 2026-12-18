@@ -216,6 +216,22 @@ module Rhoella
         invoke(cldr, :language_match_distance, desired.to_s, supported.to_s)
       end
 
+      def grammatical_data
+        parse(invoke(cldr, :grammatical_data))
+      end
+
+      def grammatical_features(locale = "en-US")
+        parse(invoke(cldr, :grammatical_features, locale.to_s))
+      end
+
+      def grammatical_derivations(locale = "en-US")
+        parse(invoke(cldr, :grammatical_derivations, locale.to_s))
+      end
+
+      def person_list_gender(locale = "en-US")
+        invoke(cldr, :person_list_gender, locale.to_s)
+      end
+
       def calendar_symbols(locale, calendar = :gregorian)
         parse(invoke(cldr, :calendar_symbols, locale.to_s, calendar.to_s))
       end

@@ -275,6 +275,32 @@ fn language_match_distance_inner(desired: String, supported: String) -> Result<i
         .map_err(|e| core_error(&ruby, e))
 }
 
+fn grammatical_data_inner() -> Result<String, Error> {
+    let ruby = Ruby::get().expect("ruby initialized");
+    rhoella::cldr_data::grammatical_data()
+        .map(|value| value.to_string())
+        .map_err(|e| core_error(&ruby, e))
+}
+
+fn grammatical_features_inner(locale: String) -> Result<Option<String>, Error> {
+    let ruby = Ruby::get().expect("ruby initialized");
+    rhoella::cldr_data::grammatical_features(&locale)
+        .map(|value| value.map(|v| v.to_string()))
+        .map_err(|e| core_error(&ruby, e))
+}
+
+fn grammatical_derivations_inner(locale: String) -> Result<String, Error> {
+    let ruby = Ruby::get().expect("ruby initialized");
+    rhoella::cldr_data::grammatical_derivations(&locale)
+        .map(|value| value.to_string())
+        .map_err(|e| core_error(&ruby, e))
+}
+
+fn person_list_gender_inner(locale: String) -> Result<Option<String>, Error> {
+    let ruby = Ruby::get().expect("ruby initialized");
+    rhoella::cldr_data::person_list_gender(&locale).map_err(|e| core_error(&ruby, e))
+}
+
 fn calendar_symbols_inner(locale: String, calendar: String) -> Result<Option<String>, Error> {
     let ruby = Ruby::get().expect("ruby initialized");
     rhoella::cldr_data::calendar_symbols_in(&locale, &calendar)
@@ -652,6 +678,10 @@ fn init(ruby: &Ruby) -> Result<(), Error> {
     cldr.define_module_function("character_fallbacks", function!(character_fallbacks_inner, 0))?;
     cldr.define_module_function("language_matching", function!(language_matching_inner, 0))?;
     cldr.define_module_function("language_match_distance", function!(language_match_distance_inner, 2))?;
+    cldr.define_module_function("grammatical_data", function!(grammatical_data_inner, 0))?;
+    cldr.define_module_function("grammatical_features", function!(grammatical_features_inner, 1))?;
+    cldr.define_module_function("grammatical_derivations", function!(grammatical_derivations_inner, 1))?;
+    cldr.define_module_function("person_list_gender", function!(person_list_gender_inner, 1))?;
     cldr.define_module_function("calendar_symbols", function!(calendar_symbols_inner, 2))?;
     cldr.define_module_function("list_patterns", function!(list_patterns_inner, 0))?;
     cldr.define_module_function("list", function!(list_inner, 4))?;

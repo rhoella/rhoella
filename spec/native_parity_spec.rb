@@ -288,6 +288,19 @@ RSpec.describe "the Rust engine binding", if: Rhoella::Native.available? do
       .to eq(with_ruby_engine { Rhoella::Cldr.language_matching })
   end
 
+  it "matches the reference grammatical-features surface" do
+    %w[de en ja ru pl he fil zh-Hant-TW de-AT nb-NO xx].each do |locale|
+      expect(Rhoella::Native.grammatical_features(locale))
+        .to eq(with_ruby_engine { Rhoella::Cldr.grammatical_features(locale) })
+      expect(Rhoella::Native.grammatical_derivations(locale))
+        .to eq(with_ruby_engine { Rhoella::Cldr.grammatical_derivations(locale) })
+      expect(Rhoella::Native.person_list_gender(locale))
+        .to eq(with_ruby_engine { Rhoella::Cldr.person_list_gender(locale) })
+    end
+    expect(Rhoella::Native.grammatical_data)
+      .to eq(with_ruby_engine { Rhoella::Cldr.grammatical_data })
+  end
+
   it "matches the reference collation keys and comparisons" do
     pairs = [["a", "b"], ["é", "e"], ["å", "z"], ["ä", "z"], ["日", "月"], ["ﬁ", "fi"]]
     [nil, "de", "sv", "ja", "zh"].each do |locale|

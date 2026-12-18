@@ -747,6 +747,42 @@ module Rhoella
     Cldr.language_match_distance(desired, supported)
   end
 
+  # The grammatical-features data record (rhoella#236): the whole baked
+  # grammatical-features resource — the 61 nominal-target locale records,
+  # the three derivation records (und, de, fr) and the 55-locale
+  # person-list gender policy.
+  def self.grammatical_data
+    return Native.grammatical_data if Native.active?
+
+    Cldr.grammatical_data
+  end
+
+  # The nominal grammatical-feature record for a locale (rhoella#236):
+  # the grammatical features the language's nominals inflect, through
+  # the locale ladder. nil for a locale the package lacks.
+  def self.grammatical_features(locale = "en-US")
+    return Native.grammatical_features(locale) if Native.active?
+
+    Cldr.grammatical_features(locale)
+  end
+
+  # The grammatical derivation rules for a locale (rhoella#236): the
+  # derive_compound / derive_component rules — the locale's own record
+  # where CLDR carries one (de, fr), else the root und record.
+  def self.grammatical_derivations(locale = "en-US")
+    return Native.grammatical_derivations(locale) if Native.active?
+
+    Cldr.grammatical_derivations(locale)
+  end
+
+  # The person-list gender policy for a locale (rhoella#236):
+  # neutral / mixedNeutral / maleTaints, through the locale ladder.
+  def self.person_list_gender(locale = "en-US")
+    return Native.person_list_gender(locale) if Native.active?
+
+    Cldr.person_list_gender(locale)
+  end
+
   # Join already-localized items with the locale's baked listPattern
   # (the host localizes; rhoella only joins).
   def self.list(items, locale: "en-US", conj: "and", style: "standard")

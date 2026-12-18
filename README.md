@@ -163,7 +163,11 @@ locale:, type:)`, `Rhoella.plural_range(start, stop, locale)`,
 `Rhoella.subdivision_containment`,
 `Rhoella.character_fallback(code)`, `Rhoella.character_fallbacks`,
 `Rhoella.language_match_distance(desired, supported)`,
-`Rhoella.language_matching`
+`Rhoella.language_matching`,
+`Rhoella.grammatical_features(locale)`,
+`Rhoella.grammatical_derivations(locale)`,
+`Rhoella.person_list_gender(locale)`,
+`Rhoella.grammatical_data`
 and `Rhoella.list(items, locale:, conj:, style:)`.
 Rule syntax the RBNF evaluator does not implement raises
 `Rhoella::Rbnf::UnsupportedRuleError` — the evaluator renders the
