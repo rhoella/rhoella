@@ -1013,6 +1013,14 @@ module Rhoella
     Cldr.number_symbols_for(locale, numbering_system)
   end
 
+  # The CLDR regional-grouping scope table (rhoella#261): the ordered
+  # rgPath declarations; frozen.
+  def self.rg_scope
+    return Native.rg_scope if Native.active?
+
+    Cldr.rg_scope
+  end
+
   # Join already-localized items with the locale's baked listPattern
   # (the host localizes; rhoella only joins).
   def self.list(items, locale: "en-US", conj: "and", style: "standard")

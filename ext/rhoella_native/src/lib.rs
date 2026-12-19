@@ -177,6 +177,13 @@ fn number_symbols_for_inner(locale: String, numbering_system: String) -> Result<
         .map_err(|e| core_error(&ruby, e))
 }
 
+fn rg_scope_inner() -> Result<String, Error> {
+    let ruby = Ruby::get().expect("ruby initialized");
+    rhoella::cldr_data::rg_scope()
+        .map(|value| value.to_string())
+        .map_err(|e| core_error(&ruby, e))
+}
+
 fn currency_fraction_inner(code: String) -> Result<String, Error> {
     let ruby = Ruby::get().expect("ruby initialized");
     rhoella::cldr_data::currency_fraction(&code)
@@ -877,6 +884,7 @@ fn init(ruby: &Ruby) -> Result<(), Error> {
     cldr.define_module_function("compact_decimal_pattern", function!(compact_decimal_pattern_inner, 4))?;
     cldr.define_module_function("currency_spacing", function!(currency_spacing_inner, 1))?;
     cldr.define_module_function("number_symbols_for", function!(number_symbols_for_inner, 2))?;
+    cldr.define_module_function("rg_scope", function!(rg_scope_inner, 0))?;
     cldr.define_module_function("currency_fraction", function!(currency_fraction_inner, 1))?;
     cldr.define_module_function("calendar_preference", function!(calendar_preference_inner, 1))?;
     cldr.define_module_function("time_data", function!(time_data_inner, 1))?;

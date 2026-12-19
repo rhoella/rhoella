@@ -4,6 +4,10 @@ Every notable change is documented here, newest first. The GitHub
 Release objects are the canonical record — this file mirrors them
 (rhoella/rhoella).
 
+## [v0.3.57](https://github.com/rhoella/rhoella/releases/tag/v0.3.57) — 2026-12-19
+
+The rgScope supplemental (rhoella/rhoella#261): `Rhoella.rg_scope` returns the 16 ordered rgPath XPath declarations from the CLDR repository's `common/supplemental/rgScope.xml` — an XML-only supplemental, not projected into cldr-json — the region-grouped value arrays (`currencyData/fractions`, `calendarPreferenceData`, `weekData`, `timeData`, `measurementData`, `unitPreferenceData`). The vendor fixture moves to rhoella-cldr **v0.2.41**; the magnus bridge dispatches through the Rust core 0.3.54; the rg-scope oracle pins the four legs; `docs/locale-data-package.md` documents the family and the widened inventory (1,316 artifacts).
+
 ## [v0.3.56](https://github.com/rhoella/rhoella/releases/tag/v0.3.56) — 2026-12-19
 
 The numbers.json families (rhoella/rhoella#254, #260, #262): `Rhoella.compact_decimal_formats(locale)` returns the short/long compact decimal magnitude maps; `Rhoella.compact_decimal_pattern(locale, magnitude, count: "other", style: "short")` one pattern (the count falls back to `other`; `en` 1000 short → "0K", `fr` 1000 long count "1" → "mille"; nil for an unknown style, magnitude or locale); `Rhoella.currency_spacing(locale)` the before_currency / after_currency rules; `Rhoella.number_symbols_for(locale, numbering_system = "latn")` the per-numbering-system symbol record (`ar`/`arab`, `hi`/`deva`, `zh`/`hanidec`, …). The vendor fixture moves to rhoella-cldr **v0.2.40**; the magnus bridge dispatches through the Rust core 0.3.53; the 738-case numbers-families oracle pins the four legs; `docs/locale-data-package.md` documents the families and the widened inventory (1,315 artifacts).
