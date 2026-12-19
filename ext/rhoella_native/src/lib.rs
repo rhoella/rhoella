@@ -145,6 +145,38 @@ fn exemplar_characters_inner(locale: String) -> Result<Option<String>, Error> {
         .map_err(|e| core_error(&ruby, e))
 }
 
+fn compact_decimal_formats_inner(locale: String) -> Result<Option<String>, Error> {
+    let ruby = Ruby::get().expect("ruby initialized");
+    rhoella::cldr_data::compact_decimal_formats(&locale)
+        .map(|value| value.map(|v| v.to_string()))
+        .map_err(|e| core_error(&ruby, e))
+}
+
+fn compact_decimal_pattern_inner(
+    locale: String,
+    magnitude: String,
+    count: String,
+    style: String,
+) -> Result<Option<String>, Error> {
+    let ruby = Ruby::get().expect("ruby initialized");
+    rhoella::cldr_data::compact_decimal_pattern(&locale, &magnitude, &count, &style)
+        .map_err(|e| core_error(&ruby, e))
+}
+
+fn currency_spacing_inner(locale: String) -> Result<Option<String>, Error> {
+    let ruby = Ruby::get().expect("ruby initialized");
+    rhoella::cldr_data::currency_spacing(&locale)
+        .map(|value| value.map(|v| v.to_string()))
+        .map_err(|e| core_error(&ruby, e))
+}
+
+fn number_symbols_for_inner(locale: String, numbering_system: String) -> Result<Option<String>, Error> {
+    let ruby = Ruby::get().expect("ruby initialized");
+    rhoella::cldr_data::number_symbols_for(&locale, &numbering_system)
+        .map(|value| value.map(|v| v.to_string()))
+        .map_err(|e| core_error(&ruby, e))
+}
+
 fn currency_fraction_inner(code: String) -> Result<String, Error> {
     let ruby = Ruby::get().expect("ruby initialized");
     rhoella::cldr_data::currency_fraction(&code)
@@ -841,6 +873,10 @@ fn init(ruby: &Ruby) -> Result<(), Error> {
     cldr.define_module_function("typographic_names", function!(typographic_names_inner, 1))?;
     cldr.define_module_function("typographic_name", function!(typographic_name_inner, 2))?;
     cldr.define_module_function("exemplar_characters", function!(exemplar_characters_inner, 1))?;
+    cldr.define_module_function("compact_decimal_formats", function!(compact_decimal_formats_inner, 1))?;
+    cldr.define_module_function("compact_decimal_pattern", function!(compact_decimal_pattern_inner, 4))?;
+    cldr.define_module_function("currency_spacing", function!(currency_spacing_inner, 1))?;
+    cldr.define_module_function("number_symbols_for", function!(number_symbols_for_inner, 2))?;
     cldr.define_module_function("currency_fraction", function!(currency_fraction_inner, 1))?;
     cldr.define_module_function("calendar_preference", function!(calendar_preference_inner, 1))?;
     cldr.define_module_function("time_data", function!(time_data_inner, 1))?;

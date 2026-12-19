@@ -427,6 +427,28 @@ RSpec.describe "the Rust engine binding", if: Rhoella::Native.available? do
     end
   end
 
+  it "matches the reference numbers-families surfaces" do
+    %w[en fr de ar ja zh hi xx].each do |locale|
+      expect(Rhoella::Native.compact_decimal_formats(locale))
+        .to eq(with_ruby_engine { Rhoella::Cldr.compact_decimal_formats(locale) })
+      expect(Rhoella::Native.currency_spacing(locale))
+        .to eq(with_ruby_engine { Rhoella::Cldr.currency_spacing(locale) })
+    end
+    [["en", "1000", "other", "short"], ["en", "1000", "few", "short"],
+     ["fr", "1000", "1", "long"], ["ar", "1000", "few", "short"],
+     ["en", "1000", "other", "medium"]].each do |locale, magnitude, count, style|
+      expect(Rhoella::Native.compact_decimal_pattern(locale, magnitude, count: count, style: style))
+        .to eq(with_ruby_engine do
+          Rhoella::Cldr.compact_decimal_pattern(locale, magnitude, count: count, style: style)
+        end)
+    end
+    [["en", "latn"], ["ar", "arab"], ["ar", "latn"], ["hi", "deva"],
+     ["zh", "hanidec"], ["en", "bogus"]].each do |locale, system|
+      expect(Rhoella::Native.number_symbols_for(locale, system))
+        .to eq(with_ruby_engine { Rhoella::Cldr.number_symbols_for(locale, system) })
+    end
+  end
+
   it "matches the reference collation keys and comparisons" do
     pairs = [["a", "b"], ["é", "e"], ["å", "z"], ["ä", "z"], ["日", "月"], ["ﬁ", "fi"]]
     [nil, "de", "sv", "ja", "zh"].each do |locale|

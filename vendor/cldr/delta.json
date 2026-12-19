@@ -1,18 +1,16 @@
 {
   "schema": 1,
-  "from": "v0.2.38",
-  "to": "0.2.38",
+  "from": "v0.2.39",
+  "to": "0.2.39",
   "locales": {
     "added": [],
     "removed": []
   },
   "artifacts": {
     "added": [
-      "character-labels.json",
-      "context-transforms.json",
-      "exemplar-characters.json",
-      "layout.json",
-      "typographic-names.json"
+      "compact-decimals.json",
+      "currency-spacing.json",
+      "numbering-system-symbols.json"
     ],
     "removed": [],
     "changed": []
