@@ -86,6 +86,65 @@ fn measurement_data_inner(locale: String) -> Result<Option<String>, Error> {
         .map_err(|e| core_error(&ruby, e))
 }
 
+fn locale_layout_inner(locale: String) -> Result<Option<String>, Error> {
+    let ruby = Ruby::get().expect("ruby initialized");
+    rhoella::cldr_data::locale_layout(&locale)
+        .map(|value| value.map(|v| v.to_string()))
+        .map_err(|e| core_error(&ruby, e))
+}
+
+fn context_transforms_inner(locale: String) -> Result<Option<String>, Error> {
+    let ruby = Ruby::get().expect("ruby initialized");
+    rhoella::cldr_data::context_transforms(&locale)
+        .map(|value| value.map(|v| v.to_string()))
+        .map_err(|e| core_error(&ruby, e))
+}
+
+fn context_transform_inner(
+    locale: String,
+    usage: String,
+    context: String,
+) -> Result<Option<String>, Error> {
+    let ruby = Ruby::get().expect("ruby initialized");
+    rhoella::cldr_data::context_transform(&locale, &usage, &context).map_err(|e| core_error(&ruby, e))
+}
+
+fn character_labels_inner(locale: String) -> Result<Option<String>, Error> {
+    let ruby = Ruby::get().expect("ruby initialized");
+    rhoella::cldr_data::character_labels(&locale)
+        .map(|value| value.map(|v| v.to_string()))
+        .map_err(|e| core_error(&ruby, e))
+}
+
+fn character_label_inner(locale: String, key: String) -> Result<Option<String>, Error> {
+    let ruby = Ruby::get().expect("ruby initialized");
+    rhoella::cldr_data::character_label(&locale, &key).map_err(|e| core_error(&ruby, e))
+}
+
+fn character_label_pattern_inner(locale: String, key: String) -> Result<Option<String>, Error> {
+    let ruby = Ruby::get().expect("ruby initialized");
+    rhoella::cldr_data::character_label_pattern(&locale, &key).map_err(|e| core_error(&ruby, e))
+}
+
+fn typographic_names_inner(locale: String) -> Result<Option<String>, Error> {
+    let ruby = Ruby::get().expect("ruby initialized");
+    rhoella::cldr_data::typographic_names(&locale)
+        .map(|value| value.map(|v| v.to_string()))
+        .map_err(|e| core_error(&ruby, e))
+}
+
+fn typographic_name_inner(locale: String, code: String) -> Result<Option<String>, Error> {
+    let ruby = Ruby::get().expect("ruby initialized");
+    rhoella::cldr_data::typographic_name(&locale, &code).map_err(|e| core_error(&ruby, e))
+}
+
+fn exemplar_characters_inner(locale: String) -> Result<Option<String>, Error> {
+    let ruby = Ruby::get().expect("ruby initialized");
+    rhoella::cldr_data::exemplar_characters(&locale)
+        .map(|value| value.map(|v| v.to_string()))
+        .map_err(|e| core_error(&ruby, e))
+}
+
 fn currency_fraction_inner(code: String) -> Result<String, Error> {
     let ruby = Ruby::get().expect("ruby initialized");
     rhoella::cldr_data::currency_fraction(&code)
@@ -773,6 +832,15 @@ fn init(ruby: &Ruby) -> Result<(), Error> {
     cldr.define_module_function("plural_range", function!(plural_range_inner, 3))?;
     cldr.define_module_function("week_data", function!(week_data_inner, 1))?;
     cldr.define_module_function("measurement_data", function!(measurement_data_inner, 1))?;
+    cldr.define_module_function("locale_layout", function!(locale_layout_inner, 1))?;
+    cldr.define_module_function("context_transforms", function!(context_transforms_inner, 1))?;
+    cldr.define_module_function("context_transform", function!(context_transform_inner, 3))?;
+    cldr.define_module_function("character_labels", function!(character_labels_inner, 1))?;
+    cldr.define_module_function("character_label", function!(character_label_inner, 2))?;
+    cldr.define_module_function("character_label_pattern", function!(character_label_pattern_inner, 2))?;
+    cldr.define_module_function("typographic_names", function!(typographic_names_inner, 1))?;
+    cldr.define_module_function("typographic_name", function!(typographic_name_inner, 2))?;
+    cldr.define_module_function("exemplar_characters", function!(exemplar_characters_inner, 1))?;
     cldr.define_module_function("currency_fraction", function!(currency_fraction_inner, 1))?;
     cldr.define_module_function("calendar_preference", function!(calendar_preference_inner, 1))?;
     cldr.define_module_function("time_data", function!(time_data_inner, 1))?;

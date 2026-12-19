@@ -77,7 +77,7 @@ rhoella-cldr/
 └── python/ rust/ …            # the per-registry wrapper packages
 ```
 
-At CLDR 49.0.0 the inventory is **1,307 artifacts, 84,313,722 bytes**:
+At CLDR 49.0.0 the inventory is **1,312 artifacts, 85,148,192 bytes**:
 
 | family | files | bytes | baked by |
 |---|---|---:|---:|
@@ -120,7 +120,12 @@ At CLDR 49.0.0 the inventory is **1,307 artifacts, 84,313,722 bytes**:
 | `person-names/` | 96 | 353,680 | `tools/bake_person_names.rb` |
 | `annotations-derived/` | 78 | 35,581,743 | `tools/bake_annotations_derived.rb` |
 | `segmentations.json` | 1 | 17,388 | `tools/bake_segmentations.rb` |
-| `delta.json` | 1 | 4,366 | `tools/bake_delta.rb` |
+| `layout.json` | 1 | 6,855 | `tools/bake_layout.rb` |
+| `context-transforms.json` | 1 | 20,808 | `tools/bake_context_transforms.rb` |
+| `character-labels.json` | 1 | 351,206 | `tools/bake_character_labels.rb` |
+| `typographic-names.json` | 1 | 247,014 | `tools/bake_typographic_names.rb` |
+| `exemplar-characters.json` | 1 | 212,610 | `tools/bake_exemplar_characters.rb` |
+| `delta.json` | 1 | 343 | `tools/bake_delta.rb` |
 
 The locale set is `BAKE_LOCALES` in `tools/bake_cldr.rb` — THE checked-in
 constant, the union of three named tiers:
@@ -1074,6 +1079,121 @@ rows — plus the `en` segmentations record. Consumed as
 `extensions-oracle.json` by `rhoella-rs/tests/extensions.rs`,
 `rhoella-ts/test_extensions.ts`, and `rhoella-py/test_extensions.py`;
 the port fixtures are all-from-tag at rhoella-cldr **v0.2.38**.
+
+### The locale layout (`data/layout.json`)
+
+`rhoella#259` — the locale's text-direction facts, one global artifact
+(6,855 bytes at CLDR 49) for the 96 baked locales, from cldr-misc-full
+`layout.json` through the subtag ladder: `character_order`
+(`left-to-right` / `right-to-left`) and `line_order`
+(`top-to-bottom`).
+
+```ruby
+Rhoella.locale_layout("en")   # {"character_order" => "left-to-right", "line_order" => "top-to-bottom"}
+Rhoella.locale_layout("ar")   # {"character_order" => "right-to-left", "line_order" => "top-to-bottom"}
+Rhoella.locale_layout("en-US") == Rhoella.locale_layout("en") # true
+Rhoella.locale_layout("xx")   # nil
+```
+
+- `locale_layout(locale = "en-US")` — the record through the subtag
+  ladder; nil for a locale the package lacks.
+
+### The context transforms (`data/context-transforms.json`)
+
+`rhoella#256` — the capitalization transform rules, one global artifact
+(20,808 bytes at CLDR 49) for the 96 baked locales, from cldr-misc-full
+`contextTransforms.json` through the subtag ladder: the usage →
+context → transform map (`titlecase-firstword` / `no-change`), snake_case
+keys (`calendar_field`, `month_format_except_narrow`, … × `stand_alone`
+/ `ui_list_or_menu`). The 48 locales whose ladder declares none take
+`{}`.
+
+```ruby
+Rhoella.context_transforms("fr")["languages"]["ui_list_or_menu"] # "titlecase-firstword"
+Rhoella.context_transform("fr", "languages", "ui_list_or_menu")   # "titlecase-firstword"
+Rhoella.context_transforms("ja")  # {} (no transforms declared)
+Rhoella.context_transform("ja", "languages", "stand_alone") # nil
+Rhoella.context_transforms("xx")  # nil
+```
+
+- `context_transforms(locale = "en-US")` — the record through the
+  ladder; `{}` where the locale declares none; nil unknown locale.
+- `context_transform(locale, usage, context)` — one transform string;
+  nil when unlisted.
+
+### The character labels (`data/character-labels.json`)
+
+`rhoella#257` — the character-name vocabulary, one global artifact
+(351,206 bytes at CLDR 49) for the 96 baked locales, from cldr-misc-full
+`characterLabels.json`: the `labels` map (86 keys for `en` — `digits` →
+"digit", `emoji` → "emoji", `african_scripts` → "African script", …) and
+the `patterns` map (`{0} — all`, `{0}: {1}`, the pluralized
+`strokes_count_*` templates), keys snake_cased.
+
+```ruby
+Rhoella.character_labels("en")["labels"]["digits"]          # "digit"
+Rhoella.character_label("de", "digits")                     # "Ziffern"
+Rhoella.character_label_pattern("en", "strokes_count_one")  # "{0} stroke"
+Rhoella.character_label("en", "bogus")                      # nil
+```
+
+- `character_labels(locale = "en-US")` — the `{labels, patterns}` record
+  through the ladder; nil unknown.
+- `character_label(locale, key)` — one label; nil unknown key.
+- `character_label_pattern(locale, key)` — one pattern; nil unknown.
+
+### The typographic names (`data/typographic-names.json`)
+
+`rhoella#258` — the typography vocabulary, one global artifact
+(247,014 bytes at CLDR 49) for the 96 baked locales, from cldr-misc-full
+`typographic.json`: `axis_names` (`ital`, `opsz`, `slnt`, `wdth`,
+`wght`), `style_names` (`ital-subtype-1` → cursive, `opsz-subtype-12` →
+text, …) and `feature_names` (`afrc`, `cpsp`, `dlig`, `frac`, …) — the
+OpenType code keys stay verbatim bytes.
+
+```ruby
+Rhoella.typographic_name("en", "ital")            # "italic"
+Rhoella.typographic_name("en", "ital-subtype-1")  # "cursive"
+Rhoella.typographic_name("de", "ital")            # "Kursivstellung"
+Rhoella.typographic_name("en", "bogus")           # nil
+```
+
+- `typographic_names(locale = "en-US")` — the record through the
+  ladder; nil unknown.
+- `typographic_name(locale, code)` — an axis, style or feature name;
+  nil unknown code.
+
+### The exemplar characters (`data/exemplar-characters.json`)
+
+`rhoella#255` — the locale's character sets, one global artifact
+(212,610 bytes at CLDR 49) for the 96 baked locales, from cldr-misc-full
+`characters.json` through the subtag ladder: the snake_cased characters
+record — `exemplar_characters` (the main set), `auxiliary`, `index`,
+`numbers`, `numbers_auxiliary`, `punctuation`, `punctuation_auxiliary`,
+`punctuation_person`, `ellipsis`, `nested_bracket_replacement`,
+`more_information`, the lenient/stricter scope sets and
+`datetime_type_digit_digit` — as CLDR's bracketed UnicodeSet strings.
+
+```ruby
+Rhoella.exemplar_characters("en")["exemplar_characters"]
+# => "[a b c d e f g h i j k l m n o p q r s t u v w x y z]"
+Rhoella.exemplar_characters("en-US") == Rhoella.exemplar_characters("en") # true
+Rhoella.exemplar_characters("xx")   # nil
+```
+
+- `exemplar_characters(locale = "en-US")` — the characters record
+  through the ladder; nil unknown.
+
+**Oracle**: `tools/cldr_misc_oracle.rb` — **3,681 cases**: whole-record
+rows for every baked locale (layout, context_transforms,
+character_labels, typographic_names, exemplar_characters — 105 each
+across 96 locales + 7 ladder rows + 2 unknown rows), the per-locale
+lookups (context_transform 444, character_label 769,
+character_label_pattern 1,462, typographic_name 481), and the unknown
+key nils — consumed as `cldr-misc-oracle.json` by
+`rhoella-rs/tests/cldr_misc.rs`, `rhoella-ts/test_cldr_misc.ts`, and
+`rhoella-py/test_cldr_misc.py`; the port fixtures are all-from-tag at
+rhoella-cldr **v0.2.39**.
 
 ### The error law (two tiers, exactly)
 

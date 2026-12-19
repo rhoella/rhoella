@@ -397,6 +397,36 @@ RSpec.describe "the Rust engine binding", if: Rhoella::Native.available? do
     end
   end
 
+  it "matches the reference cldr-misc surfaces" do
+    %w[en de ar ja zh-Hant-TW en-US xx].each do |locale|
+      expect(Rhoella::Native.locale_layout(locale))
+        .to eq(with_ruby_engine { Rhoella::Cldr.locale_layout(locale) })
+      expect(Rhoella::Native.context_transforms(locale))
+        .to eq(with_ruby_engine { Rhoella::Cldr.context_transforms(locale) })
+      expect(Rhoella::Native.character_labels(locale))
+        .to eq(with_ruby_engine { Rhoella::Cldr.character_labels(locale) })
+      expect(Rhoella::Native.typographic_names(locale))
+        .to eq(with_ruby_engine { Rhoella::Cldr.typographic_names(locale) })
+      expect(Rhoella::Native.exemplar_characters(locale))
+        .to eq(with_ruby_engine { Rhoella::Cldr.exemplar_characters(locale) })
+    end
+    [["fr", "languages", "ui_list_or_menu"], ["de", "typographic_names", "stand_alone"],
+     ["ja", "languages", "stand_alone"], ["en", "languages", "bogus"]].each do |locale, usage, context|
+      expect(Rhoella::Native.context_transform(locale, usage, context))
+        .to eq(with_ruby_engine { Rhoella::Cldr.context_transform(locale, usage, context) })
+    end
+    [["en", "digits"], ["de", "digits"], ["en", "bogus"]].each do |locale, key|
+      expect(Rhoella::Native.character_label(locale, key))
+        .to eq(with_ruby_engine { Rhoella::Cldr.character_label(locale, key) })
+      expect(Rhoella::Native.character_label_pattern(locale, key))
+        .to eq(with_ruby_engine { Rhoella::Cldr.character_label_pattern(locale, key) })
+    end
+    [["en", "ital"], ["en", "ital-subtype-1"], ["de", "ital"], ["en", "bogus"]].each do |locale, code|
+      expect(Rhoella::Native.typographic_name(locale, code))
+        .to eq(with_ruby_engine { Rhoella::Cldr.typographic_name(locale, code) })
+    end
+  end
+
   it "matches the reference collation keys and comparisons" do
     pairs = [["a", "b"], ["é", "e"], ["å", "z"], ["ä", "z"], ["日", "月"], ["ﬁ", "fi"]]
     [nil, "de", "sv", "ja", "zh"].each do |locale|

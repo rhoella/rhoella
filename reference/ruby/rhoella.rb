@@ -909,6 +909,78 @@ module Rhoella
     Cldr.emoji_annotations(locale)
   end
 
+  # The locale layout facts (rhoella#259): character_order
+  # (left-to-right / right-to-left) and line_order (top-to-bottom),
+  # through the subtag ladder; nil for a locale the package lacks.
+  def self.locale_layout(locale = "en-US")
+    return Native.locale_layout(locale) if Native.active?
+
+    Cldr.locale_layout(locale)
+  end
+
+  # The context transforms for a locale (rhoella#256): the
+  # usage → context → transform map; {} for a locale whose ladder
+  # declares none; nil for a locale the package lacks.
+  def self.context_transforms(locale = "en-US")
+    return Native.context_transforms(locale) if Native.active?
+
+    Cldr.context_transforms(locale)
+  end
+
+  # One context transform (rhoella#256): the transform for a usage in a
+  # context ("stand_alone" / "ui_list_or_menu"); nil when unlisted.
+  def self.context_transform(locale, usage, context)
+    return Native.context_transform(locale, usage, context) if Native.active?
+
+    Cldr.context_transform(locale, usage, context)
+  end
+
+  # The character labels for a locale (rhoella#257): the
+  # {"labels" => …, "patterns" => …} record; nil unknown locale.
+  def self.character_labels(locale = "en-US")
+    return Native.character_labels(locale) if Native.active?
+
+    Cldr.character_labels(locale)
+  end
+
+  # One character label for a locale (rhoella#257); nil unknown key.
+  def self.character_label(locale, key)
+    return Native.character_label(locale, key) if Native.active?
+
+    Cldr.character_label(locale, key)
+  end
+
+  # One character-label pattern for a locale (rhoella#257); nil unknown.
+  def self.character_label_pattern(locale, key)
+    return Native.character_label_pattern(locale, key) if Native.active?
+
+    Cldr.character_label_pattern(locale, key)
+  end
+
+  # The typographic names for a locale (rhoella#258): the axis_names /
+  # style_names / feature_names record; nil unknown locale.
+  def self.typographic_names(locale = "en-US")
+    return Native.typographic_names(locale) if Native.active?
+
+    Cldr.typographic_names(locale)
+  end
+
+  # One typographic name for a locale (rhoella#258): an axis, style or
+  # feature code; nil unknown code.
+  def self.typographic_name(locale, code)
+    return Native.typographic_name(locale, code) if Native.active?
+
+    Cldr.typographic_name(locale, code)
+  end
+
+  # The exemplar character sets for a locale (rhoella#255): the
+  # characters record; nil unknown locale.
+  def self.exemplar_characters(locale = "en-US")
+    return Native.exemplar_characters(locale) if Native.active?
+
+    Cldr.exemplar_characters(locale)
+  end
+
   # Join already-localized items with the locale's baked listPattern
   # (the host localizes; rhoella only joins).
   def self.list(items, locale: "en-US", conj: "and", style: "standard")
