@@ -100,6 +100,42 @@ module Rhoella
         parse(invoke(cldr, :measurement_data, locale.to_s))
       end
 
+      def locale_layout(locale = "en-US")
+        parse(invoke(cldr, :locale_layout, locale.to_s))
+      end
+
+      def context_transforms(locale = "en-US")
+        parse(invoke(cldr, :context_transforms, locale.to_s))
+      end
+
+      def context_transform(locale, usage, context)
+        invoke(cldr, :context_transform, locale.to_s, usage.to_s, context.to_s)
+      end
+
+      def character_labels(locale = "en-US")
+        parse(invoke(cldr, :character_labels, locale.to_s))
+      end
+
+      def character_label(locale, key)
+        invoke(cldr, :character_label, locale.to_s, key.to_s)
+      end
+
+      def character_label_pattern(locale, key)
+        invoke(cldr, :character_label_pattern, locale.to_s, key.to_s)
+      end
+
+      def typographic_names(locale = "en-US")
+        parse(invoke(cldr, :typographic_names, locale.to_s))
+      end
+
+      def typographic_name(locale, code)
+        invoke(cldr, :typographic_name, locale.to_s, code.to_s)
+      end
+
+      def exemplar_characters(locale = "en-US")
+        parse(invoke(cldr, :exemplar_characters, locale.to_s))
+      end
+
       def currency_fraction(code)
         parse(invoke(cldr, :currency_fraction, code.to_s))
       end

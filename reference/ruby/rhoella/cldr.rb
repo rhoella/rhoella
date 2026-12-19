@@ -143,6 +143,88 @@ module Rhoella
         table[resolve(locale, table.keys)]
       end
 
+      # The locale layout facts (rhoella/rhoella#259): the text
+      # direction — character_order (left-to-right / right-to-left) and
+      # line_order (top-to-bottom) — from the global layout.json map
+      # through the locale ladder. nil for a locale the package lacks.
+      def locale_layout(locale = "en-US")
+        table = load_artifact("layout.json")["locales"]
+        table[resolve(locale, table.keys)]
+      end
+
+      # The context transforms for a locale (rhoella/rhoella#256): the
+      # usage → context → transform map (titlecase-firstword /
+      # no-change) from the global context-transforms.json map through
+      # the locale ladder. The 48 locales whose ladder carries no file
+      # take the empty record {}; nil for a locale the package lacks.
+      def context_transforms(locale = "en-US")
+        table = load_artifact("context-transforms.json")["locales"]
+        table[resolve(locale, table.keys)]
+      end
+
+      # One context transform (rhoella/rhoella#256): the transform for a
+      # usage ("languages", "month_format_except_narrow", …) in a context
+      # ("stand_alone" / "ui_list_or_menu"). nil when the locale or the
+      # usage/context has no entry.
+      def context_transform(locale, usage, context)
+        transforms = context_transforms(locale)
+        return unless transforms
+
+        transforms.dig(usage.to_s, context.to_s)
+      end
+
+      # The character labels for a locale (rhoella/rhoella#257): the
+      # {"labels" => …, "patterns" => …} record from the global
+      # character-labels.json map through the locale ladder. nil for a
+      # locale the package lacks.
+      def character_labels(locale = "en-US")
+        table = load_artifact("character-labels.json")["locales"]
+        table[resolve(locale, table.keys)]
+      end
+
+      # One character label (rhoella/rhoella#257) from the locale's
+      # labels map (e.g. "digits" → "digit"). nil for an unknown key or
+      # locale.
+      def character_label(locale, key)
+        character_labels(locale)&.dig("labels", key.to_s)
+      end
+
+      # One character-label pattern (rhoella/rhoella#257) — the
+      # characterLabelPatterns map ("all" → "{0} — all", "category_list"
+      # → "{0}: {1}", "strokes_count_one" → "{0} stroke"). nil unknown.
+      def character_label_pattern(locale, key)
+        character_labels(locale)&.dig("patterns", key.to_s)
+      end
+
+      # The typographic names for a locale (rhoella/rhoella#258): the
+      # {"axis_names" => …, "style_names" => …, "feature_names" => …}
+      # record from the global typographic-names.json map through the
+      # locale ladder. nil for a locale the package lacks.
+      def typographic_names(locale = "en-US")
+        table = load_artifact("typographic-names.json")["locales"]
+        table[resolve(locale, table.keys)]
+      end
+
+      # One typographic name (rhoella/rhoella#258): an axis ("ital"), a
+      # style ("ital-subtype-1") or a feature ("frac") code. nil unknown.
+      def typographic_name(locale, code)
+        names = typographic_names(locale)
+        return unless names
+
+        names["axis_names"][code.to_s] || names["style_names"][code.to_s] ||
+          names["feature_names"][code.to_s]
+      end
+
+      # The exemplar character sets for a locale (rhoella/rhoella#255):
+      # the characters record — exemplar_characters (main), auxiliary,
+      # index, numbers, punctuation, … — from the global
+      # exemplar-characters.json map through the locale ladder. nil for
+      # a locale the package lacks.
+      def exemplar_characters(locale = "en-US")
+        table = load_artifact("exemplar-characters.json")["locales"]
+        table[resolve(locale, table.keys)]
+      end
+
       # The currency fraction metadata for a code (rhoella/rhoella#193):
       # the resolved record — digits, rounding, cash_digits, cash_rounding
       # — from the global currency-fractions.json table. A code the table
