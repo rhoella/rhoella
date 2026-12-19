@@ -1334,40 +1334,61 @@ and pure-Python is a supported fallback lane.
 
 Baking is offline tooling run on the owner's machine; CI verifies only.
 
+### The one-command re-bake (rhoella/rhoella#263)
+
 ```bash
 cd rhoella-cldr
-ruby tools/bake_cldr.rb                 # pin = CLDR_RELEASE (49.0.0); base families
-ruby tools/bake_collation.rb            # UCA 16 allkeys + CLDR tailorings
-ruby tools/bake_display_names.rb
-ruby tools/bake_units.rb
-ruby tools/bake_currencies.rb
-ruby tools/bake_date_formats.rb
-ruby tools/bake_date_fields.rb
-ruby tools/bake_date_intervals.rb
-ruby tools/bake_time_zones.rb
-ruby tools/bake_delimiters.rb
-ruby tools/bake_plural_ranges.rb
-ruby tools/bake_week_data.rb
-ruby tools/bake_currency_fractions.rb
-ruby tools/bake_calendar_preferences.rb
-ruby tools/bake_time_data.rb
-ruby tools/bake_day_periods.rb
-ruby tools/bake_unit_preferences.rb
-ruby tools/bake_parent_locales.rb
-ruby tools/bake_likely_subtags.rb
-ruby tools/bake_measurement_data.rb
-ruby tools/bake_locale_aliases.rb
-ruby tools/bake_delta.rb <previous-tag>
-ruby tools/verify_cldr.rb               # the CI gate
+ruby tools/bake_all.rb                  # the entire pipeline, in the canonical order
+ruby tools/bake_all.rb --report         # ... and print the delta summary
+ruby tools/bake_all.rb --no-check       # a real re-bake (skip the clean-diff gate)
 ```
 
-Order matters and is load-bearing: `bake_cldr.rb` rewrites `manifest.json`
-with **only the base families** (plural-rules, calendars, rbnf, list-patterns,
-number-symbols), so every family bake must re-run after it, in the order
-above, and the delta last. The collation bake additionally needs the UCA
-`allkeys.txt`, `UnicodeData.txt` and the cldr-common zip in the offline cache
-(`tools/cache_dir.rb` resolves `RHOELLA_CACHE_DIR` → OS cache dir). After any
-edit: re-bake → verify → commit — never hand-edit a file under `data/`.
+`bake_all.rb` runs `bake_cldr.rb` first (it rewrites `manifest.json` with
+the base families), then every family bake tool in sorted order (each
+merges its artifacts into the manifest), then `bake_delta.rb` **twice**
+(the first run lists the just-dropped `delta.json` entry under removed;
+the second settles it), then `bake_crate_payload.rb`, then
+`verify_cldr.rb`. `bake_delta.rb` writes the manifest with its artifacts
+sorted by path (the canonical order), so a re-bake of the pinned release
+reproduces the committed seal byte for byte: the default run exits
+non-zero when `git status --porcelain -- data rust/payload.tar.zst` is not
+empty. The CI workflow `.github/workflows/bake-repro.yml` runs the same
+rehearsal on a schedule (weekly) and on dispatch, fetching the pinned
+CLDR 49 archives (cldr-json full zip, cldr-common zip, UCA allkeys +
+UnicodeData, the rgScope XML) into the cache first.
+
+The individual tools remain runnable for one family at a time; after ANY
+bake run `ruby tools/bake_delta.rb`, then `ruby tools/verify_cldr.rb`.
+Order is load-bearing: `bake_cldr.rb` rewrites `manifest.json` with **only
+the base families** (plural-rules, calendars, rbnf, list-patterns,
+number-symbols), so every family bake must re-run after it. The collation
+bake needs the UCA `allkeys.txt`, `UnicodeData.txt` and the cldr-common
+zip in the offline cache (`tools/cache_dir.rb` resolves
+`RHOELLA_CACHE_DIR` → OS cache dir); `bake_rg_scope.rb` needs the CLDR
+repository's `rgScope-<release>.xml`. Never hand-edit a file under
+`data/`.
+
+### The CLDR 50 migration checklist
+
+1. Bump `CLDR_RELEASE` (the one constant, `tools/bake_cldr.rb`; env
+   override) and the source pins the tools name (`UCA_VERSION`; the
+   rgScope URL's release branch; the archive URLs in
+   `.github/workflows/bake-repro.yml`).
+2. Fetch the new release archives into the cache (cldr-json full zip,
+   cldr-common zip, UCA allkeys / UnicodeData, rgScope.xml).
+3. `ruby tools/bake_all.rb --no-check --report` — every tool re-bakes; a
+   missing source file or a shape change fails loudly; `--report` prints
+   the delta summary (added / removed / changed artifacts) against the
+   previous release.
+4. Read the delta: every removed / changed artifact is a behaviour
+   change.
+5. `ruby tools/verify_cldr.rb` must pass; commit `data/` +
+   `rust/payload.tar.zst`.
+6. Release `rhoella-cldr` (`next_version`), then the wrapper releases
+   (crates / npm / PyPI) and the sync PR.
+7. Re-vendor in `rhoella` (all-from-tag), regenerate the family oracles
+   (`tools/*_oracle.rb`), bump the four legs, update the docs and the
+   website versions page.
 
 The named-collation-variant trap lives in `bake_collation.rb`:
 `EXTRA_VARIANTS = %w[de-u-co-phonebk]` bakes German phonebook (DIN 5007-2,
