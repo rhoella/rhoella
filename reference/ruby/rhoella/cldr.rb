@@ -225,6 +225,54 @@ module Rhoella
         table[resolve(locale, table.keys)]
       end
 
+      # The compact decimal patterns for a locale (rhoella/rhoella#254):
+      # the short/long magnitude maps — {style => {magnitude => {count =>
+      # pattern}}} — from the global compact-decimals.json map through the
+      # locale ladder. nil for a locale the package lacks.
+      def compact_decimal_formats(locale = "en-US")
+        table = load_artifact("compact-decimals.json")["locales"]
+        table[resolve(locale, table.keys)]
+      end
+
+      # One compact decimal pattern (rhoella/rhoella#254): the pattern for
+      # a magnitude ("1000", "1000000", …), a count key (a plural
+      # category — "one", "other", … — or CLDR's literal "1" exception:
+      # fr long 1000 → "mille") and a style ("short" / "long"). The count
+      # falls back to "other" where the magnitude has no entry for it;
+      # nil for an unknown style, magnitude or locale.
+      def compact_decimal_pattern(locale, magnitude, count: "other", style: "short")
+        formats = compact_decimal_formats(locale)
+        return unless formats
+
+        table = formats[style.to_s]
+        entry = table && table[magnitude.to_s]
+        return unless entry
+
+        entry[count.to_s] || entry["other"]
+      end
+
+      # The currency spacing rules for a locale (rhoella/rhoella#260): the
+      # before_currency / after_currency records (currency_match,
+      # surrounding_match, insert_between) from the global
+      # currency-spacing.json map through the locale ladder. nil for a
+      # locale the package lacks.
+      def currency_spacing(locale = "en-US")
+        table = load_artifact("currency-spacing.json")["locales"]
+        table[resolve(locale, table.keys)]
+      end
+
+      # The per-numbering-system symbol record for a locale
+      # (rhoella/rhoella#262): the symbols (decimal, group, plusSign,
+      # minusSign, percentSign) and the decimal / percent / currency
+      # standard patterns for a numbering system the locale carries
+      # ("latn", plus "arab", "hanidec", … where CLDR gives them). nil
+      # for an unknown system or locale.
+      def number_symbols_for(locale, numbering_system = "latn")
+        table = load_artifact("numbering-system-symbols.json")["locales"]
+        record = table[resolve(locale, table.keys)]
+        record && record[numbering_system.to_s]
+      end
+
       # The currency fraction metadata for a code (rhoella/rhoella#193):
       # the resolved record — digits, rounding, cash_digits, cash_rounding
       # — from the global currency-fractions.json table. A code the table

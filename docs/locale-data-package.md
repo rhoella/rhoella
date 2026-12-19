@@ -77,7 +77,7 @@ rhoella-cldr/
 └── python/ rust/ …            # the per-registry wrapper packages
 ```
 
-At CLDR 49.0.0 the inventory is **1,312 artifacts, 85,148,192 bytes**:
+At CLDR 49.0.0 the inventory is **1,315 artifacts, 85,329,957 bytes**:
 
 | family | files | bytes | baked by |
 |---|---|---:|---:|
@@ -125,7 +125,10 @@ At CLDR 49.0.0 the inventory is **1,312 artifacts, 85,148,192 bytes**:
 | `character-labels.json` | 1 | 351,206 | `tools/bake_character_labels.rb` |
 | `typographic-names.json` | 1 | 247,014 | `tools/bake_typographic_names.rb` |
 | `exemplar-characters.json` | 1 | 212,610 | `tools/bake_exemplar_characters.rb` |
-| `delta.json` | 1 | 343 | `tools/bake_delta.rb` |
+| `compact-decimals.json` | 1 | 138,147 | `tools/bake_compact_decimals.rb` |
+| `currency-spacing.json` | 1 | 21,639 | `tools/bake_currency_spacing.rb` |
+| `numbering-system-symbols.json` | 1 | 22,029 | `tools/bake_numbering_system_symbols.rb` |
+| `delta.json` | 1 | 293 | `tools/bake_delta.rb` |
 
 The locale set is `BAKE_LOCALES` in `tools/bake_cldr.rb` — THE checked-in
 constant, the union of three named tiers:
@@ -1194,6 +1197,82 @@ key nils — consumed as `cldr-misc-oracle.json` by
 `rhoella-rs/tests/cldr_misc.rs`, `rhoella-ts/test_cldr_misc.ts`, and
 `rhoella-py/test_cldr_misc.py`; the port fixtures are all-from-tag at
 rhoella-cldr **v0.2.39**.
+
+### The compact decimal formats (`data/compact-decimals.json`)
+
+`rhoella#254` — the compact decimal patterns, one global artifact
+(138,147 bytes at CLDR 49) for the 96 baked locales, from
+cldr-numbers-full `numbers.json`'s `decimalFormats-numberSystem-latn`:
+per style (`short` / `long`) the magnitude → count → pattern map
+(`1000` → `{"one" => "0K", "other" => "0K"}` short; `1000` →
+`{"one" => "0 thousand", "other" => "0 thousand"}` long). The count keys
+stay CLDR's own — the plural categories plus the literal `"1"` exception
+(`fr` long 1000 → `"mille"`).
+
+```ruby
+Rhoella.compact_decimal_formats("en")["short"]["1000"]  # {"one" => "0K", "other" => "0K"}
+Rhoella.compact_decimal_pattern("en", 1000)              # "0K"
+Rhoella.compact_decimal_pattern("en", "1000000", count: "other", style: "long") # "0 million"
+Rhoella.compact_decimal_pattern("en", "1000", count: "few")  # "0K" (other fallback)
+Rhoella.compact_decimal_pattern("fr", "1000", count: "1", style: "long") # "mille"
+Rhoella.compact_decimal_pattern("en", "1000", style: "medium") # nil
+```
+
+- `compact_decimal_formats(locale = "en-US")` — the `{short, long}`
+  record through the ladder; nil unknown.
+- `compact_decimal_pattern(locale, magnitude, count: "other",
+  style: "short")` — one pattern; the count falls back to `other` where
+  the magnitude has no entry for it; nil for an unknown style, magnitude
+  or locale. The pattern is config: the number itself renders on the
+  host (plurimath).
+
+### The currency spacing (`data/currency-spacing.json`)
+
+`rhoella#260` — the currency spacing rules, one global artifact
+(21,639 bytes at CLDR 49) for the 96 baked locales, from
+cldr-numbers-full `numbers.json`'s
+`currencyFormats-numberSystem-latn.currencySpacing`: `before_currency`
+and `after_currency`, each `currency_match`, `surrounding_match` and
+`insert_between`.
+
+```ruby
+Rhoella.currency_spacing("en")["before_currency"]
+# => {"currency_match" => "[[:^S:]&[:^Z:]]", "surrounding_match" => "[:digit:]", "insert_between" => "\u00A0"}
+Rhoella.currency_spacing("xx")   # nil
+```
+
+- `currency_spacing(locale = "en-US")` — the record through the ladder;
+  nil unknown.
+
+### The numbering-system symbols (`data/numbering-system-symbols.json`)
+
+`rhoella#262` — the per-numbering-system symbol records, one global
+artifact (22,029 bytes at CLDR 49): every `symbols-numberSystem-<ns>`
+system each baked locale's numbers.json carries (112 system records
+across the 96 locales; 16 locales carry two — `ar` arab + latn, `zh`
+hanidec + latn, `hi` deva + latn, …), each in the number-symbols record
+shape — the five symbols plus the decimal, percent and currency
+standard patterns.
+
+```ruby
+Rhoella.number_symbols_for("en")["symbols"]["decimal"]      # "."
+Rhoella.number_symbols_for("ar", "arab")["symbols"]["decimal"] # "٫"
+Rhoella.number_symbols_for("hi", "deva")["decimal_pattern"]   # "#,##,##0.###"
+Rhoella.number_symbols_for("en", "arab")   # nil
+```
+
+- `number_symbols_for(locale, numbering_system = "latn")` — the record
+  through the ladder; nil for an unknown system or locale.
+
+**Oracle**: `tools/numbers_families_oracle.rb` — **738 cases**:
+compact_decimal_formats 105 (96 locales + 7 ladder + 2 unknown),
+compact_decimal_pattern 406 (the other rows at 1000/1000000 × short/long
+per locale, the fallback/fr samples, the nils), currency_spacing 105,
+number_symbols_for 122 (every system record + the unknown system) —
+consumed as `numbers-families-oracle.json` by
+`rhoella-rs/tests/numbers_families.rs`, `rhoella-ts/test_numbers_families.ts`,
+and `rhoella-py/test_numbers_families.py`; the port fixtures are
+all-from-tag at rhoella-cldr **v0.2.40**.
 
 ### The error law (two tiers, exactly)
 

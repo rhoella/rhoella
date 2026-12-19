@@ -184,7 +184,10 @@ locale:, type:)`, `Rhoella.plural_range(start, stop, locale)`,
 `Rhoella.character_labels(locale)`, `Rhoella.character_label(locale, key)`,
 `Rhoella.character_label_pattern(locale, key)`,
 `Rhoella.typographic_names(locale)`, `Rhoella.typographic_name(locale, code)`,
-`Rhoella.exemplar_characters(locale)`
+`Rhoella.exemplar_characters(locale)`,
+`Rhoella.compact_decimal_formats(locale)`,
+`Rhoella.compact_decimal_pattern(locale, magnitude, count:, style:)`,
+`Rhoella.currency_spacing(locale)`, `Rhoella.number_symbols_for(locale, numbering_system)`
 and `Rhoella.list(items, locale:, conj:, style:)`.
 Rule syntax the RBNF evaluator does not implement raises
 `Rhoella::Rbnf::UnsupportedRuleError` — the evaluator renders the

@@ -981,6 +981,38 @@ module Rhoella
     Cldr.exemplar_characters(locale)
   end
 
+  # The compact decimal patterns for a locale (rhoella#254): the
+  # short/long magnitude maps; nil unknown locale.
+  def self.compact_decimal_formats(locale = "en-US")
+    return Native.compact_decimal_formats(locale) if Native.active?
+
+    Cldr.compact_decimal_formats(locale)
+  end
+
+  # One compact decimal pattern (rhoella#254); nil unknown.
+  def self.compact_decimal_pattern(locale, magnitude, count: "other", style: "short")
+    if Native.active?
+      return Native.compact_decimal_pattern(locale, magnitude, count: count, style: style)
+    end
+
+    Cldr.compact_decimal_pattern(locale, magnitude, count: count, style: style)
+  end
+
+  # The currency spacing rules for a locale (rhoella#260); nil unknown.
+  def self.currency_spacing(locale = "en-US")
+    return Native.currency_spacing(locale) if Native.active?
+
+    Cldr.currency_spacing(locale)
+  end
+
+  # The per-numbering-system symbol record for a locale (rhoella#262);
+  # nil unknown.
+  def self.number_symbols_for(locale, numbering_system = "latn")
+    return Native.number_symbols_for(locale, numbering_system) if Native.active?
+
+    Cldr.number_symbols_for(locale, numbering_system)
+  end
+
   # Join already-localized items with the locale's baked listPattern
   # (the host localizes; rhoella only joins).
   def self.list(items, locale: "en-US", conj: "and", style: "standard")

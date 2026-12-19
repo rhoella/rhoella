@@ -136,6 +136,22 @@ module Rhoella
         parse(invoke(cldr, :exemplar_characters, locale.to_s))
       end
 
+      def compact_decimal_formats(locale = "en-US")
+        parse(invoke(cldr, :compact_decimal_formats, locale.to_s))
+      end
+
+      def compact_decimal_pattern(locale, magnitude, count: "other", style: "short")
+        invoke(cldr, :compact_decimal_pattern, locale.to_s, magnitude.to_s, count.to_s, style.to_s)
+      end
+
+      def currency_spacing(locale = "en-US")
+        parse(invoke(cldr, :currency_spacing, locale.to_s))
+      end
+
+      def number_symbols_for(locale, numbering_system = "latn")
+        parse(invoke(cldr, :number_symbols_for, locale.to_s, numbering_system.to_s))
+      end
+
       def currency_fraction(code)
         parse(invoke(cldr, :currency_fraction, code.to_s))
       end
