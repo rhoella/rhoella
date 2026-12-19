@@ -60,6 +60,8 @@ jobs:
           diff /tmp/fuzz-corpus.json testsuite/fuzz/corpus.json
           ruby tools/cldr_sweep_oracle.rb /tmp/cldr-sweep.json
           diff /tmp/cldr-sweep.json testsuite/fuzz/sweep.json
+          ruby tools/mf2_oracle.rb /tmp/mf2-oracle.json
+          diff /tmp/mf2-oracle.json testsuite/fuzz/mf2-oracle.json
       - name: The release workflow keeps its local invariants
         run: |
           # The release workflow's bump/merge/tag legs and the

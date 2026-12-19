@@ -186,6 +186,7 @@ module Rhoella
   autoload :Native, "rhoella/native"
   autoload :VERSION, "rhoella/version"
   autoload :CLI, "rhoella/cli"
+  autoload :MF2, "rhoella/mf2"
 
   # ---------------------------------------------------------------------------
   # The CLDR engine API (Kaleidl-style module functions): the audited
@@ -1063,6 +1064,15 @@ module Rhoella
   # naming what is available. Config only: the renderer realizes the text.
   def self.punctuation(locale, variant: nil, overrides: nil)
     Punctuation.profile(locale, variant: variant, overrides: overrides)
+  end
+
+  # MessageFormat 2 — the v1 core subset BESIDE the Fluent engine
+  # (rhoella/rhoella#269): separate entry point, no change to the Fluent
+  # path. `mf2_format(source, params = {}, locale: "en-US")`: patterns,
+  # placeholders, `.input`/`.local` declarations and the mapped function
+  # registry (:number/:string/:spellout/:ordinal). See Rhoella::MF2.
+  def self.mf2_format(source, params = {}, locale: "en-US", functions: nil)
+    MF2.format(source, params, locale: locale, functions: functions)
   end
 
   # Rhoella — a minimal Fluent (FTL) engine for Metanorma (Greek rhoia: the flow).
