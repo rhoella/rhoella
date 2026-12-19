@@ -278,6 +278,26 @@ specified in `docs/punctuation-profile.md`; the data lives in
 `tools/seal_punctuation.rb` (recomputed by hand after an intended edit —
 a render never generates data).
 
+## The rhoella command line
+
+The gem ships an executable — `rhoella` — for catalog authors and pipeline
+operators (rhoella/rhoella#267):
+
+```bash
+rhoella lint FILE...              # parse FTL resources; report parser errors (exit 1 on errors)
+rhoella validate FILE... [--locale LOCALE] [--cldr PATH]
+                                  # undefined message / term / attribute references, duplicate
+                                  # ids, and NUMBER select keys against the CLDR plural categories
+rhoella cldr verify [PATH]        # verify the sealed CLDR data package (every artifact's seal)
+rhoella cldr locales [PATH]       # list the sealed package's locales and its release
+rhoella version                   # print the version
+```
+
+`lint` and `validate` never render (the engine boundary); a formatter is a
+CST concern. `--locale` with a sealed package (installed `rhoella-cldr`,
+`--cldr PATH`, or `RHOELLA_CLDR_DATA`) turns on the plural-category check
+for `NUMBER(...)` selectors.
+
 ## Fluent semantics preserved
 
 - a missing variable renders as `{$name}`

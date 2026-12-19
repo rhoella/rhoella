@@ -1,0 +1,250 @@
+# frozen_string_literal: true
+
+module Rhoella
+  # The `rhoella` command line (rhoella/rhoella#267): catalog lint and
+  # cross-reference validation over FTL resources, and the sealed-package
+  # checks. The engine boundary holds: lint/validate never render, and a
+  # formatter is a CST concern (not part of this surface).
+  module CLI
+    USAGE = <<~TEXT
+      Usage: rhoella <command> [options] [files...]
+
+      Commands:
+        lint FILE...                 parse FTL resources; report the parser's errors (exit 1 on errors)
+        validate FILE... [--locale LOCALE] [--cldr PATH]
+                                     cross-reference checks: undefined message / term / attribute
+                                     references, duplicate ids, and select keys against the sealed
+                                     CLDR plural categories (when a locale and the package are given)
+        cldr verify [PATH]           verify the sealed CLDR data package (every artifact's seal)
+        cldr locales [PATH]          list the sealed package's locales and its release
+        version                      print the version
+        help                         this text
+    TEXT
+
+    NUMERIC_KEY = /\A-?\d+(?:\.\d+)?\z/.freeze
+
+    module_function
+
+    def run(argv, out: $stdout, err: $stderr)
+      command = argv.first
+      rest = argv.drop(1)
+      case command
+      when "lint" then lint(rest, out: out, err: err)
+      when "validate" then validate(rest, out: out, err: err)
+      when "cldr" then cldr(rest, out: out, err: err)
+      when "version", "--version", "-v" then out.puts "rhoella #{Rhoella::VERSION}"; 0
+      when "help", "--help", "-h" then out.puts USAGE; 0
+      when nil
+        err.puts USAGE
+        1
+      else
+        err.puts "rhoella: unknown command #{command.inspect}"
+        err.puts USAGE
+        2
+      end
+    end
+
+    # lint FILE... — parse every file and report the parser's error
+    # records (junk lines, degenerate entries, broken attributes).
+    def lint(files, out:, err:)
+      return usage_error(err, "lint needs at least one FILE") if files.empty?
+
+      errors = 0
+      files.each do |file|
+        source = read_file(file, err)
+        return 2 if source.nil?
+
+        sink = []
+        Rhoella::Parser.parse(source, errors: sink)
+        sink.each do |record|
+          errors += 1
+          out.puts "#{file}: #{record.type}: #{record.desc}"
+        end
+      end
+      out.puts "lint: #{files.length} file(s), #{errors} error(s)"
+      errors.zero? ? 0 : 1
+    end
+
+    # validate FILE... [--locale LOCALE] [--cldr PATH] — cross-reference
+    # checks: undefined message / term / attribute references, duplicate
+    # ids, and — with a locale and the sealed package — select keys
+    # against the CLDR plural categories.
+    def validate(args, out:, err:)
+      locale = nil
+      files = []
+      i = 0
+      while i < args.length
+        case args[i]
+        when "--locale"
+          locale = args[i + 1]
+          i += 2
+        when "--cldr"
+          Rhoella::Cldr.data_path = args[i + 1]
+          i += 2
+        else
+          files << args[i]
+          i += 1
+        end
+      end
+      return usage_error(err, "validate needs at least one FILE") if files.empty?
+
+      entries = []
+      errors = []
+      files.each do |file|
+        source = read_file(file, err)
+        return 2 if source.nil?
+
+        sink = []
+        Rhoella::Parser.parse(source, errors: sink).each { |message| entries << [file, message] }
+        sink.each { |record| errors << "#{file}: #{record.type}: #{record.desc}" }
+      end
+
+      by_id = {}
+      seen_in = {}
+      entries.each do |file, message|
+        if by_id.key?(message.id)
+          errors << "#{file}: duplicate id #{message.id.inspect} (also in #{seen_in[message.id]})"
+        else
+          by_id[message.id] = message
+          seen_in[message.id] = file
+        end
+      end
+
+      context = { by_id: by_id, errors: errors }
+      plural_key_checks(context, locale)
+      entries.each do |file, message|
+        where = "#{file}:#{message.id}"
+        walk_elements(message.pattern, context, where) if message.pattern
+        message.attributes.each { |name, elements| walk_elements(elements, context, "#{where}.#{name}") }
+      end
+
+      errors.each { |line| out.puts line }
+      out.puts "validate: #{files.length} file(s), #{entries.length} message(s), #{errors.length} error(s)"
+      errors.empty? ? 0 : 1
+    end
+
+    def plural_key_checks(context, locale)
+      return unless locale
+
+      rules = Rhoella::Cldr.plural_rules(locale)
+      return unless rules
+
+      context[:locale] = locale
+      context[:plural_categories] = (rules.keys + ["other"]).uniq
+    rescue Rhoella::CldrError
+      nil
+    end
+
+    def walk_elements(elements, context, where)
+      return unless elements.is_a?(Array)
+
+      elements.each do |element|
+        case element[0]
+        when :message_ref
+          check_target(element[1], nil, context, where, "message")
+        when :message_attr
+          check_target(element[1], element[2], context, where, "message")
+        when :term_ref
+          check_target(element[1], nil, context, where, "term")
+          walk_args(element[2], context, where) if element.length > 2
+        when :term_attr
+          check_target(element[1], element[2], context, where, "term")
+          walk_args(element[3], context, where) if element.length > 3
+        when :func_ref
+          walk_args(element[2], context, where)
+        when :select
+          walk_elements([element[1]], context, where)
+          if number_selector?(element[1]) && context[:plural_categories]
+            check_plural_select(element, context, where)
+          end
+          element[2].each { |(_key, arm)| walk_elements(arm, context, where) }
+          walk_elements(element[3], context, where)
+        end
+      end
+    end
+
+    def check_target(id, attribute, context, where, kind)
+      target = context[:by_id][id]
+      if target.nil?
+        context[:errors] << "#{where}: undefined #{kind} #{id.inspect}"
+      elsif attribute && !target.attributes.key?(attribute)
+        context[:errors] << "#{where}: #{kind} #{id.inspect} has no attribute .#{attribute}"
+      end
+    end
+
+    def number_selector?(selector)
+      selector.is_a?(Array) && selector[0] == :func_ref && selector[1] == "NUMBER"
+    end
+
+    def check_plural_select(element, context, where)
+      keys = element[2].map(&:first)
+      return if keys.empty?
+
+      keys.each do |key|
+        next if NUMERIC_KEY.match?(key)
+        next if context[:plural_categories].include?(key)
+
+        context[:errors] << "#{where}: plural key [#{key}] is not a CLDR plural category for " \
+                           "#{context[:locale]} (valid: #{context[:plural_categories].join(', ')})"
+      end
+    end
+
+    def walk_args(args, context, where)
+      return unless args.is_a?(Hash)
+
+      (args[:positional] || []).each { |value| walk_value(value, context, where) }
+      (args[:named] || {}).each_value { |value| walk_value(value, context, where) }
+    end
+
+    def walk_value(value, context, where)
+      return if value.nil?
+
+      if value.is_a?(Array) && value.first.is_a?(Symbol)
+        walk_elements([value], context, where)
+      elsif value.is_a?(Array)
+        walk_elements(value, context, where)
+      end
+    end
+
+    def cldr(args, out:, err:)
+      sub = args.first
+      path = args[1]
+      case sub
+      when "verify", "locales"
+        if path && !File.file?(File.join(File.expand_path(path), "manifest.json"))
+          err.puts "rhoella: #{path} carries no manifest.json - not a sealed package"
+          return 1
+        end
+        Rhoella::Cldr.data_path = path if path
+        begin
+          if sub == "verify"
+            Rhoella::Cldr.verify!
+            out.puts "cldr: verified #{Rhoella::Cldr.locales.length} locales, " \
+                     "release #{Rhoella::Cldr.release}"
+          else
+            out.puts Rhoella::Cldr.locales.join(" ")
+          end
+          0
+        rescue Rhoella::CldrError => e
+          err.puts "cldr: #{e.message}"
+          1
+        end
+      else
+        usage_error(err, "cldr needs a subcommand: verify | locales")
+      end
+    end
+
+    def read_file(file, err)
+      File.read(file)
+    rescue Errno::ENOENT
+      err.puts "rhoella: no such file #{file}"
+      nil
+    end
+
+    def usage_error(err, message)
+      err.puts "rhoella: #{message}"
+      err.puts USAGE
+      2
+    end
+  end
+end

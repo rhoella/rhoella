@@ -184,6 +184,8 @@ module Rhoella
   # engine when the extension is installed; RHOELLA_ENGINE=ruby forces
   # the reference above (the conformance-vector generator does).
   autoload :Native, "rhoella/native"
+  autoload :VERSION, "rhoella/version"
+  autoload :CLI, "rhoella/cli"
 
   # ---------------------------------------------------------------------------
   # The CLDR engine API (Kaleidl-style module functions): the audited

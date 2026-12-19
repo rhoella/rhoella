@@ -45,6 +45,13 @@ jobs:
           test "${skips:-999}" -le 7
       - name: The sealed CLDR package verifies against its manifest seal
         run: ruby tools/verify_cldr.rb
+      - name: The rhoella CLI smoke (lint / validate / cldr verify)
+        run: |
+          ruby -Ireference/ruby exe/rhoella version
+          ruby -Ireference/ruby exe/rhoella cldr verify vendor/cldr
+          printf 'hello = Hi { $name }!\n' > /tmp/cli-smoke.ftl
+          ruby -Ireference/ruby exe/rhoella lint /tmp/cli-smoke.ftl
+          ruby -Ireference/ruby exe/rhoella validate /tmp/cli-smoke.ftl
       - name: The release workflow keeps its local invariants
         run: |
           # The release workflow's bump/merge/tag legs and the
