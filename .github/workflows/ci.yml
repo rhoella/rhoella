@@ -52,6 +52,14 @@ jobs:
           printf 'hello = Hi { $name }!\n' > /tmp/cli-smoke.ftl
           ruby -Ireference/ruby exe/rhoella lint /tmp/cli-smoke.ftl
           ruby -Ireference/ruby exe/rhoella validate /tmp/cli-smoke.ftl
+      - name: Differential fuzz — the small seed budget (rhoella/rhoella#264)
+        run: ruby tools/fuzz_parity.rb
+      - name: The fuzz corpus and CLDR sweep fixtures regenerate byte-identically
+        run: |
+          ruby tools/fuzz_parity.rb --seed 20261219 --count 30 --emit /tmp/fuzz-corpus.json
+          diff /tmp/fuzz-corpus.json testsuite/fuzz/corpus.json
+          ruby tools/cldr_sweep_oracle.rb /tmp/cldr-sweep.json
+          diff /tmp/cldr-sweep.json testsuite/fuzz/sweep.json
       - name: The release workflow keeps its local invariants
         run: |
           # The release workflow's bump/merge/tag legs and the
@@ -98,6 +106,8 @@ jobs:
         run: |
           ruby tools/run_conformance.rb
           ruby tools/run_behavior.rb
+      - name: Differential fuzz with the native differential (rhoella/rhoella#264)
+        run: ruby tools/fuzz_parity.rb
 
   # The source gem compiles the Magnus extension on install; build it on
   # main and install it once on Linux to prove that path (the platform
