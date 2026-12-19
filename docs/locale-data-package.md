@@ -73,6 +73,7 @@ rhoella-cldr/
 │   ├── time-zones/<locale>.json       # 97 files
 │   ├── time-zone-metazones.json       # 1 file, all zones
 │   └── delimiters/<locale>.json       # 97 files
+├── schemas/                   # JSON Schema 2020-12 per artifact family (rhoella/rhoella#265)
 ├── tools/                     # the offline bake + verify tooling
 └── python/ rust/ …            # the per-registry wrapper packages
 ```
@@ -176,6 +177,31 @@ the human view with `tools/delta_report.rb`. **Trap:** a release's version
 bump changes a file the delta records (`to` versions), so after every gem
 release the delta must be re-baked on main by the follow-up PR, or the next
 CI run fails on staleness.
+
+### `schemas/` — the machine-readable contract
+
+One JSON Schema (draft 2020-12) per artifact family, shipped alongside the
+data (`rhoella/rhoella#265`): `schemas/manifest.schema.json` and
+`schemas/delta.schema.json` for the top-level seal and delta,
+`schemas/family-manifest.schema.json` for every `<family>/manifest.json`,
+`schemas/collation-root.schema.json` for `collation/root.json`, and
+`schemas/<family>.schema.json` for each family — validating both
+`<family>/<locale>.json` and `<family>.json`, 48 families in all. The
+shared definitions (the release string, locale codes, string maps/arrays,
+a sealed manifest entry) live in `schemas/cldr-common.schema.json`,
+referenced file-relative (`"$ref": "cldr-common.schema.json#/$defs/…"`).
+
+`ruby tools/schema_check.rb` validates every sealed artifact against its
+family schema with a stdlib-only draft-2020-12 subset validator (`type`,
+`$ref`, `required`, `properties` / `additionalProperties` /
+`patternProperties` / `propertyNames`, `items`, `oneOf` / `anyOf` /
+`allOf` / `not`, `const` / `enum`, bounds, patterns). `tools/verify_cldr.rb`
+embeds the same check as its third gate — THE SEAL, THE INVENTORY, THE
+SCHEMA — so a schema violation fails the seal gate exactly like a
+checksum mismatch. The schemas state the JSON shape; the lookup laws and
+fallback rules remain in the specimen prose above. The Ruby gem, the npm
+wrapper and the PyPI wheel ship `schemas/` next to `data/`; the Rust
+crate embeds only the sealed data payload.
 
 ## The loader contract
 
@@ -1437,7 +1463,8 @@ Release with the `delta_report.rb` section appended.
 ## Acceptance
 
 1. `tools/verify_cldr.rb` passes: every manifest entry loads and hashes true;
-   disk inventory ⊆ manifest.
+   disk inventory ⊆ manifest; every artifact validates against its family
+   JSON Schema in `schemas/` (`tools/schema_check.rb`).
 2. Every loader read verifies the seal (the checksum-mismatch spec loads a
    corrupted fixture and asserts the exact message).
 3. The resolution-order spec exercises: explicit path wins, ENV fallback, gem
