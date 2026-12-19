@@ -152,6 +152,10 @@ module Rhoella
         parse(invoke(cldr, :number_symbols_for, locale.to_s, numbering_system.to_s))
       end
 
+      def rg_scope
+        parse(invoke(cldr, :rg_scope))
+      end
+
       def currency_fraction(code)
         parse(invoke(cldr, :currency_fraction, code.to_s))
       end

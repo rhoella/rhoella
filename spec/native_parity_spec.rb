@@ -447,6 +447,7 @@ RSpec.describe "the Rust engine binding", if: Rhoella::Native.available? do
       expect(Rhoella::Native.number_symbols_for(locale, system))
         .to eq(with_ruby_engine { Rhoella::Cldr.number_symbols_for(locale, system) })
     end
+    expect(Rhoella::Native.rg_scope).to eq(with_ruby_engine { Rhoella::Cldr.rg_scope })
   end
 
   it "matches the reference collation keys and comparisons" do

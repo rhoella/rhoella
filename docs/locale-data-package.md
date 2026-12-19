@@ -77,7 +77,7 @@ rhoella-cldr/
 └── python/ rust/ …            # the per-registry wrapper packages
 ```
 
-At CLDR 49.0.0 the inventory is **1,315 artifacts, 85,329,957 bytes**:
+At CLDR 49.0.0 the inventory is **1,316 artifacts, 85,331,445 bytes**:
 
 | family | files | bytes | baked by |
 |---|---|---:|---:|
@@ -128,7 +128,8 @@ At CLDR 49.0.0 the inventory is **1,315 artifacts, 85,329,957 bytes**:
 | `compact-decimals.json` | 1 | 138,147 | `tools/bake_compact_decimals.rb` |
 | `currency-spacing.json` | 1 | 21,639 | `tools/bake_currency_spacing.rb` |
 | `numbering-system-symbols.json` | 1 | 22,029 | `tools/bake_numbering_system_symbols.rb` |
-| `delta.json` | 1 | 293 | `tools/bake_delta.rb` |
+| `rg-scope.json` | 1 | 1,566 | `tools/bake_rg_scope.rb` |
+| `delta.json` | 1 | 215 | `tools/bake_delta.rb` |
 
 The locale set is `BAKE_LOCALES` in `tools/bake_cldr.rb` — THE checked-in
 constant, the union of three named tiers:
@@ -1273,6 +1274,30 @@ consumed as `numbers-families-oracle.json` by
 `rhoella-rs/tests/numbers_families.rs`, `rhoella-ts/test_numbers_families.ts`,
 and `rhoella-py/test_numbers_families.py`; the port fixtures are
 all-from-tag at rhoella-cldr **v0.2.40**.
+
+### The regional-grouping scope (`data/rg-scope.json`)
+
+`rhoella#261` — the CLDR regional-grouping scope table, one global
+artifact (1,566 bytes at CLDR 49) from the CLDR repository's
+`common/supplemental/rgScope.xml` — an **XML-only supplemental**, not
+projected into cldr-json (the first source that requires the CLDR
+repository XML; the bake reads it from the cache, `rgScope-<release>.xml`).
+The 16 ordered `<rgPath>` XPath declarations name the region-grouped
+value arrays (`currencyData/fractions`, `calendarPreferenceData`,
+`weekData`, `timeData`, `measurementData`, `unitPreferenceData`).
+
+```ruby
+Rhoella.rg_scope.length   # 16
+Rhoella.rg_scope.first
+# => "//supplementalData/currencyData/fractions/info[@iso4217='#'][@digits='*'][@rounding='*'][@cashDigits='*'][@cashRounding='*']"
+```
+
+- `rg_scope` — the ordered path list (frozen). No locale dimension.
+
+**Oracle**: `tools/rg_scope_oracle.rb` — the 16-path list, consumed as
+`rg-scope-oracle.json` by `rhoella-rs/tests/rg_scope.rs`,
+`rhoella-ts/test_rg_scope.ts`, and `rhoella-py/test_rg_scope.py`; the port
+fixtures are all-from-tag at rhoella-cldr **v0.2.41**.
 
 ### The error law (two tiers, exactly)
 

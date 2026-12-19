@@ -273,6 +273,14 @@ module Rhoella
         record && record[numbering_system.to_s]
       end
 
+      # The CLDR regional-grouping scope table (rhoella/rhoella#261): the
+      # ordered rgPath declarations from the CLDR repository's supplemental
+      # rgScope.xml (an XML-only supplemental, not projected into
+      # cldr-json) — the XPath paths of the region-grouped value arrays.
+      def rg_scope
+        load_artifact("rg-scope.json")["paths"]
+      end
+
       # The currency fraction metadata for a code (rhoella/rhoella#193):
       # the resolved record — digits, rounding, cash_digits, cash_rounding
       # — from the global currency-fractions.json table. A code the table
