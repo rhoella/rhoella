@@ -4,6 +4,10 @@ Every notable change is documented here, newest first. The GitHub
 Release objects are the canonical record — this file mirrors them
 (rhoella/rhoella).
 
+## [v0.3.58](https://github.com/rhoella/rhoella/releases/tag/v0.3.58) — 2026-12-19
+
+Docs only (rhoella/rhoella#263): `docs/locale-data-package.md` documents the one-command re-bake (`tools/bake_all.rb` — bake_cldr first, every family bake, `bake_delta.rb` twice, the crate payload, `verify_cldr.rb`; the clean-diff reproducibility gate; the bake-repro CI workflow) and the CLDR 50 migration checklist. No code or data change.
+
 ## [v0.3.57](https://github.com/rhoella/rhoella/releases/tag/v0.3.57) — 2026-12-19
 
 The rgScope supplemental (rhoella/rhoella#261): `Rhoella.rg_scope` returns the 16 ordered rgPath XPath declarations from the CLDR repository's `common/supplemental/rgScope.xml` — an XML-only supplemental, not projected into cldr-json — the region-grouped value arrays (`currencyData/fractions`, `calendarPreferenceData`, `weekData`, `timeData`, `measurementData`, `unitPreferenceData`). The vendor fixture moves to rhoella-cldr **v0.2.41**; the magnus bridge dispatches through the Rust core 0.3.54; the rg-scope oracle pins the four legs; `docs/locale-data-package.md` documents the family and the widened inventory (1,316 artifacts).
