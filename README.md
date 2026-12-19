@@ -336,6 +336,29 @@ Regenerating the vectors after an intentional semantic change:
 
     ruby tools/gen_vectors.rb
 
+## Differential fuzzing
+
+`tools/fuzz_parity.rb` is the seed-driven FTL fuzzer (rhoella/rhoella#264):
+a SplitMix64 generator emits random resources (messages, terms,
+attributes, multiline patterns, placeables, selects, references and
+cycles, isolation characters, unicode/surrogate escapes, junk lines,
+malformed tails, duplicate ids) and records the Ruby reference's
+construction-error records, `has_message` answers and format results as
+`testsuite/fuzz/corpus.json` — the fixture the Rust, TypeScript and
+Python legs replay (`tests/fuzz_corpus.rs`, `test_fuzz_corpus.ts`,
+`test_fuzz_corpus.py`). `--seed N --count N` replays a seed, `--emit PATH`
+writes a corpus, `--replay PATH` re-checks one against the reference; on
+the native lane (the magnus extension built) the harness also formats
+random raw patterns against the reference (`RHOELLA_ENGINE=rust`), and a
+mismatch is delta-shrunk to a minimal input printed with the seed. The
+PR CI runs the small seed budget; `.github/workflows/fuzz.yml` runs the
+wide range weekly.
+
+`tools/cldr_sweep_oracle.rb` emits `testsuite/fuzz/sweep.json` — the
+all-locales CLDR sweep (31 locale surfaces × the 96 baked locales, 2,976
+cases) — and every leg replays it (`tests/cldr_sweep.rs`,
+`test_cldr_sweep.ts`, `test_cldr_sweep.py`, `spec/cldr_sweep_spec.rb`).
+
 ## Runtimes
 
     ruby -I reference/ruby -e 'require "rhoella"; puts Rhoella::Bundle.new.add_resource(File.read("testsuite/semantics/resources/core.ftl")).format("hello", "name" => "TSE")'

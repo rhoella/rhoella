@@ -1489,12 +1489,19 @@ module Rhoella
       elements.each do |element|
         case element[0]
         when :text
+          # A zero-length element contributes no units and no span —
+          # its span arithmetic has no index (rhoella/rhoella#264: an
+          # empty string literal `{ "" }` beside text).
+          next if element[1].empty?
+
           units ||= []
           spans ||= []
           start = units.length
           element[1].each_char { |c| units << c.ord }
           spans << [start, units.length - start, false]
         when :units
+          next if element[1].empty?
+
           units ||= []
           spans ||= []
           start = units.length

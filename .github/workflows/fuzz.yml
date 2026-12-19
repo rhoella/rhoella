@@ -1,0 +1,44 @@
+name: fuzz
+
+# The larger differential-fuzzing run (rhoella/rhoella#264): a wide
+# seed range of the generated FTL corpus plus the native raw-pattern
+# differential, weekly and on dispatch. The PR CI runs the small seed
+# budget inline (ci.yml); this workflow is the long run — a failure
+# prints the seed, the two outcomes and the shrunk minimal input.
+
+on:
+  schedule:
+    - cron: "17 4 * * 6"
+  workflow_dispatch:
+    inputs:
+      seeds:
+        description: "seed range A-B"
+        default: "1-40"
+      count:
+        description: "documents per seed"
+        default: "25"
+
+permissions:
+  contents: read
+
+jobs:
+  fuzz:
+    runs-on: ubuntu-latest
+    env:
+      RHOELLA_ENGINE: "rust"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: ruby/setup-ruby@d04e0ade5751d863a3a446549819cebffb0a6973 # v1
+        with:
+          ruby-version: "4.0"
+      - uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca # stable
+      - name: Build the magnus extension
+        run: |
+          (cd ext/rhoella_native && cargo build --release)
+          mkdir -p lib/rhoella_native
+          cp target/release/librhoella_native.so lib/rhoella_native/rhoella_native.so
+      - name: Differential fuzz — the wide seed range
+        run: |
+          ruby tools/fuzz_parity.rb \
+            --seeds "${{ github.event.inputs.seeds || '1-40' }}" \
+            --count "${{ github.event.inputs.count || '25' }}"
