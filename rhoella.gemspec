@@ -42,7 +42,7 @@ Gem::Specification.new do |spec|
   # The punctuation profiles are the exception rhoella#90 introduces: CLDR
   # carries no punctuation artifacts, so those profiles are authored here
   # and ship with the code that reads them.
-  spec.files = Dir["reference/ruby/**/*.rb", "ext/rhoella_native/**/*",
+  spec.files = Dir["reference/ruby/**/*.rb", "ext/rhoella_native/**/*", "exe/rhoella",
                    "profiles/punctuation/**/*",
                    # The normative specifications (Fluent engine, sealed CLDR
                    # package, numbers/plurals/RBNF, UCA collation, units &
@@ -62,6 +62,8 @@ Gem::Specification.new do |spec|
                      file !~ %r{\Alib/rhoella/rhoella_native\.(so|dylib|dll)\Z}
                  end
   spec.require_paths = ["reference/ruby", "lib"]
+  spec.bindir = "exe"
+  spec.executables = ["rhoella"]
 
   # rb-sys drives the extension build (extconf.rb -> create_rust_makefile).
   # Pin the minor: the cross-gem action selects the rb-sys-dock image from

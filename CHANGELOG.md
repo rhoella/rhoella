@@ -4,6 +4,10 @@ Every notable change is documented here, newest first. The GitHub
 Release objects are the canonical record — this file mirrors them
 (rhoella/rhoella).
 
+## [v0.3.59](https://github.com/rhoella/rhoella/releases/tag/v0.3.59) — 2026-12-19
+
+The rhoella CLI (rhoella/rhoella#267): the gem ships the `rhoella` executable — `rhoella lint FILE...` parses FTL resources and reports the parser's error records (exit 1 on errors); `rhoella validate FILE... [--locale LOCALE] [--cldr PATH]` cross-checks undefined message / term / attribute references, duplicate ids and the `NUMBER(...)` select keys against the sealed CLDR plural categories; `rhoella cldr verify` verifies the sealed data package and `rhoella cldr locales` lists it; `rhoella version`. Lint and validate never render (the engine boundary; a formatter is a CST concern). Tests: `spec/cli_spec.rb`; CI runs the CLI smoke.
+
 ## [v0.3.58](https://github.com/rhoella/rhoella/releases/tag/v0.3.58) — 2026-12-19
 
 Docs only (rhoella/rhoella#263): `docs/locale-data-package.md` documents the one-command re-bake (`tools/bake_all.rb` — bake_cldr first, every family bake, `bake_delta.rb` twice, the crate payload, `verify_cldr.rb`; the clean-diff reproducibility gate; the bake-repro CI workflow) and the CLDR 50 migration checklist. No code or data change.
