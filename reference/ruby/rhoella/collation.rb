@@ -74,21 +74,90 @@ module Rhoella
       comparators[locale&.to_s] ||= Comparator.new(root_data, tailoring: tailoring_for(locale))
     end
 
-    # The UCA sort key bytes for one string under the locale's
-    # collation (root when `locale` is nil). Raises
-    # Rhoella::Collation::Error when no data source resolves.
-    def sort_key(str, locale: nil)
-      return Native.collation_sort_key(str, locale: locale) if Native.active?
+    # --- runtime collation options (rhoella/rhoella#270) -----------------
 
-      for_locale(locale).sort_key(str.each_codepoint.to_a)
+    OPTION_KEYS = %i[strength case_first case_level numeric ignore_punctuation].freeze
+    STRENGTHS = %i[primary secondary tertiary quaternary identical].freeze
+    DEFAULT_OPTIONS = {
+      strength: :tertiary, case_first: nil, case_level: false,
+      numeric: false, ignore_punctuation: false
+    }.freeze
+
+    # Normalize the keyword options; nil = the default comparator path
+    # (byte-identical to the pre-options engine).
+    def normalize_options(options)
+      return nil if options.empty?
+
+      unknown = options.keys - OPTION_KEYS
+      raise Error, "unknown collation option(s): #{unknown.join(', ')}" unless unknown.empty?
+
+      strength = (options[:strength] || :tertiary).to_sym
+      unless STRENGTHS.include?(strength)
+        raise Error, "unknown strength #{strength.inspect} (one of #{STRENGTHS.join(', ')})"
+      end
+
+      case_first = options[:case_first]&.to_s
+      unless case_first.nil? || %w[upper lower].include?(case_first)
+        raise Error, "unknown case_first #{case_first.inspect} (upper or lower)"
+      end
+
+      normalized = {
+        strength: strength, case_first: case_first,
+        case_level: !!options[:case_level], numeric: !!options[:numeric],
+        ignore_punctuation: !!options[:ignore_punctuation]
+      }
+      default = strength == :tertiary && case_first.nil? && !normalized[:case_level] &&
+        !normalized[:numeric] && !normalized[:ignore_punctuation]
+      default ? nil : normalized
+    end
+
+    # The UCA sort key bytes for one string under the locale's
+    # collation (root when `locale` is nil) and the runtime options:
+    # `strength:`, `case_first:`, `case_level:`, `numeric:`,
+    # `ignore_punctuation:`. With no options the key is the pre-options
+    # encoding (byte-identical); with options it is the fixed-width v2
+    # encoding (8-byte tokens: base u32 BE, sub u32 BE; levels
+    # terminated by a zero token). Raises Rhoella::Collation::Error
+    # when no data source resolves.
+    def sort_key(str, locale: nil, **options)
+      opts = normalize_options(options)
+      if opts.nil?
+        return Native.collation_sort_key(str, locale: locale) if Native.active?
+
+        return for_locale(locale).sort_key(str.each_codepoint.to_a)
+      end
+      return Native.collation_sort_key(str, locale: locale, options: opts) if Native.active?
+
+      for_locale(locale).sort_key_options(str.each_codepoint.to_a, opts)
     end
 
     # Byte-level collation of two strings: -1 / 0 / 1 under the
-    # locale's collation (root when `locale` is nil).
-    def compare(a, b, locale: nil)
-      return Native.collation_compare(a, b, locale: locale) if Native.active?
+    # locale's collation (root when `locale` is nil) and the runtime
+    # options (same keywords as sort_key).
+    def compare(a, b, locale: nil, **options)
+      opts = normalize_options(options)
+      if opts.nil?
+        return Native.collation_compare(a, b, locale: locale) if Native.active?
 
-      for_locale(locale).compare(a.each_codepoint.to_a, b.each_codepoint.to_a)
+        return for_locale(locale).compare(a.each_codepoint.to_a, b.each_codepoint.to_a)
+      end
+      return Native.collation_compare(a, b, locale: locale, options: opts) if Native.active?
+
+      for_locale(locale).compare_options(a.each_codepoint.to_a, b.each_codepoint.to_a, opts)
+    end
+
+    # Collation-based substring search (rhoella/rhoella#270): the first
+    # occurrence of `needle` in `haystack` under the options (the same
+    # level streams as compare). Returns [start, end] as code-point
+    # offsets into haystack (end exclusive), or nil. An empty needle
+    # has no match.
+    def search(haystack, needle, locale: nil, **options)
+      opts = normalize_options(options) || DEFAULT_OPTIONS
+      if Native.active?
+        return Native.collation_search(haystack, needle, locale: locale, options: opts)
+      end
+
+      for_locale(locale).search(haystack.each_codepoint.to_a, needle.each_codepoint.to_a, opts)
     end
 
     def data_path=(path)
@@ -268,6 +337,14 @@ module Rhoella
                            .transform_values { |ks| ks.sort_by { |k| -k.count(" ") } }
         # prefix rules indexed by the target's FIRST codepoint
         @prefix_targets = @prefixes.keys.group_by { |k| k.split(" ").first.hex }
+        # the DUCET primaries of the ten ASCII digits (the numeric token)
+        @digit_primaries = (0x30..0x39).map do |cp|
+          entry = @table[cp.to_s(16)]
+          next unless entry&.first
+
+          el = entry.first
+          el.is_a?(Array) ? el[0] : el["p"]
+        end
       end
 
       def suppressed?(key)
@@ -603,6 +680,160 @@ module Rhoella
           return wa <=> wb unless wa == wb
         end
         ea.sum { |el| el[6] } <=> eb.sum { |el| el[6] }
+      end
+
+      # --- runtime options (rhoella/rhoella#270) -------------------------
+      #
+      # The optioned pipeline runs on the 7-field view of the element
+      # stream (the legacy 4-field hashes widen to [p, 0, s, 0, t, 0, v])
+      # — one code path for root and tailored comparators.
+      #
+      # Levels compared in order: primary, secondary, [case level],
+      # tertiary, variable (the v sum), [code points for :identical];
+      # `strength` truncates after the named level. The variable level
+      # is the tiebreak the default tertiary already carries, so
+      # :quaternary == :tertiary in this engine.
+      #
+      # numeric: a run of ASCII digits becomes one numeric token in the
+      # primary stream — [digit-0 primary, count weight, significant
+      # digit primaries] — and contributes nothing to the other levels
+      # (so "2" == "02" at every strength, as ICU's numeric collation).
+      # ignore_punctuation: the variable (v = 1) elements are dropped.
+      # case_level: the case bit (upper = 2, other = 1) is compared
+      # after primary/secondary (ICU's caseLevel; ignored at tertiary).
+      # case_first: "upper"/"lower" overrides the tailoring's caseFirst.
+
+      NUMERIC_COUNT_BASE = 0x10000
+
+      def seven_view(els)
+        return els if @seven
+
+        els.map { |el| [el["p"], 0, el["s"], 0, el["t"], 0, el["v"]] }
+      end
+
+      def level_pairs(els, level, opts)
+        case_first = opts[:case_first] || @case_first
+        pairs = []
+        els.each do |el|
+          base = el[level]
+          sub = el[level + 1]
+          next if base.zero? && sub.zero?
+          next if level < 4 && @alternate_shifted && el[6] == 1
+
+          if level.zero? && !@reorder_map.empty?
+            base = reorder_primary(base)
+          elsif level == 4 && case_first == "upper"
+            base = (case_rank(base) << 16) | base
+          end
+          pairs << [base, sub]
+        end
+        pairs.reverse! if level == 2 && @backwards_secondary
+        pairs
+      end
+
+      def case_stream(els, opts)
+        case_first = opts[:case_first] || @case_first
+        upper_first = case_first == "upper"
+        els.filter_map do |el|
+          # a combining mark (primary 0) carries no case
+          next if el[0].zero?
+
+          bit = case_rank(el[4]).zero? ? 2 : 1
+          bit = 3 - bit if upper_first
+          [bit, 0]
+        end
+      end
+
+      def numeric_token(digits)
+        sig = digits.drop_while { |cp| cp == 0x30 }
+        sig = [0x30] if sig.empty?
+        token = [[@digit_primaries[0], 0], [NUMERIC_COUNT_BASE + sig.length, 0]]
+        sig.each { |cp| token << [@digit_primaries[cp - 0x30], 0] }
+        token
+      end
+
+      def digit_run_segments(cps)
+        segs = []
+        i = 0
+        while i < cps.length
+          if cps[i].between?(0x30, 0x39)
+            j = i
+            j += 1 while j < cps.length && cps[j].between?(0x30, 0x39)
+            segs << [:digits, cps[i...j]]
+          else
+            j = i
+            j += 1 while j < cps.length && !cps[j].between?(0x30, 0x39)
+            segs << [:text, cps[i...j]]
+          end
+          i = j
+        end
+        segs
+      end
+
+      def option_levels(cps, opts)
+        strength = opts[:strength]
+        ignore_punctuation = opts[:ignore_punctuation]
+        els = []
+        primary = []
+        if opts[:numeric]
+          digit_run_segments(cps).each do |kind, data|
+            if kind == :digits
+              primary.concat(numeric_token(data))
+            else
+              seg_els = seven_view(elements_cps(data))
+              seg_els = seg_els.reject { |el| el[6] != 0 } if ignore_punctuation
+              els.concat(seg_els)
+              primary.concat(level_pairs(seg_els, 0, opts))
+            end
+          end
+        else
+          els = seven_view(elements_cps(cps))
+          els = els.reject { |el| el[6] != 0 } if ignore_punctuation
+          primary = level_pairs(els, 0, opts)
+        end
+
+        levels = [primary]
+        levels << level_pairs(els, 2, opts) unless strength == :primary
+        if opts[:case_level] && %i[primary secondary].include?(strength)
+          levels << case_stream(els, opts)
+        end
+        if %i[tertiary quaternary identical].include?(strength)
+          levels << level_pairs(els, 4, opts)
+          levels << [[els.sum { |el| el[6] } + 1, 0]]
+        end
+        levels << cps.map { |cp| [cp + 1, 0] } if strength == :identical
+        levels
+      end
+
+      def compare_options(a, b, opts)
+        la = option_levels(a, opts)
+        lb = option_levels(b, opts)
+        la.each_with_index do |va, i|
+          c = va <=> lb[i]
+          return c unless c.zero?
+        end
+        0
+      end
+
+      def sort_key_options(cps, opts)
+        key = +""
+        option_levels(cps, opts).each do |level|
+          level.each { |base, sub| key << [(base << 32) | sub].pack("Q>") }
+          key << [0].pack("Q>")
+        end
+        key
+      end
+
+      def search(haystack, needle, opts)
+        return nil if needle.empty?
+
+        target = option_levels(needle, opts)
+        (0...haystack.length).each do |start|
+          (start + 1..haystack.length).each do |stop|
+            return [start, stop] if option_levels(haystack[start...stop], opts) == target
+          end
+        end
+        nil
       end
     end
   end
