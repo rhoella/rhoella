@@ -4,6 +4,10 @@ Every notable change is documented here, newest first. The GitHub
 Release objects are the canonical record — this file mirrors them
 (rhoella/rhoella).
 
+## [v0.3.64](https://github.com/rhoella/rhoella/releases/tag/v0.3.64) — 2026-12-20
+
+The Ruby API returns structured objects instead of hash key access (rhoella/rhoella#293): every locale-data surface returns `Rhoella::Record` — a `Hash` subclass readable as attributes (`Rhoella.week_data("en").first_day`, `Rhoella.number_format("hi").symbols.decimal`, nested records and arrays of records too) — with `[]`, `dig`, `keys`, `to_h` and `to_json` kept working and a sealed record still frozen; `Rhoella::CST.parse` returns a `Document` of `Entry` structs (`entry.kind`, `entry.span`, `entry.id`, `entry.attributes` of `Attribute` structs) and `Rhoella::CST.diagnostics` returns `Diagnostic` structs; `testsuite/fuzz/cst-oracle.json` is unchanged; `docs/fluent-engine.md` and the README document the objects.
+
 ## [v0.3.63](https://github.com/rhoella/rhoella/releases/tag/v0.3.63) — 2026-12-20
 
 The concrete syntax tree and the incremental parser (rhoella/rhoella#271) — the fluent-engine boundary overturn: `Rhoella::CST.parse(source)` is a lossless, span-carrying CST beside the parser (contiguous entries: `comment` / `blank` trivia, `message` nodes with `id`, `id_span`, `attributes: [{name, name_span, span}]`, `junk`; code-point spans and 1-based line/column; `CST.print` round-trips — parse -> print -> parse identical on the 39 upstream fixtures); `Rhoella::CST::Stream` (feed/finish) is the incremental parser — chunk boundaries never split a node, junk recovery crosses chunks, the emitted entries equal `CST.parse` of the whole input; `Rhoella::CST.diagnostics(source)` is the first span consumer — the parser's error records with line/column/span. `tools/cst_oracle.rb` generates `testsuite/fuzz/cst-oracle.json` (39 fixtures + 11 chunked stream runs + 4 diagnostics), replayed by `spec/cst_spec.rb` and the ports; `docs/fluent-engine.md` overturns the boundary.

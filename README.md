@@ -190,6 +190,14 @@ locale:, type:)`, `Rhoella.plural_range(start, stop, locale)`,
 `Rhoella.currency_spacing(locale)`, `Rhoella.number_symbols_for(locale, numbering_system)`,
 `Rhoella.rg_scope`
 and `Rhoella.list(items, locale:, conj:, style:)`.
+
+Every structured locale-data value is a `Rhoella::Record` — a Hash-like
+record readable as attributes instead of hash key access
+(`Rhoella.week_data("en").first_day`,
+`Rhoella.number_format("hi").symbols.decimal`, nested records and arrays
+of records too). Hash access (`record["first_day"]`), `dig`, `keys`,
+`to_h` and `to_json` keep working; a sealed record stays frozen. A key
+that collides with a Hash method name stays reachable through `[]`.
 Rule syntax the RBNF evaluator does not implement raises
 `Rhoella::Rbnf::UnsupportedRuleError` — the evaluator renders the
 baked rule shapes (base values, `<<`/`>>`, ruleset references, decimal
@@ -232,6 +240,9 @@ Rhoella.number_format("hi")
 Rhoella.number_symbols("de")
 #=> the raw sealed record: the symbols, "minimum_grouping_digits" ("1"),
 #    "decimal_pattern" ("#,##0.###") — unchanged (rhoella#25)
+
+Rhoella.number_format("hi").symbols.decimal  #=> "."
+Rhoella.number_format("hi").grouping.primary #=> 3
 ```
 
 `grouping` is read off the decimal pattern — `primary` is the rightmost

@@ -188,6 +188,7 @@ module Rhoella
   autoload :CLI, "rhoella/cli"
   autoload :MF2, "rhoella/mf2"
   autoload :CST, "rhoella/cst"
+  autoload :Record, "rhoella/record"
 
   # ---------------------------------------------------------------------------
   # The CLDR engine API (Kaleidl-style module functions): the audited
@@ -2072,4 +2073,19 @@ module Rhoella
       end
     end
   end
+end
+
+module Rhoella
+  # The locale-data surfaces return Rhoella::Record values (attribute
+  # readers — record.first_day) instead of bare hashes: the wrap is
+  # idempotent and leaves scalars and scalar arrays untouched.
+  module RecordReturns
+    Rhoella.singleton_methods(false).each do |name|
+      define_method(name) do |*args, **kwargs, &block|
+        Record.wrap(super(*args, **kwargs, &block))
+      end
+    end
+  end
+  singleton_class.prepend(RecordReturns)
+
 end

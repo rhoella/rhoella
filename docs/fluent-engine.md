@@ -407,17 +407,21 @@ the prerequisites for an FTL formatter and an editor LSP.
 
 ### `Rhoella::CST` — the nodes
 
-`Rhoella::CST.parse(source)` returns `{ entries: [...] }`: the entries are
-contiguous and cover the whole source (`entry[i+1].span[0] ==
-entry[i].span[1]`; the last ends at the source length). Spans are
-`[start, stop)` **code-point** offsets; `line` and `column` are 1-based
-(columns in code points).
+`Rhoella::CST.parse(source)` returns a `Rhoella::CST::Document` — an
+`entries` list of `Rhoella::CST::Entry` structs — contiguous and
+covering the whole source (`entries[i+1].span[0] == entries[i].span[1]`;
+the last ends at the source length). Spans are `[start, stop)`
+**code-point** offsets; `line` and `column` are 1-based (columns in code
+points).
+
+An `Entry` has `kind`, `span`, `line` and `text`; `entry.message?` reads
+the kind.
 
 | kind | meaning |
 |---|---|
 | `comment` | a `#` comment line (trivia) |
 | `blank` | a whitespace-only line outside a message block (trivia) |
-| `message` | a message (or term) block: its id line, continuation lines, attribute lines and interior blank lines. Adds `id`, `id_span` and `attributes: [{ name, name_span, span }]` |
+| `message` | a message (or term) block: its id line, continuation lines, attribute lines and interior blank lines. Adds `id`, `id_span` and `attributes` (`Rhoella::CST::Attribute` structs: `name`, `name_span`, `span`) |
 | `junk` | any line the parser does not take (an unindented non-id line, or a line outside any block) |
 
 Every node carries `text` — its exact source slice; `Rhoella::CST.print`
@@ -426,10 +430,11 @@ all 39 upstream parser fixtures (frozen in `testsuite/fuzz/cst-oracle.json`).
 
 ### `Rhoella::CST.diagnostics(source)` — the first consumer of the spans
 
-The parser's error records with positions: `[{ type, message, line,
-column, span }]` — a junk line becomes `junk line "..."` at its line and
-column 1; each message block is parsed for its construction errors
-(`broken value on ...`) with the block's line and span.
+The parser's error records with positions — `Rhoella::CST::Diagnostic`
+structs (`type`, `message`, `line`, `column`, `span`): a junk line becomes
+`junk line "..."` at its line and column 1; each message block is parsed
+for its construction errors (`broken value on ...`) with the block's
+line and span.
 
 ### `Rhoella::CST::Stream` — the incremental parser
 
