@@ -19,6 +19,7 @@ $LOAD_PATH.unshift(File.expand_path("../reference/ruby", __dir__))
 require "rhoella"
 
 Rhoella::Collation.data_path = File.expand_path("../vendor/cldr", __dir__)
+Rhoella::Cldr.data_path = File.expand_path("../vendor/cldr", __dir__)
 
 LOCALE = "en"
 ICU_SCRIPT = File.expand_path("collation_options_oracle_icu.mjs", __dir__)
