@@ -510,13 +510,28 @@ module Rhoella
         parse(invoke(cldr, :rbnf_rulesets, locale.to_s))
       end
 
-      def collation_sort_key(input, locale: nil)
-        invoke(collation, :sort_key, input.to_s, locale&.to_s)
+      def collation_sort_key(input, locale: nil, options: nil)
+        invoke(collation, :sort_key, input.to_s, locale&.to_s, collation_options_json(options))
       end
 
-      def collation_compare(a, b, locale: nil)
-        invoke(collation, :compare, a.to_s, b.to_s, locale&.to_s)
+      def collation_compare(a, b, locale: nil, options: nil)
+        invoke(collation, :compare, a.to_s, b.to_s, locale&.to_s,
+               collation_options_json(options))
       end
+
+      def collation_search(haystack, needle, locale: nil, options: nil)
+        result = invoke(collation, :search, haystack.to_s, needle.to_s, locale&.to_s,
+                        collation_options_json(options))
+        result && [result[0].to_i, result[1].to_i]
+      end
+
+      def collation_options_json(options)
+        return nil if options.nil?
+
+        JSON.generate(options.transform_keys(&:to_s)
+                             .transform_values { |value| value.is_a?(Symbol) ? value.to_s : value })
+      end
+      private :collation_options_json
 
       def format(pattern, vars, messages, locale = "en-US", use_isolating: false)
         invoke(fluent, :format_with_options, pattern.to_s,

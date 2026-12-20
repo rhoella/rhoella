@@ -779,22 +779,55 @@ fn load_data_dir_inner(path: String) -> Result<bool, Error> {
 
 // --- Collation ------------------------------------------------------------
 
-fn collation_sort_key_inner(input: String, locale: Option<String>) -> Result<RString, Error> {
+fn collation_options_from(options: Option<String>) -> Result<rhoella::CollationOptions, Error> {
     let ruby = Ruby::get().expect("ruby initialized");
-    rhoella::cldr_data::collation_sort_key(&input, locale.as_deref())
+    match options {
+        None => Ok(rhoella::CollationOptions::default()),
+        Some(json) => rhoella::CollationOptions::from_json_str(&json)
+            .map_err(|message| Error::new(ruby.exception_arg_error(), message)),
+    }
+}
+
+fn collation_sort_key_inner(
+    input: String,
+    locale: Option<String>,
+    options: Option<String>,
+) -> Result<RString, Error> {
+    let ruby = Ruby::get().expect("ruby initialized");
+    let opts = collation_options_from(options)?;
+    rhoella::cldr_data::collation_sort_key_with(&input, locale.as_deref(), &opts)
         .map(|bytes| ruby.str_from_slice(&bytes))
         .map_err(|e| core_error(&ruby, e))
 }
 
-fn collation_compare_inner(a: String, b: String, locale: Option<String>) -> Result<i8, Error> {
+fn collation_compare_inner(
+    a: String,
+    b: String,
+    locale: Option<String>,
+    options: Option<String>,
+) -> Result<i8, Error> {
     let ruby = Ruby::get().expect("ruby initialized");
+    let opts = collation_options_from(options)?;
     use std::cmp::Ordering;
-    rhoella::cldr_data::collation_compare(&a, &b, locale.as_deref())
+    rhoella::cldr_data::collation_compare_with(&a, &b, locale.as_deref(), &opts)
         .map(|order| match order {
             Ordering::Less => -1,
             Ordering::Equal => 0,
             Ordering::Greater => 1,
         })
+        .map_err(|e| core_error(&ruby, e))
+}
+
+fn collation_search_inner(
+    haystack: String,
+    needle: String,
+    locale: Option<String>,
+    options: Option<String>,
+) -> Result<Option<Vec<i64>>, Error> {
+    let ruby = Ruby::get().expect("ruby initialized");
+    let opts = collation_options_from(options)?;
+    rhoella::cldr_data::collation_search(&haystack, &needle, locale.as_deref(), &opts)
+        .map(|found| found.map(|(start, end)| vec![start as i64, end as i64]))
         .map_err(|e| core_error(&ruby, e))
 }
 
@@ -975,8 +1008,9 @@ fn init(ruby: &Ruby) -> Result<(), Error> {
     cldr.define_module_function("load_data_dir", function!(load_data_dir_inner, 1))?;
 
     let collation: RModule = module.define_module("Collation")?;
-    collation.define_module_function("sort_key", function!(collation_sort_key_inner, 2))?;
-    collation.define_module_function("compare", function!(collation_compare_inner, 3))?;
+    collation.define_module_function("sort_key", function!(collation_sort_key_inner, 3))?;
+    collation.define_module_function("compare", function!(collation_compare_inner, 4))?;
+    collation.define_module_function("search", function!(collation_search_inner, 4))?;
 
     let fluent: RModule = module.define_module("Fluent")?;
     fluent.define_module_function("format", function!(format_inner, 3))?;

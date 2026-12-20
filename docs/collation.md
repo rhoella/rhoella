@@ -411,11 +411,51 @@ Input: `"ä"` (`U+00E4`) vs `"ad"` (`U+0061 U+0064`) vs `"ae"` (`U+0061 U+0065`)
 4. **Seal integrity**: tampering any byte in `collation/sv.json` raises
    `Rhoella::Collation::Error` naming the expected and actual SHA-256 digests.
 
+## Runtime options and string search (rhoella/rhoella#270)
+
+The boundary was reopened at rhoella/rhoella#270: runtime collation
+options and collation-based string search ship over the same precompiled
+tailorings (no runtime LDML rule compilation).
+
+### Options — `sort_key(..., **options)`, `compare(..., **options)`
+
+| option | values | contract |
+|---|---|---|
+| `strength` | `:primary` `:secondary` `:tertiary` (default) `:quaternary` `:identical` | truncates the level sequence: primary, secondary, [case level], tertiary, variable (the v sum), [code points for `:identical`]. The variable level is the tiebreak the default tertiary already carries, so `:quaternary == :tertiary` in this engine. |
+| `case_level` | boolean | the case bit (upper = 2, else 1; combining marks carry none) is compared after the strength levels when strength is `:primary` or `:secondary` (ICU's `caseLevel`; ignored at tertiary). |
+| `case_first` | `"upper"` / `"lower"` | runtime override of the tailoring's `caseFirst` (upper sorts the DUCET upper case band first at the tertiary level and flips the case-level bits). |
+| `numeric` | boolean | a run of ASCII digits becomes one numeric token in the primary stream — [digit-0 primary, count weight, significant digit primaries] — and contributes nothing to the other levels (`"2" == "02"`, `"2" < "10"`). |
+| `ignore_punctuation` | boolean | the variable (v = 1) elements are dropped from every level. |
+
+Levels compared in order: primary, secondary, [case level], tertiary,
+variable tiebreak, [code points]. With no options the comparator and
+sort key are the pre-options ones (byte-identical keys). With options
+the sort key is the fixed-width v2 encoding: 8-byte tokens (base u32
+BE, sub u32 BE), each level terminated by a zero token — the optioned
+key's order equals the optioned comparison's. An unknown option name
+or value raises `Rhoella::Collation::Error`.
+
+### Search — `Rhoella::Collation.search(haystack, needle, locale: nil, **options)`
+
+Collation-based substring search: the first match of `needle` in
+`haystack` under the same optioned level streams — `[start, end]` as
+code-point offsets into `haystack` (end exclusive), or nil. An empty
+needle has no match. The match is the earliest start with a
+collation-equal prefix, taking the shortest such prefix.
+
+### Oracle
+
+`tools/collation_options_oracle.rb` generates
+`testsuite/fuzz/collation-options-oracle.json` (12 option sets x 1,540
+pairs + 16 search vectors) and gates it against ICU (`Intl.Collator`
+sensitivity / numeric / ignorePunctuation / caseFirst via
+`tools/collation_options_oracle_icu.mjs`): zero strict disagreements and
+zero lost distinctions (the `case-secondary` combo — secondary + case
+level, which `Intl.Collator` cannot express — reports 14 finer
+distinctions, allowed by the gate's rule).
+
 ## Not in scope
 
-- Runtime collation options (`strength`, `numeric`, `ignorePunctuation`,
-  custom LDML rule compilation at runtime). All tailorings are precompiled
+- Custom LDML rule compilation at runtime: tailorings remain precompiled
   offline into sealed JSON.
 - Normalization-free fast paths that violate canonical equivalence.
-- Searching / string matching (`StringSearch`): collation produces sort keys and
-  total-order comparisons only.

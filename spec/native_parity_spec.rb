@@ -462,6 +462,34 @@ RSpec.describe "the Rust engine binding", if: Rhoella::Native.available? do
     end
   end
 
+  it "matches the reference collation options and the search vectors" do
+    pairs = [["a", "A"], ["a", "á"], ["a-b", "ab"], ["2", "10"], ["02", "2"], ["a2", "a10"]]
+    option_sets = [
+      { strength: :primary },
+      { strength: :secondary, case_first: "upper" },
+      { strength: :primary, case_level: true },
+      { numeric: true },
+      { ignore_punctuation: true },
+      { strength: :primary, case_level: true, case_first: "upper" },
+      { strength: :identical }
+    ]
+    option_sets.each do |opts|
+      pairs.each do |a, b|
+        expect(Rhoella::Native.collation_compare(a, b, locale: "en", options: opts))
+          .to eq(with_ruby_engine { Rhoella::Collation.compare(a, b, locale: "en", **opts) })
+        expect(Rhoella::Native.collation_sort_key(a, locale: "en", options: opts))
+          .to eq(with_ruby_engine { Rhoella::Collation.sort_key(a, locale: "en", **opts) })
+      end
+    end
+    expect(Rhoella::Native.collation_search("a-b ab", "ab", locale: "en",
+                                            options: { ignore_punctuation: true }))
+      .to eq([0, 3])
+    expect(Rhoella::Native.collation_search("Hello World", "world", locale: "en",
+                                            options: { strength: :primary }))
+      .to eq([6, 11])
+    expect(Rhoella::Native.collation_search("Hello", "xyz", locale: "en")).to be_nil
+  end
+
   it "matches the reference Fluent resolution" do
     cases = [
       ["Hello, { $name }!", { "name" => "rhoella" }, {}],
