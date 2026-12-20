@@ -187,6 +187,7 @@ module Rhoella
   autoload :VERSION, "rhoella/version"
   autoload :CLI, "rhoella/cli"
   autoload :MF2, "rhoella/mf2"
+  autoload :CST, "rhoella/cst"
 
   # ---------------------------------------------------------------------------
   # The CLDR engine API (Kaleidl-style module functions): the audited

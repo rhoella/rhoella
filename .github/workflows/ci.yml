@@ -64,6 +64,8 @@ jobs:
           diff /tmp/mf2-oracle.json testsuite/fuzz/mf2-oracle.json
           COLLATION_ORACLE_NO_ICU=1 ruby tools/collation_options_oracle.rb /tmp/collation-options-oracle.json
           diff /tmp/collation-options-oracle.json testsuite/fuzz/collation-options-oracle.json
+          ruby tools/cst_oracle.rb /tmp/cst-oracle.json
+          diff /tmp/cst-oracle.json testsuite/fuzz/cst-oracle.json
       - name: The release workflow keeps its local invariants
         run: |
           # The release workflow's bump/merge/tag legs and the
