@@ -17,12 +17,36 @@ require "rhoella"
 
 FIXTURE_DIR = File.expand_path("../testsuite/upstream/fixtures", __dir__)
 
+def entry_json(entry)
+  hash = { "kind" => entry.kind, "span" => entry.span, "line" => entry.line,
+           "text" => entry.text }
+  return hash unless entry.message?
+
+  hash["id"] = entry.id
+  hash["id_span"] = entry.id_span
+  hash["attributes"] = entry.attributes.map do |attribute|
+    { "name" => attribute.name, "name_span" => attribute.name_span, "span" => attribute.span }
+  end
+  hash
+end
+
+def document_json(document)
+  document.entries.map { |entry| entry_json(entry) }
+end
+
+def diagnostics_json(diagnostics)
+  diagnostics.map do |diagnostic|
+    { "type" => diagnostic.type, "message" => diagnostic.message,
+      "line" => diagnostic.line, "column" => diagnostic.column, "span" => diagnostic.span }
+  end
+end
+
 fixtures = Dir.glob(File.join(FIXTURE_DIR, "*.ftl")).sort.map do |path|
   source = File.read(path)
   {
     "name" => File.basename(path),
     "source" => source,
-    "entries" => Rhoella::CST.parse(source)[:entries]
+    "entries" => document_json(Rhoella::CST.parse(source))
   }
 end
 
@@ -49,7 +73,7 @@ stream = STREAM_CASES.map do |name, fixture, step|
   stream_parser = Rhoella::CST::Stream.new
   counts = chunks.map { |chunk| stream_parser.feed(chunk).length }
   finish_count = stream_parser.finish.length
-  whole = Rhoella::CST.parse(source)[:entries].length
+  whole = Rhoella::CST.parse(source).entries.length
   abort "#{name}: stream counts #{counts.sum + finish_count} != #{whole}" unless counts.sum + finish_count == whole
 
   { "name" => name, "source" => source, "chunks" => chunks,
@@ -78,7 +102,7 @@ stream += SYNTHETIC_STREAMS.map do |name, source, step|
   stream_parser = Rhoella::CST::Stream.new
   counts = chunks.map { |chunk| stream_parser.feed(chunk).length }
   finish_count = stream_parser.finish.length
-  whole = Rhoella::CST.parse(source)[:entries].length
+  whole = Rhoella::CST.parse(source).entries.length
   abort "#{name}: stream counts != whole" unless counts.sum + finish_count == whole
 
   { "name" => name, "source" => source, "chunks" => chunks,
@@ -93,7 +117,7 @@ DIAGNOSTIC_SOURCES = [
 ].freeze
 
 diagnostics = DIAGNOSTIC_SOURCES.map do |name, source|
-  { "name" => name, "source" => source, "want" => Rhoella::CST.diagnostics(source) }
+  { "name" => name, "source" => source, "want" => diagnostics_json(Rhoella::CST.diagnostics(source)) }
 end
 
 out = ARGV[0] || File.expand_path("../testsuite/fuzz/cst-oracle.json", __dir__)

@@ -11,24 +11,71 @@ RSpec.describe Rhoella::CST do
     JSON.parse(File.read(File.expand_path("../testsuite/fuzz/cst-oracle.json", __dir__)))
   end
 
-  def json_entries(document)
-    JSON.parse(JSON.generate(document[:entries]))
+  def entry_json(entry)
+    hash = { "kind" => entry.kind, "span" => entry.span, "line" => entry.line,
+             "text" => entry.text }
+    return hash unless entry.message?
+
+    hash.merge(
+      "id" => entry.id,
+      "id_span" => entry.id_span,
+      "attributes" => entry.attributes.map do |attribute|
+        { "name" => attribute.name, "name_span" => attribute.name_span, "span" => attribute.span }
+      end
+    )
+  end
+
+  def document_json(document)
+    document.entries.map { |entry| entry_json(entry) }
+  end
+
+  def diagnostics_json(diagnostics)
+    diagnostics.map do |diagnostic|
+      { "type" => diagnostic.type, "message" => diagnostic.message,
+        "line" => diagnostic.line, "column" => diagnostic.column, "span" => diagnostic.span }
+    end
   end
 
   it "parses the oracle fixtures with contiguous spans and round-trips the source" do
     oracle["fixtures"].each do |c|
       source = c["source"]
       document = Rhoella::CST.parse(source)
-      expect(json_entries(document)).to eq(c["entries"]), c["name"]
+      expect(document_json(document)).to eq(c["entries"]), c["name"]
       pos = 0
-      document[:entries].each do |entry|
-        expect(entry[:span][0]).to eq(pos), "#{c['name']}: gap before #{entry[:kind]}"
-        pos = entry[:span][1]
+      document.entries.each do |entry|
+        expect(entry.span[0]).to eq(pos), "#{c['name']}: gap before #{entry.kind}"
+        pos = entry.span[1]
       end
       expect(pos).to eq(source.length), "#{c['name']}: tail"
       expect(Rhoella::CST.print(document)).to eq(source), c["name"]
-      expect(json_entries(Rhoella::CST.parse(Rhoella::CST.print(document)))).to eq(c["entries"])
+      expect(document_json(Rhoella::CST.parse(Rhoella::CST.print(document)))).to eq(c["entries"])
     end
+  end
+
+  it "returns Document, Entry, Attribute and Diagnostic objects" do
+    document = Rhoella::CST.parse("hello = Hi\n  .short = Hi\n")
+    expect(document).to be_a(Rhoella::CST::Document)
+    entry = document.entries.first
+    expect(entry).to be_a(Rhoella::CST::Entry)
+    expect(entry.message?).to be(true)
+    expect(entry.kind).to eq("message")
+    expect(entry.id).to eq("hello")
+    expect(entry.id_span).to eq([0, 5])
+    expect(entry.span).to eq([0, 25])
+    expect(entry.line).to eq(1)
+    expect(entry.text).to eq("hello = Hi\n  .short = Hi\n")
+    attribute = entry.attributes.first
+    expect(attribute).to be_a(Rhoella::CST::Attribute)
+    expect(attribute.name).to eq("short")
+    expect(attribute.name_span).to eq([14, 19])
+    expect(attribute.span).to eq([11, 25])
+
+    diagnostic = Rhoella::CST.diagnostics("???\n").first
+    expect(diagnostic).to be_a(Rhoella::CST::Diagnostic)
+    expect(diagnostic.type).to eq("Parser")
+    expect(diagnostic.line).to eq(1)
+    expect(diagnostic.column).to eq(1)
+    expect(diagnostic.span).to eq([0, 4])
   end
 
   it "round-trips every upstream parser fixture" do
@@ -52,13 +99,14 @@ RSpec.describe Rhoella::CST do
       tail = stream.finish
       expect(tail.length).to eq(c["finish"]), "#{c['name']}: finish"
       emitted.concat(tail)
-      expect(json_entries(entries: emitted)).to eq(json_entries(Rhoella::CST.parse(c["source"])))
+      expect(emitted.map { |entry| entry_json(entry) })
+        .to eq(document_json(Rhoella::CST.parse(c["source"])))
     end
   end
 
   it "reports the parser's error records with line/column/span" do
     oracle["diagnostics"].each do |c|
-      expect(JSON.parse(JSON.generate(Rhoella::CST.diagnostics(c["source"])))).to eq(c["want"]), c["name"]
+      expect(diagnostics_json(Rhoella::CST.diagnostics(c["source"]))).to eq(c["want"]), c["name"]
     end
   end
 end

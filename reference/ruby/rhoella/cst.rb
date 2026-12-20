@@ -12,11 +12,13 @@ module Rhoella
   #   junk     — any line the parser does not take: an unindented
   #              non-id line, or a line outside any block
   #
-  # Node fields (spans are [start, stop) code-point offsets into the
-  # source; line is 1-based; column is 1-based, code points):
-  #   kind, span, line, text (the exact source slice)
-  #   message nodes add: id, id_span, attributes
-  #     attributes: [{ name, name_span, span }]
+  # A parsed source is a Document of Entry records — attribute access
+  # (document.entries, entry.kind, entry.span, ...; spans are
+  # [start, stop) code-point offsets into the source; line is 1-based;
+  # column is 1-based, code points):
+  #   Entry: kind, span, line, text (the exact source slice)
+  #   message entries add: id, id_span, attributes
+  #     Attribute: name, name_span, span
   #
   # `CST.print(document)` concatenates the nodes' slices — the
   # round-trip: parse -> print -> parse is identical.
@@ -34,12 +36,30 @@ module Rhoella
     ATTR_LINE = /\A\.([A-Za-z][A-Za-z0-9_-]*)[ \t]*=[ \t]?(.*)\z/.freeze
     COMMENT = /\A#/.freeze
 
+    # A CST node: kind ("message" | "comment" | "blank" | "junk"), span
+    # ([start, stop) code-point offsets), 1-based line, and the exact
+    # source slice as text. Message nodes add their id, id_span and
+    # attributes (Attribute: name, name_span, span).
+    Attribute = Struct.new(:name, :name_span, :span, keyword_init: true)
+    Entry = Struct.new(:kind, :span, :line, :text, :id, :id_span, :attributes,
+                       keyword_init: true) do
+      def message?
+        kind == "message"
+      end
+    end
+
+    # A parsed source: the contiguous Entry list.
+    Document = Struct.new(:entries)
+
+    # A parser error record with its position and the owning node's span.
+    Diagnostic = Struct.new(:type, :message, :line, :column, :span, keyword_init: true)
+
     module_function
 
-    # Parse a source into a document: { entries: [node, ...] }. The
-    # entries are contiguous: entries[0][:span][0] == 0, each entry
-    # starts where the previous ends, and the last ends at the source
-    # length (an empty source has no entries).
+    # Parse a source into a Document: the contiguous Entry list.
+    # entries[0].span[0] == 0, each entry starts where the previous
+    # ends, and the last ends at the source length (an empty source
+    # has no entries).
     def parse(source)
       source = source.to_s
       lines = scan_lines(source)
@@ -62,12 +82,12 @@ module Rhoella
           i += 1
         end
       end
-      { entries: entries }
+      Document.new(entries)
     end
 
     # The round-trip printer: the nodes' source slices, concatenated.
     def print(document)
-      document[:entries].map { |entry| entry[:text] }.join
+      document.entries.map(&:text).join
     end
 
     # The parser's error records with positions — the first consumer of
@@ -75,18 +95,18 @@ module Rhoella
     def diagnostics(source)
       source = source.to_s
       out = []
-      parse(source)[:entries].each do |entry|
-        case entry[:kind]
+      parse(source).entries.each do |entry|
+        case entry.kind
         when "junk"
-          content = entry[:text].sub(/\r?\n\z/, "").sub(/\r\z/, "")
-          out << { type: "Parser", message: "junk line #{content.inspect}",
-                   line: entry[:line], column: 1, span: entry[:span] }
+          content = entry.text.sub(/\r?\n\z/, "").sub(/\r\z/, "")
+          out << Diagnostic.new(type: "Parser", message: "junk line #{content.inspect}",
+                                line: entry.line, column: 1, span: entry.span)
         when "message"
           sink = []
-          Rhoella::Parser.parse(entry[:text], errors: sink)
+          Rhoella::Parser.parse(entry.text, errors: sink)
           sink.each do |record|
-            out << { type: record.type, message: record.desc,
-                     line: entry[:line], column: 1, span: entry[:span] }
+            out << Diagnostic.new(type: record.type, message: record.desc,
+                                  line: entry.line, column: 1, span: entry.span)
           end
         end
       end
@@ -120,12 +140,12 @@ module Rhoella
     end
 
     def leaf(kind, line, source)
-      {
+      Entry.new(
         kind: kind,
         span: [line[:start], line[:stop]],
         line: line[:line],
         text: source[line[:start]...line[:stop]]
-      }
+      )
     end
 
     def unbalanced?(block)
@@ -213,7 +233,7 @@ module Rhoella
       end
 
       stop = lines[i - 1][:stop]
-      entries << {
+      entries << Entry.new(
         kind: "message",
         span: [first[:start], stop],
         line: first[:line],
@@ -221,10 +241,10 @@ module Rhoella
         id: id,
         id_span: [first[:start], first[:start] + id.length],
         attributes: block[:attr_order].map do |record|
-          { name: record[:name], name_span: record[:name_span],
-            span: [record[:start], record[:last_stop]] }
+          Attribute.new(name: record[:name], name_span: record[:name_span],
+                        span: [record[:start], record[:last_stop]])
         end
-      }
+      )
       i
     end
 
@@ -266,10 +286,10 @@ module Rhoella
       # Everything before both is final: the lines that closed the last
       # message are already decided.
       def emit(final)
-        entries = CST.parse(@buffer)[:entries]
+        entries = CST.parse(@buffer).entries
         hold_from = entries.length
         unless final
-          last_message = entries.rindex { |e| e[:kind] == "message" }
+          last_message = entries.rindex(&:message?)
           hold_from = last_message if last_message && last_message < hold_from
           unless @buffer.empty? || @buffer.end_with?("\n")
             hold_from = [hold_from, entries.length - 1].min if entries.any?
