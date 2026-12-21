@@ -14,15 +14,15 @@ Gem::Specification.new do |spec|
     "categories via the optional rhoella-cldr gem, and the CLDR number config (Rhoella.number_format: symbols, " \
     "patterns, grouping sizes, minimumGroupingDigits) handed to the number renderer, plurimath. Ships CODE only: " \
     "data is the OPTIONAL rhoella-cldr gem, resolved by explicit path, installed gem, or environment."
-  spec.homepage = "https://github.com/rhoella/rhoella"
+  spec.homepage = "https://www.rhoella.org"
   spec.license = "BSD-2-Clause"
 
   spec.metadata = {
-    "homepage_uri" => "https://rhoella.github.io",
+    "homepage_uri" => "https://www.rhoella.org",
     "source_code_uri" => "https://github.com/rhoella/rhoella",
     "changelog_uri" => "https://github.com/rhoella/rhoella/releases",
     "bug_tracker_uri" => "https://github.com/rhoella/rhoella/issues",
-    "documentation_uri" => "https://rhoella.github.io",
+    "documentation_uri" => "https://www.rhoella.org",
     # Key-based pushes and yanks demand a one-time code; the OIDC
     # trusted-publishing releases are unaffected.
     "rubygems_mfa_required" => "true",
