@@ -370,6 +370,39 @@ all-locales CLDR sweep (31 locale surfaces × the 96 baked locales, 2,976
 cases) — and every leg replays it (`tests/cldr_sweep.rs`,
 `test_cldr_sweep.ts`, `test_cldr_sweep.py`, `spec/cldr_sweep_spec.rb`).
 
+## Ractors
+
+The engine is usable from non-main Ractors (rhoella/rhoella#298). Call
+`Rhoella.publish_ractor_state!` in the main Ractor before spawning worker
+Ractors — it resolves the sealed package directories and seeds the native
+core (per-module entry points: `Rhoella::Cldr.publish_ractor_state!`,
+`Rhoella::Punctuation.publish_ractor_state!`,
+`Rhoella::Collation.publish_ractor_state!`,
+`Rhoella::Native.publish_ractor_state!`):
+
+    Rhoella.publish_ractor_state!
+
+    worker = Ractor.new do
+      Rhoella.mf2_format("Hello { $name }", { "name" => "Tse" }, locale: "en")
+    end
+    worker.value #=> "Hello Tse"
+
+In a worker Ractor the Fluent formatter and `Bundle` work (the
+`Rhoella::Functions::NUMBER` / `SPELLOUT` / `ORDINAL` / `LIST` lambdas are
+shareable), along with the CLDR locale surfaces, MessageFormat 2
+(`Rhoella.mf2_format`), `Rhoella::CST.parse`, the punctuation profiles and
+the native collation comparator (`Rhoella::Collation.compare` / `sort_key` /
+`search`). Each worker keeps its own memo store; a worker that formats
+without a prior `publish_ractor_state!` raises the same loud missing-package
+`CldrError` as the main Ractor.
+
+The reference (pure-Ruby) collation comparator cannot run in a worker:
+its canonical decomposition calls `String#unicode_normalize`, whose Ruby
+implementation keeps a mutable global cache that a non-main Ractor cannot
+read. In a worker without the native comparator, `Rhoella::Collation`
+raises `Rhoella::Collation::Error` naming the native comparator as the
+worker-safe engine (rhoella/rhoella#301).
+
 ## Runtimes
 
     ruby -I reference/ruby -e 'require "rhoella"; puts Rhoella::Bundle.new.add_resource(File.read("testsuite/semantics/resources/core.ftl")).format("hello", "name" => "TSE")'

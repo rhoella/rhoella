@@ -47,8 +47,11 @@ module Rhoella
       end
     end
 
+    # The table must stay shareable: a non-main Ractor cannot read a
+    # non-shareable constant (the #298 Functions lambdas are shareable;
+    # the "string" lambda is wrapped the same way — rhoella/rhoella#300).
     DEFAULT_FUNCTIONS = {
-      "string" => ->(value, **_options) { value.to_s },
+      "string" => Ractor.make_shareable(->(value, **_options) { value.to_s }),
       "number" => Functions::NUMBER,
       "spellout" => Functions::SPELLOUT,
       "ordinal" => Functions::ORDINAL
