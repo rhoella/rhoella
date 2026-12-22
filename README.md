@@ -403,6 +403,11 @@ UAX #15 Hangul algorithm) instead of `String#unicode_normalize` — Ruby's
 implementation of that method keeps a mutable global cache a non-main
 Ractor cannot read (rhoella/rhoella#301).
 
+Parallel worker Ractors on CRuby 4.0 can abort the interpreter in a
+fraction of runs: an open runtime heap-corruption bug under parallel
+Ractors and the shared GC (ruby/ruby Bug #22075), independent of the
+engine — sequential workers are unaffected.
+
 ## Runtimes
 
     ruby -I reference/ruby -e 'require "rhoella"; puts Rhoella::Bundle.new.add_resource(File.read("testsuite/semantics/resources/core.ftl")).format("hello", "name" => "TSE")'
