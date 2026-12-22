@@ -6,11 +6,11 @@ Release objects are the canonical record — this file mirrors them
 
 ## [v0.3.73](https://github.com/rhoella/rhoella/releases/tag/v0.3.73) — 2026-12-22
 
-Ruby 4.1 platform gems
+Ruby 4.1 platform gems (rhoella/rhoella#319): the release cross-gem build now includes Ruby 4.1 alongside 3.2–4.0 — `RUBY_CC_VERSION: "4.1.0:4.0.7:3.4.11:3.3.12:3.2.11"` with the rc2 dock image tag (`docker-rake-compiler-dock-1.13` in the rbsys/* repositories; rb_sys 0.9.130 pins rake-compiler-dock 1.12.0, whose cross-rubies map and image have no Ruby 4.1; rb-sys-dock reads RUBY_CC_VERSION directly when `--ruby-versions` is omitted, and the `tag` selects the rc2 dock image). The extension's stable-API compiled fallback is set in `extconf.rb` (`use_stable_api_compiled_fallback = true`, the rb_sys/mkmf seam) instead of the rb-sys Cargo feature; the direct cargo builds in CI and fuzz carry `RB_SYS_STABLE_API_COMPILED_FALLBACK=1`. Drop both when a stable rb_sys ships a 4.1-capable dock.
 
 ## [v0.3.72](https://github.com/rhoella/rhoella/releases/tag/v0.3.72) — 2026-12-22
 
-The 0.3.70 shareable-Method builtins load on Ruby < 4.0 again: `Ractor.make_shareable(Method)` works on Ruby 4.0+ but raises `Ractor::Error` on Ruby 3.4 and earlier (breaking `require "rhoella"` there since 0.3.70); `Rhoella.shareable_callable` keeps the shareable Method on 4.0+ (the parallel-Ractor abort workaround, rhoella/rhoella#306) and falls back to a shareable lambda on older Rubies. (rhoella/rhoella#319): the release cross-gem build now includes Ruby 4.1 alongside 3.2–4.0 — `RUBY_CC_VERSION: "4.1.0:4.0.7:3.4.11:3.3.12:3.2.11"` with the `1.13.0.rc2` dock image tag (rb_sys 0.9.130 pins rake-compiler-dock 1.12.0, whose cross-rubies map and image have no Ruby 4.1; rb-sys-dock reads RUBY_CC_VERSION directly when `--ruby-versions` is omitted, and the `tag` selects the 1.13.0.rc2 image). The extension's stable-API compiled fallback is set in `extconf.rb` (`use_stable_api_compiled_fallback = true`, the rb_sys/mkmf seam) instead of the rb-sys Cargo feature; the direct cargo builds in CI and fuzz carry `RB_SYS_STABLE_API_COMPILED_FALLBACK=1`. Drop both when a stable rb_sys ships a 4.1-capable dock.
+The 0.3.70 shareable-Method builtins load on Ruby < 4.0 again: `Ractor.make_shareable(Method)` works on Ruby 4.0+ but raises `Ractor::Error` on Ruby 3.4 and earlier (breaking `require "rhoella"` there since 0.3.70); `Rhoella.shareable_callable` keeps the shareable Method on 4.0+ (the parallel-Ractor abort workaround, rhoella/rhoella#306) and falls back to a shareable lambda on older Rubies.
 
 ## [v0.3.71](https://github.com/rhoella/rhoella/releases/tag/v0.3.71) — 2026-12-22
 
