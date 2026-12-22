@@ -4,6 +4,10 @@ Every notable change is documented here, newest first. The GitHub
 Release objects are the canonical record — this file mirrors them
 (rhoella/rhoella).
 
+## [v0.3.71](https://github.com/rhoella/rhoella/releases/tag/v0.3.71) — 2026-12-22
+
+The Ractor spec un-gated (rhoella/rhoella#306): with the 0.3.70 shareable-Method workaround, `spec/ractor_spec.rb` now runs the concurrent-workers example (four parallel worker Ractors, all equal to main) on every supported Ruby — the Ruby 4.1+ skip is gone (verified 6/6 runs on 4.0.7). `tools/ractor_stress.rb` is the regression stress for the workaround (clean on 4.0.x since 0.3.70; before it aborted), and its header says so. Spec/docs only — no library change.
+
 ## [v0.3.70](https://github.com/rhoella/rhoella/releases/tag/v0.3.70) — 2026-12-22
 
 Parallel Ractor workers work on Ruby 4.0 (rhoella/rhoella#306): the abort came from calling the shareable builtin lambdas — a shareable Proc called concurrently from several Ractors hits a CRuby 4.0 memory-corruption defect (`Ractor.make_shareable(lambda { |s| s.sub(/0+\z/, "") })` from 4 Ractors aborts; the same call via a module method or a shareable `Method` does not). `Rhoella::Functions::NUMBER` / `SPELLOUT` / `ORDINAL` / `LIST` and MF2's `"string"` function are now module methods wrapped as shareable `Method` objects (`Ractor.make_shareable(method(:number))`) — same `.call(value, **opts)` interface, shareable table. After the change the 4-worker stress that aborted ~60% of runs is 6/6 clean on 4.0.7 and the gsub-only probe set 4/4 (was 4/4 aborts); Ruby 4.1 (per-Ractor GC) needs no workaround. The workaround is tracked for reversion in rhoella/rhoella#315 once Ruby ships the fix.
