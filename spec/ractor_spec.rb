@@ -160,6 +160,49 @@ module RactorSurfaceProbes
     end
     safe.call("cst.print") { Rhoella::CST.print(Rhoella::CST.parse("k = v\n")) }
     safe.call("cst.diagnostics") { Rhoella::CST.diagnostics("= broken").map { |d| [d.type, d.line, d.column] } }
+    safe.call("cst.stream") do
+      stream = Rhoella::CST::Stream.new
+      emitted = stream.feed("k = v\nj = w\n")
+      tail = stream.finish
+      [emitted.size + tail.size, (emitted + tail).map(&:kind)]
+    end
+
+    # --- the rest of the public surface -----------------------------------
+    safe.call("character_fallback") { Rhoella.character_fallback("U+00AD") }
+    safe.call("character_label") { Rhoella.character_label("en", "digits") }
+    safe.call("character_label_pattern") { Rhoella.character_label_pattern("en", "strokes_count_one") }
+    safe.call("code_pattern") { Rhoella.code_pattern(:language, "en-US") }
+    safe.call("context_transform") { Rhoella.context_transform("fr", "languages", "ui_list_or_menu") }
+    safe.call("coordinate_unit_name") { Rhoella.coordinate_unit_name("en", form: "long") }
+    safe.call("coordinate_unit_pattern") { Rhoella.coordinate_unit_pattern("north", "en", form: "long") }
+    safe.call("date_interval_pattern") { Rhoella.date_interval_pattern("en-US", "yMMMd", "d") }
+    safe.call("day_period") { Rhoella.day_period("00:00", "en") }
+    safe.call("interval_format_fallback") { Rhoella.interval_format_fallback("en-US") }
+    safe.call("subdivision_alias") { Rhoella.subdivision_alias("cn11") }
+    safe.call("subdivision_contains") { Rhoella.subdivision_contains("GB") }
+    safe.call("subdivision_container") { Rhoella.subdivision_container("usak") }
+    safe.call("subdivision_containment") { Rhoella.subdivision_containment.keys.first(5) }
+    safe.call("territory_containment") { Rhoella.territory_containment("001") }
+    safe.call("territory_contains") { Rhoella.territory_contains("001") }
+    safe.call("territory_containers") { Rhoella.territory_containers("US") }
+    safe.call("typographic_name") { Rhoella.typographic_name("en", "ital") }
+    safe.call("unit_compound_pattern") { Rhoella.unit_compound_pattern("per", locale: "en", form: "short") }
+    safe.call("unit_preference") { Rhoella.unit_preference("length", "en") }
+    safe.call("unit_sequence") { Rhoella.unit_sequence(["1 h", "2 min"], locale: "fr") }
+    safe.call("punctuation.variant") { Rhoella.punctuation("jpn-Jpan", variant: :koumbun) }
+    safe.call("punctuation.resolve") { Rhoella::Punctuation.resolve("zh", script: "Hant", region: "HK") }
+    safe.call("bundle.register") do
+      b = Rhoella::Bundle.new(locales: ["en-US"])
+      b.register("SUM", ->(*args) { args.join("+") })
+      b.add_resource("total = { SUM(1, 2) }")
+      b.format("total")
+    end
+    safe.call("NUMBER options") do
+      Rhoella.format("N { NUMBER($n, maximumFractionDigits: 1) }", { "n" => "3.14159" }, {}, { use_isolating: false })
+    end
+    safe.call("Rhoella.format options") do
+      Rhoella.format("Hi { $name }!", { "name" => "x" }, {}, { use_isolating: false })
+    end
 
     out
   end
