@@ -34,7 +34,7 @@ module Rhoella
     # minus sign comes from the record; a locale the package lacks
     # raises CldrError (loud, never silently en-US). Without the option
     # the package is never touched.
-    NUMBER = lambda do |value, **opts|
+    NUMBER = Ractor.make_shareable(lambda do |value, **opts|
       match = /\A(-?)(\d+)(?:\.(\d+))?\z/.match(value.to_s.strip)
       raise FunctionError, "NUMBER expects a number, got #{value.inspect}" unless match
 
@@ -78,7 +78,7 @@ module Rhoella
         end
       end
       "#{sign}#{int_str}#{frac_str.empty? ? "" : "#{decimal}#{frac_str}"}"
-    end
+    end)
 
     # SPELLOUT: RBNF-backed number spelling over the sealed CLDR
     # package — `SPELLOUT($n, locale: "ja", ruleset: "spellout-cardinal")`.
@@ -89,24 +89,24 @@ module Rhoella
     # raise FunctionError (the `SPELLOUT()` fallback, like NUMBER); a
     # locale or ruleset the package lacks, or rule syntax the evaluator
     # does not implement, raises CldrError — loud, never silently wrong.
-    SPELLOUT = lambda do |value, **opts|
+    SPELLOUT = Ractor.make_shareable(lambda do |value, **opts|
       raise FunctionError, "SPELLOUT expects a number, got #{value.inspect}" unless number?(value)
 
       Cldr.spellout(integer!(value),
                     locale: opts.fetch("locale", "en-US"),
                     ruleset: opts.fetch("ruleset", "spellout-cardinal"))
-    end
+    end)
 
     # ORDINAL: the spellout-ordinal surface ("1st"→"first", ja "第…"),
     # defaulting to the locale's citation ordinal role; per-label key
     # overrides flow from catalogs as term attributes.
-    ORDINAL = lambda do |value, **opts|
+    ORDINAL = Ractor.make_shareable(lambda do |value, **opts|
       raise FunctionError, "ORDINAL expects a number, got #{value.inspect}" unless number?(value)
 
       Cldr.ordinal(integer!(value),
                    locale: opts.fetch("locale", "en-US"),
                    ruleset: opts.fetch("ruleset", "spellout-ordinal"))
-    end
+    end)
 
     # LIST: fluent's list-conjunction builtin over the baked CLDR
     # listPatterns — `LIST($items, conj: "and"/"or"/"unit")` joins
@@ -115,13 +115,13 @@ module Rhoella
     # Fluent list variable (rendered ", "-joined — see Formatter) or a
     # literal string of the same shape; locales the package lacks fall
     # back to the bare ", " join (the plurals fallback law).
-    LIST = lambda do |value, **opts|
+    LIST = Ractor.make_shareable(lambda do |value, **opts|
       items = value.is_a?(Array) ? value.map(&:to_s) : value.to_s.split(", ")
       Cldr.list(items,
                 locale: opts.fetch("locale", "en-US"),
                 conj: opts.fetch("conj", "and"),
                 style: opts.fetch("style", "standard"))
-    end
+    end)
 
     def self.digits(option)
       Integer(option.to_s) if option.to_s.match?(/\A-?\d+\z/)
@@ -185,6 +185,18 @@ module Rhoella
   # the reference above (the conformance-vector generator does).
   autoload :Native, "rhoella/native"
   autoload :VERSION, "rhoella/version"
+
+  # Canonical setup
+
+  # Publish the main Ractor's resolved package directories and seed the
+  # native core so non-main Ractors can use the engine. Call in the main
+  # Ractor before spawning worker Ractors (e.g. from a compile seal).
+  def self.publish_ractor_state!
+    return unless Ractor.current == Ractor.main
+
+    Native.publish_ractor_state!
+    nil
+  end
   autoload :CLI, "rhoella/cli"
   autoload :MF2, "rhoella/mf2"
   autoload :CST, "rhoella/cst"
@@ -2081,9 +2093,13 @@ module Rhoella
   # idempotent and leaves scalars and scalar arrays untouched.
   module RecordReturns
     Rhoella.singleton_methods(false).each do |name|
-      define_method(name) do |*args, **kwargs, &block|
-        Record.wrap(super(*args, **kwargs, &block))
-      end
+      # String-compiled bodies (not define_method Procs): a method defined
+      # from an unshareable Proc cannot be called from a non-main Ractor.
+      module_eval <<~RUBY, __FILE__, __LINE__ + 1
+        def #{name}(*args, **kwargs, &block)
+          Record.wrap(super(*args, **kwargs, &block))
+        end
+      RUBY
     end
   end
   singleton_class.prepend(RecordReturns)

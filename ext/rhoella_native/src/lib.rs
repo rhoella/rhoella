@@ -8,6 +8,10 @@ use std::collections::HashMap;
 use magnus::{function, prelude::*, Error, RModule, RString, Ruby};
 use serde_json::{Map, Value};
 
+extern "C" {
+    fn rb_ext_ractor_safe(flag: bool);
+}
+
 fn core_error(ruby: &Ruby, error: rhoella::FluentError) -> Error {
     Error::new(
         ruby.exception_runtime_error(),
@@ -893,6 +897,11 @@ fn format_with_locale_inner(
 
 #[magnus::init]
 fn init(ruby: &Ruby) -> Result<(), Error> {
+    // Ruby rejects calls into an extension from a non-main Ractor unless the
+    // extension declares itself Ractor-safe. The core's data dir is seeded
+    // once in the main Ractor and only read afterwards; the call paths take
+    // no shared mutable Ruby state.
+    unsafe { rb_ext_ractor_safe(true) };
     let module = ruby.define_module("RhoellaNative")?;
 
     let cldr: RModule = module.define_module("Cldr")?;

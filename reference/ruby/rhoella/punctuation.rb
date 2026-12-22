@@ -51,9 +51,11 @@ module Rhoella
 
       # Clear resolution and the caches derived from it.
       def reset!
-        @data_dir = nil
-        @profiles = nil
-        @manifests = nil
+        if Ractor.current == Ractor.main
+          @memo = {}
+        else
+          Thread.current[:rhoella_punctuation_memo] = {}
+        end
         nil
       end
 
@@ -204,15 +206,51 @@ module Rhoella
       # seal is broken — loud Error naming it, never a silent substitution
       # of different data.
       def resolved_data_dir
-        @data_dir ||= check_candidate(@data_path) ||
-          check_candidate(shipped_data_path) ||
-          check_candidate(ENV["RHOELLA_PUNCTUATION_DATA"])
+        memo(:data_dir) do
+          if Ractor.current == Ractor.main
+            resolve_data_dir
+          else
+            @shared_data_dir
+          end
+        end
+      end
+
+      # Resolve the profile directory in the main Ractor and publish the
+      # result as a frozen (shareable) String for non-main Ractors. Call
+      # before spawning workers; every main-side resolution publishes too.
+      def publish_ractor_state!
+        return unless Ractor.current == Ractor.main
+
+        resolved_data_dir
+        nil
       end
 
       private
 
       def data_dir
         resolved_data_dir or raise Error, MISSING_DATA_MESSAGE
+      end
+
+      def resolve_data_dir
+        dir = check_candidate(@data_path) ||
+          check_candidate(shipped_data_path) ||
+          check_candidate(ENV["RHOELLA_PUNCTUATION_DATA"])
+        @shared_data_dir = dir.freeze if dir
+        dir
+      end
+
+      # The module's memo store: the main Ractor keeps it in a module
+      # ivar, a non-main Ractor in a Thread-local slot (module ivars are
+      # not readable nor writable from worker Ractors).
+      def memo(key)
+        store = if Ractor.current == Ractor.main
+                  @memo ||= {}
+                else
+                  Thread.current[:rhoella_punctuation_memo] ||= {}
+                end
+        return store[key] if store.key?(key)
+
+        store[key] = yield
       end
 
       def check_candidate(candidate)
@@ -233,12 +271,13 @@ module Rhoella
 
       # The seal: {locale => {"file" => …, "sha256" => …}}, plus the schema tag.
       def manifest
-        (@manifests ||= {})[data_dir] ||=
+        memo(:manifests) { {} }[data_dir] ||=
           JSON.parse(File.read(File.join(data_dir, "manifest.json")))
       end
 
       def load_profile(key)
-        ((@profiles ||= {})[data_dir] ||= {})[key] ||= begin
+        profiles = memo(:profiles) { {} }
+        (profiles[data_dir] ||= {})[key] ||= begin
           entry = manifest.dig("profiles", key)
           raise Error, "profile #{key.inspect} is not in the seal" unless entry
 
@@ -385,14 +424,14 @@ module Rhoella
       # The seal's legacy map: {legacy tag => profile key}, part of the
       # sealed data (a retirement is a re-seal, never a code change).
       def legacy_map
-        (@legacy_map ||= {})[data_dir] ||= manifest["legacy"] || {}
+        memo(:legacy_map) { {} }[data_dir] ||= manifest["legacy"] || {}
       end
 
       # The language-level alias: a BCP-47 primary tag (ja, zh, en) to the
       # profile's ISO 639-2/3 languageCode (jpn, zho, eng), read off the
       # verified profiles' own aliases.
       def language_aliases
-        (@language_aliases ||= {})[data_dir] ||= locales.each_with_object({}) do |key, map|
+        memo(:language_aliases) { {} }[data_dir] ||= locales.each_with_object({}) do |key, map|
           profile = load_profile(key)
           profile["aliases"].to_a.each do |tag|
             primary = tag.tr("_", "-").split("-").first

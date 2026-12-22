@@ -167,8 +167,12 @@ module Rhoella
     end
 
     def reset!
-      @root_path = nil
-      @comparators = nil
+      if Ractor.current == Ractor.main
+        @memo = {}
+      else
+        Thread.current[:rhoella_collation_memo] = {}
+      end
+      nil
     end
 
     def comparator
@@ -176,7 +180,7 @@ module Rhoella
     end
 
     def comparators
-      @comparators ||= {}
+      memo(:comparators) { {} }
     end
 
     def root_data
@@ -219,7 +223,7 @@ module Rhoella
     end
 
     def manifest(dir)
-      (@manifests ||= {})[dir] ||= JSON.parse(File.read(File.join(dir, "manifest.json")))
+      memo(:manifests) { {} }[dir] ||= JSON.parse(File.read(File.join(dir, "manifest.json")))
     end
 
     # Locale resolution: exact key first, then subtags stripped from the
@@ -262,9 +266,47 @@ module Rhoella
     # when nothing resolves. Memoized per resolution (reset! clears it):
     # the native engine resolves it before every bound call.
     def resolved_root_path
-      @root_path ||= check_root_candidate(@data_path) ||
+      memo(:root_path) do
+        if Ractor.current == Ractor.main
+          resolve_root_path
+        else
+          # A worker may not touch RubyGems or $LOAD_PATH: it reads the
+          # frozen path the main Ractor published on resolution.
+          @shared_root_path
+        end
+      end
+    end
+
+    # Resolve the root table path in the main Ractor and publish the
+    # result as a frozen (shareable) String for non-main Ractors. Call
+    # before spawning workers; every main-side resolution publishes too.
+    def publish_ractor_state!
+      return unless Ractor.current == Ractor.main
+
+      resolved_root_path
+      nil
+    end
+
+    def resolve_root_path
+      path = check_root_candidate(@data_path) ||
         check_root_candidate(gem_data_path) ||
         check_root_candidate(ENV["RHOELLA_COLLATION_DATA"])
+      @shared_root_path = path.freeze if path
+      path
+    end
+
+    # The module's memo store: the main Ractor keeps it in a module
+    # ivar, a non-main Ractor in a Thread-local slot (module ivars are
+    # not readable nor writable from worker Ractors).
+    def memo(key)
+      store = if Ractor.current == Ractor.main
+                @memo ||= {}
+              else
+                Thread.current[:rhoella_collation_memo] ||= {}
+              end
+      return store[key] if store.key?(key)
+
+      store[key] = yield
     end
 
     def sealed_package_dir(root_json_path)

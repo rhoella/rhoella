@@ -539,6 +539,20 @@ module Rhoella
                locale.to_s, use_isolating)
       end
 
+      # Seed the native core and publish every surface's resolved package
+      # directory for non-main Ractors. Call in the main Ractor before
+      # spawning worker Ractors.
+      def publish_ractor_state!
+        return unless Ractor.current == Ractor.main
+
+        Rhoella::Cldr.publish_ractor_state!
+        Rhoella::Punctuation.publish_ractor_state!
+        Rhoella::Collation.publish_ractor_state!
+        seed(Rhoella::Cldr)
+        seed(Rhoella::Collation)
+        nil
+      end
+
       private
 
       def cldr
@@ -560,6 +574,10 @@ module Rhoella
       # the core's set_data_dir drops every cache, and an unresolved
       # surface leaves the core to its own ENV arm (or its own error).
       def seed(mod)
+        # Only the main Ractor seeds the core: the data dir is a process-
+        # wide setting and a worker cannot touch the module ivars.
+        return if Ractor.current != Ractor.main
+
         dir = mod.resolved_package_dir
         set_data_dir(dir) if dir && dir != @core_data_dir
       end
