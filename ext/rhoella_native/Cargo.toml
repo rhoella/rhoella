@@ -9,8 +9,5 @@ crate-type = ["cdylib"]
 
 [dependencies]
 magnus = "0.9"
-# rb-sys has no precompiled stable-API bindings for Ruby 4.1 yet; the
-# compiled fallback builds them from the installed Ruby headers.
-rb-sys = { version = "0.9", features = ["stable-api-compiled-fallback"] }
 rhoella = "0.3.59"
 serde_json = "1"
