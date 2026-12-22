@@ -409,7 +409,8 @@ and the shared GC (the ruby/ruby Bug #22075 / #21200 class, still
 reproducible on 4.0.7 and 4.0.10 with the native extension unloaded),
 independent of the engine — sequential workers are unaffected. Ruby
 4.1's per-Ractor GC fixes it (verified on 4.1.0-preview1: 24/24 clean
-runs of the stress that aborts 4.0.x in a majority of runs).
+runs of the stress that aborts 4.0.x in a majority of runs). Reproduce
+with `bundle exec ruby tools/ractor_stress.rb`.
 
 ## Runtimes
 
