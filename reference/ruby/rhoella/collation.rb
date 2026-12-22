@@ -16,7 +16,6 @@
 
 require "digest"
 require "json"
-require "unicode_normalize/normalize"
 
 module Rhoella
   module Collation
@@ -24,6 +23,8 @@ module Rhoella
       "(or set RHOELLA_COLLATION_DATA, or pass Rhoella::Collation.data_path = ...)".freeze
 
     class Error < StandardError; end
+
+    autoload :NFD_DECOMPOSITIONS, "rhoella/collation_nfd"
 
     # UTS#10 Table 16 implicit weights (two collation elements
     # [.AAAA.0020.0002][.BBBB.0000.0000]) for codepoints the table does
@@ -65,29 +66,32 @@ module Rhoella
        { "p" => bbbb, "s" => 0x0000, "t" => 0x0000, "v" => 0 }]
     end
 
+    # Per-codepoint canonical decomposition (NFD's expansion half, no
+    # reordering) — the reference comparator's Ractor-safe normalization
+    # (rhoella/rhoella#301): Hangul syllables algorithmically (UAX #15),
+    # every other decomposable code point from the baked shareable
+    # table; code points without a decomposition (surrogates included)
+    # decompose to themselves. Pure data, no shared cache — safe from a
+    # non-main Ractor.
+    def decompose_codepoint(cp)
+      if cp.between?(0xAC00, 0xD7A3)
+        index = cp - 0xAC00
+        t_index = index % 28
+        lead = 0x1100 + index / 588
+        vowel = 0x1161 + (index % 588) / 28
+        t_index.zero? ? [lead, vowel] : [lead, vowel, 0x11A7 + t_index]
+      else
+        NFD_DECOMPOSITIONS[cp] || [cp]
+      end
+    end
+
     # The comparator for a locale (rhoella#38): the locale's baked
     # tailoring resolved through the subtag ladder onto the root table —
     # fallback = root (a locale without a baked tailoring sorts by
     # root), loud only when a baked tailoring is corrupt. The root
     # comparator when `locale` is nil.
     def for_locale(locale = nil)
-      ensure_reference_ractor_safe!
       comparators[locale&.to_s] ||= Comparator.new(root_data, tailoring: tailoring_for(locale))
-    end
-
-    # The reference comparator's per-codepoint NFD calls
-    # String#unicode_normalize, whose Ruby implementation keeps a mutable
-    # global cache (UnicodeNormalize::NF_HASH_D / NF_HASH_C behind
-    # unfrozen REGEXP_* constants): a non-main Ractor cannot read it and
-    # raises a bare Ractor::IsolationError from inside the normalizer.
-    # The native comparator is the worker-safe engine — fail loud and
-    # named instead (rhoella/rhoella#301).
-    def ensure_reference_ractor_safe!
-      return if Ractor.current == Ractor.main
-
-      raise Error, "the reference collation comparator cannot run in a non-main Ractor " \
-        "(String#unicode_normalize's caches are not Ractor-safe) — " \
-        "the native comparator is the worker-safe engine"
     end
 
     # --- runtime collation options (rhoella/rhoella#270) -----------------
@@ -441,11 +445,7 @@ module Rhoella
       # ccc 0
       def decompose(cp)
         @decompose ||= {}
-        @decompose[cp] ||= begin
-          s = [cp].pack("U*")
-          cps = s.valid_encoding? ? s.unicode_normalize(:nfd).each_codepoint.to_a : [cp]
-          cps
-        end
+        @decompose[cp] ||= Collation.decompose_codepoint(cp)
       end
 
       def implicit_weights(cp)

@@ -396,12 +396,12 @@ the native collation comparator (`Rhoella::Collation.compare` / `sort_key` /
 without a prior `publish_ractor_state!` raises the same loud missing-package
 `CldrError` as the main Ractor.
 
-The reference (pure-Ruby) collation comparator cannot run in a worker:
-its canonical decomposition calls `String#unicode_normalize`, whose Ruby
-implementation keeps a mutable global cache that a non-main Ractor cannot
-read. In a worker without the native comparator, `Rhoella::Collation`
-raises `Rhoella::Collation::Error` naming the native comparator as the
-worker-safe engine (rhoella/rhoella#301).
+Both collation engines run in workers: the native comparator, and the
+reference (pure-Ruby) comparator, which canonically decomposes with a
+baked shareable table (`Rhoella::Collation::NFD_DECOMPOSITIONS` plus the
+UAX #15 Hangul algorithm) instead of `String#unicode_normalize` — Ruby's
+implementation of that method keeps a mutable global cache a non-main
+Ractor cannot read (rhoella/rhoella#301).
 
 ## Runtimes
 

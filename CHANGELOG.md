@@ -4,6 +4,10 @@ Every notable change is documented here, newest first. The GitHub
 Release objects are the canonical record — this file mirrors them
 (rhoella/rhoella).
 
+## [v0.3.67](https://github.com/rhoella/rhoella/releases/tag/v0.3.67) — 2026-12-22
+
+The reference (pure-Ruby) collation comparator works in non-main Ractors (rhoella/rhoella#301): its per-codepoint canonical decomposition no longer calls `String#unicode_normalize` — whose Ruby implementation keeps a mutable global cache a non-main Ractor cannot read — a baked shareable table `Rhoella::Collation::NFD_DECOMPOSITIONS` (2,081 canonical decompositions) plus the UAX #15 Hangul algorithm reproduce `unicode_normalize(:nfd)` for every code point (verified across the whole 0x110000 range), so `Rhoella::Collation.compare` / `sort_key` / `search` run in workers under `RHOELLA_ENGINE=ruby` too (the 0.3.66 named-error guard is replaced by the working engine). `spec/ractor_spec.rb` is a full Ractor suite: a 106-probe worker-vs-main parity sweep (Fluent formatting and the function registry, ~70 CLDR locale surfaces, punctuation, collation, MessageFormat 2, CST), the reference comparator in a worker, the decomposition-table parity, and four concurrent workers.
+
 ## [v0.3.66](https://github.com/rhoella/rhoella/releases/tag/v0.3.66) — 2026-12-22
 
 Ractor follow-ups (rhoella/rhoella#300, rhoella/rhoella#301, rhoella/rhoella#302): `Rhoella.mf2_format` works in non-main Ractors — `Rhoella::MF2::DEFAULT_FUNCTIONS`'s `"string"` lambda is shareable, so the table is a shareable constant and the worker no longer hits `Ractor::IsolationError` on the constant read (`spec/ractor_spec.rb` now probes MF2); the reference (pure-Ruby) collation comparator raises a named `Rhoella::Collation::Error` in a worker Ractor naming the native comparator as the worker-safe engine — its `String#unicode_normalize` call keeps a mutable global cache a non-main Ractor cannot read (previously a bare `Ractor::IsolationError` from inside the normalizer) — with a reference-only worker spec; the README gains a Ractors section (`Rhoella.publish_ractor_state!` and the worker contract).
