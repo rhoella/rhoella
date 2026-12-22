@@ -4,6 +4,10 @@ Every notable change is documented here, newest first. The GitHub
 Release objects are the canonical record — this file mirrors them
 (rhoella/rhoella).
 
+## [v0.3.72](https://github.com/rhoella/rhoella/releases/tag/v0.3.72) — 2026-12-22
+
+Ruby 4.1 platform gems (rhoella/rhoella#319): the release cross-gem build now includes Ruby 4.1 alongside 3.2–4.0 — `RUBY_CC_VERSION: "4.1.0:4.0.7:3.4.11:3.3.12:3.2.11"` with the `1.13.0.rc2` dock image tag (rb_sys 0.9.130 pins rake-compiler-dock 1.12.0, whose cross-rubies map and image have no Ruby 4.1; rb-sys-dock reads RUBY_CC_VERSION directly when `--ruby-versions` is omitted, and the `tag` selects the 1.13.0.rc2 image). The extension's stable-API compiled fallback is set in `extconf.rb` (`use_stable_api_compiled_fallback = true`, the rb_sys/mkmf seam) instead of the rb-sys Cargo feature; the direct cargo builds in CI and fuzz carry `RB_SYS_STABLE_API_COMPILED_FALLBACK=1`. Drop both when a stable rb_sys ships a 4.1-capable dock.
+
 ## [v0.3.71](https://github.com/rhoella/rhoella/releases/tag/v0.3.71) — 2026-12-22
 
 The Ractor spec un-gated (rhoella/rhoella#306): with the 0.3.70 shareable-Method workaround, `spec/ractor_spec.rb` now runs the concurrent-workers example (four parallel worker Ractors, all equal to main) on every supported Ruby — the Ruby 4.1+ skip is gone (verified 6/6 runs on 4.0.7). `tools/ractor_stress.rb` is the regression stress for the workaround (clean on 4.0.x since 0.3.70; before it aborted), and its header says so. Spec/docs only — no library change.

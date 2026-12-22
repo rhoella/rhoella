@@ -20,4 +20,7 @@ require "rb_sys/mkmf"
 
 create_rust_makefile("rhoella/rhoella_native") do |rust|
   rust.profile = ENV.fetch("RB_SYS_CARGO_PROFILE", :dev).to_sym
+  # Ruby 4.1 has no Rust stable-API implementation in rb-sys yet; the
+  # compiled fallback builds the bindings from the installed Ruby headers.
+  rust.use_stable_api_compiled_fallback = true
 end
