@@ -404,9 +404,12 @@ implementation of that method keeps a mutable global cache a non-main
 Ractor cannot read (rhoella/rhoella#301).
 
 Parallel worker Ractors on CRuby 4.0 can abort the interpreter in a
-fraction of runs: an open runtime heap-corruption bug under parallel
-Ractors and the shared GC (ruby/ruby Bug #22075), independent of the
-engine — sequential workers are unaffected.
+fraction of runs: a runtime heap-corruption bug under parallel Ractors
+and the shared GC (the ruby/ruby Bug #22075 / #21200 class, still
+reproducible on 4.0.7 and 4.0.10 with the native extension unloaded),
+independent of the engine — sequential workers are unaffected. Ruby
+4.1's per-Ractor GC fixes it (verified on 4.1.0-preview1: 24/24 clean
+runs of the stress that aborts 4.0.x in a majority of runs).
 
 ## Runtimes
 

@@ -4,6 +4,10 @@ Every notable change is documented here, newest first. The GitHub
 Release objects are the canonical record — this file mirrors them
 (rhoella/rhoella).
 
+## [v0.3.69](https://github.com/rhoella/rhoella/releases/tag/v0.3.69) — 2026-12-22
+
+Ractor parallelism works on Ruby 4.1 (rhoella/rhoella#306): the CRuby 4.0 heap corruption under parallel Ractors is fixed by Ruby 4.1's per-Ractor GC — verified on 4.1.0-preview1 with the same 4-worker stress that aborts Ruby 4.0.7 / 4.0.10 in a majority of runs (24/24 clean on 4.1 vs ~60% aborts on 4.0; the abort reproduces with the native extension unloaded, so it is the runtime, not the engine). `spec/ractor_spec.rb` gains a concurrent-workers example (four parallel workers, all equal to main) that runs on Ruby 4.1+ and skips with the reason on 4.0; the README Ractors section notes the 4.1 fix.
+
 ## [v0.3.68](https://github.com/rhoella/rhoella/releases/tag/v0.3.68) — 2026-12-22
 
 The Ractor surface sweep covers the whole public surface: `RactorSurfaceProbes.run` in `spec/ractor_spec.rb` grows from 106 to 133 worker-vs-main parity probes — the remaining CLDR methods (`character_fallback`, `character_label` / `character_label_pattern`, `code_pattern`, `context_transform`, `coordinate_unit_name` / `coordinate_unit_pattern`, `date_interval_pattern`, `day_period`, `interval_format_fallback`, `subdivision_alias` / `subdivision_contains` / `subdivision_container` / `subdivision_containment`, `territory_containment` / `territory_contains` / `territory_containers`, `typographic_name`, `unit_compound_pattern`, `unit_preference`, `unit_sequence`), `Rhoella.punctuation` variants and `Rhoella::Punctuation.resolve`, `Rhoella::CST::Stream` (feed/finish), `Rhoella::Bundle#register`, and the `Rhoella.format` / `NUMBER` option forms. Spec-only change (no library code changed).

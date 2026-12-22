@@ -337,16 +337,29 @@ RSpec.describe "Rhoella from a non-main Ractor" do
     expect(worker).to eq(main)
   end
 
-  # Parallel worker Ractors are left out of the suite: CRuby 4.0 has an open
-  # heap-corruption bug under parallel Ractors + the shared GC (ruby/ruby
-  # Bug #22075, heap-use-after-free in rb_vm_ci_lookup) that aborts the
-  # interpreter in a fraction of runs whatever the workload. Repeated
-  # sequential workers exercise the per-Ractor state without it.
+  # Parallel worker Ractors abort the interpreter on CRuby 4.0 (heap
+  # corruption under parallel Ractors + the shared GC — ruby/ruby Bug
+  # #22075's class, still reproducible on 4.0.7 / 4.0.10 with the native
+  # extension unloaded; tracked in rhoella/rhoella#306). Ruby 4.1's
+  # per-Ractor GC fixes it: the concurrent example below runs there, and
+  # repeated sequential workers exercise the per-Ractor state on every Ruby.
   it "serves repeated worker Ractors sequentially" do
     main = RactorSurfaceProbes.run
     3.times do
       worker = ractor_value(proc { RactorSurfaceProbes.run })
       expect(worker).to eq(main)
     end
+  end
+
+  it "runs the surface concurrently in four worker Ractors on Ruby 4.1+" do
+    if Gem::Version.new(RUBY_VERSION) < Gem::Version.new("4.1")
+      skip "CRuby 4.0 aborts under parallel Ractors (shared-GC heap corruption, " \
+        "rhoella/rhoella#306); fixed by Ruby 4.1's per-Ractor GC"
+    end
+    main = RactorSurfaceProbes.run
+    workers = Array.new(4) { Ractor.new { RactorSurfaceProbes.run } }
+    results = workers.map { |r| Timeout.timeout(180) { defined?(Ractor::Port) ? r.value : r.take } }
+    expect(results.uniq.size).to eq(1)
+    expect(results.first).to eq(main)
   end
 end
