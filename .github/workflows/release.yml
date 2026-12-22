@@ -248,19 +248,20 @@ jobs:
           ruby-version: "3.4"
 
       # Ruby 4.1 platform gems: rb_sys 0.9.130 pins rake-compiler-dock 1.12.0,
-      # whose cross-rubies map and image have no Ruby 4.1. The 1.13.0.rc2
-      # image carries 4.1.0. Pass its ruby set via RUBY_CC_VERSION, which
-      # rb-sys-dock reads directly when --ruby-versions is omitted (the
-      # --ruby-versions resolver would read the pinned 1.12.0 map and reject
-      # 4.1), and select the image with tag. Drop this when a stable rb_sys
-      # ships a 4.1-capable dock.
+      # whose cross-rubies map and image have no Ruby 4.1. The rc2 dock image
+      # is published in the rbsys/* repositories as
+      # `docker-rake-compiler-dock-1.13` and carries 4.1.0. Pass its ruby set
+      # via RUBY_CC_VERSION, which rb-sys-dock reads directly when
+      # --ruby-versions is omitted (the --ruby-versions resolver would read
+      # the pinned 1.12.0 map and reject 4.1), and select the image with tag.
+      # Drop this when a stable rb_sys ships a 4.1-capable dock.
       - uses: oxidize-rb/actions/cross-gem@ec90b4aa48795518d79be3f5cc478d1d7ccd02a8 # v1.5.0
         env:
           RUBY_CC_VERSION: "4.1.0:4.0.7:3.4.11:3.3.12:3.2.11"
         id: cross-gem
         with:
           platform: ${{ matrix.ruby-platform }}
-          tag: "1.13.0.rc2"
+          tag: "docker-rake-compiler-dock-1.13"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: cross-gem-${{ matrix.ruby-platform }}
