@@ -26,4 +26,22 @@ create_rust_makefile("rhoella/rhoella_native") do |rust|
   # from build scripts in a cross build (--target); the env var reaches them.
   rust.use_stable_api_compiled_fallback = true
   rust.env["RB_SYS_STABLE_API_COMPILED_FALLBACK"] = "1"
+
+  # The rb-sys darwin dock images ship the osxcross tool wrappers as
+  # shebang-less scripts: rb-sys-build's tool probe (Command::spawn) cannot
+  # start them and falls back to the host `cc`, so the compiled-API archive
+  # is built for the host arch and the Mach-O link with -undefined
+  # dynamic_lookup silently drops it (undefined impl_* symbols, rhoella#333).
+  # Route the darwin cross wrappers through `sh`.
+  target = ENV["CARGO_BUILD_TARGET"] || ENV["RUST_TARGET"]
+  if target&.include?("apple-darwin")
+    slug = target.tr("-", "_")
+    { "CC" => ENV["CC_#{slug}"], "AR" => ENV["AR_#{slug}"] }.each do |tool, wrapper|
+      next if wrapper.nil? || wrapper.empty?
+      path = ENV.fetch("PATH", "").split(File::PATH_SEPARATOR)
+                .map { |dir| File.join(dir, wrapper) }
+                .find { |candidate| File.file?(candidate) && File.executable?(candidate) } || wrapper
+      rust.env[tool] = "sh #{path}"
+    end
+  end
 end
