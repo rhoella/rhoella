@@ -1,13 +1,14 @@
 # frozen_string_literal: true
 
-# Ractor stress — the parallel-Ractor reproduction for CRuby 4.0
-# (rhoella/rhoella#306): four worker Ractors run a small pure-Ruby
-# rhoella workload (Fluent formatting, CLDR surfaces, collation, MF2,
-# CST). On CRuby 4.0.x this aborts the interpreter in a majority of runs
-# — heap corruption under parallel Ractors and the shared GC (the
-# ruby/ruby Bug #21200 class); on Ruby 4.1 (per-Ractor GC) it is clean.
-# The abort reproduces with the native extension unloaded, so it is the
-# runtime, not the engine.
+# Ractor stress — four worker Ractors run a small pure-Ruby rhoella
+# workload (Fluent formatting, CLDR surfaces, collation, MF2, CST).
+# Before 0.3.70 this aborted CRuby 4.0 in a majority of runs — heap
+# corruption under parallel Ractors and the shared GC (the ruby/ruby
+# Bug #21200 class; it reproduced with the native extension unloaded):
+# the trigger was calling a shareable Proc (lambda) concurrently
+# (rhoella/rhoella#306). Since 0.3.70 the builtins are shareable Method
+# objects and this is the regression stress: clean on 4.0.x, and Ruby
+# 4.1 (per-Ractor GC) is clean either way.
 #
 #   bundle exec ruby tools/ractor_stress.rb        # 80 loops per worker
 #   bundle exec ruby tools/ractor_stress.rb 20     # fewer loops
