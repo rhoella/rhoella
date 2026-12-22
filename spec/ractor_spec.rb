@@ -56,4 +56,43 @@ RSpec.describe "Rhoella from a non-main Ractor" do
     expect(got[2]).to eq(-1) unless got[2] == :reference
     expect(got[3]).to eq("1,234.5")
   end
+
+  it "serves MessageFormat 2 in a worker Ractor (rhoella/rhoella#300)" do
+    probe = proc do
+      begin
+        [:ok,
+         Rhoella.mf2_format("Hello { $name }", { "name" => "x" }, locale: "en"),
+         Rhoella.mf2_format("{ $n :number }", { "n" => "1234.5" }, locale: "en"),
+         Rhoella.mf2_format("{ $name :string }", { "name" => "x" }, locale: "en")]
+      rescue Exception => e
+        [:err, e.class.name, e.message]
+      end
+    end
+    got = ractor_value(probe)
+    expect(got[0]).to eq(:ok), got.inspect
+    expect(got[1]).to eq("Hello x")
+    expect(got[2]).to eq("1,234.5")
+    expect(got[3]).to eq("x")
+  end
+
+  it "raises a named error for the reference collation comparator in a worker (rhoella/rhoella#301)" do
+    previous = ENV["RHOELLA_ENGINE"]
+    ENV["RHOELLA_ENGINE"] = "ruby"
+    probe = proc do
+      begin
+        Rhoella::Collation.compare("a", "b", locale: "en")
+        [:ok]
+      rescue Rhoella::Collation::Error => e
+        [:error, e.message]
+      rescue Exception => e
+        [:raised, e.class.name, e.message]
+      end
+    end
+    got = ractor_value(probe)
+    expect(got[0]).to eq(:error), got.inspect
+    expect(got[1]).to include("non-main Ractor")
+    expect(got[1]).to include("native comparator")
+  ensure
+    ENV["RHOELLA_ENGINE"] = previous
+  end
 end

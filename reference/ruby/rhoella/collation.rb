@@ -71,7 +71,23 @@ module Rhoella
     # root), loud only when a baked tailoring is corrupt. The root
     # comparator when `locale` is nil.
     def for_locale(locale = nil)
+      ensure_reference_ractor_safe!
       comparators[locale&.to_s] ||= Comparator.new(root_data, tailoring: tailoring_for(locale))
+    end
+
+    # The reference comparator's per-codepoint NFD calls
+    # String#unicode_normalize, whose Ruby implementation keeps a mutable
+    # global cache (UnicodeNormalize::NF_HASH_D / NF_HASH_C behind
+    # unfrozen REGEXP_* constants): a non-main Ractor cannot read it and
+    # raises a bare Ractor::IsolationError from inside the normalizer.
+    # The native comparator is the worker-safe engine — fail loud and
+    # named instead (rhoella/rhoella#301).
+    def ensure_reference_ractor_safe!
+      return if Ractor.current == Ractor.main
+
+      raise Error, "the reference collation comparator cannot run in a non-main Ractor " \
+        "(String#unicode_normalize's caches are not Ractor-safe) — " \
+        "the native comparator is the worker-safe engine"
     end
 
     # --- runtime collation options (rhoella/rhoella#270) -----------------
