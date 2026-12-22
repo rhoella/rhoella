@@ -57,7 +57,7 @@ module Rhoella
     end
 
     DEFAULT_FUNCTIONS = {
-      "string" => Ractor.make_shareable(method(:string_function)),
+      "string" => Rhoella.shareable_callable(:string_function, self),
       "number" => Functions::NUMBER,
       "spellout" => Functions::SPELLOUT,
       "ordinal" => Functions::ORDINAL

@@ -15,6 +15,21 @@ module Rhoella
   # mismatch against the manifest seal) — loud, never silently wrong.
   class CldrError < Error; end
 
+  # A function callable frozen/shareable for Ractors. Ruby 4.0+ can
+  # share a Method object; earlier Rubies reject it with Ractor::Error,
+  # and the CRuby 4.0 parallel-Ractor abort that motivated Method
+  # wrappers (rhoella/rhoella#306) is a 4.0 defect, so they keep a
+  # shareable lambda.
+  def self.shareable_callable(name, owner = self)
+    Ractor.make_shareable(owner.method(name))
+  rescue Ractor::Error
+    key = name.to_sym
+    mod = owner
+    Ractor.make_shareable(
+      lambda { |*args, **opts| mod.__send__(key, *args, **opts) },
+    )
+  end
+
   # The default function registry a Bundle starts with: the ISO-style
   # set the fleet needs first. Registration is explicit — a Bundle's
   # registry is the ONLY source of function behavior (the resolver has
@@ -82,7 +97,7 @@ module Rhoella
       end
       "#{sign}#{int_str}#{frac_str.empty? ? "" : "#{decimal}#{frac_str}"}"
     end
-    NUMBER = Ractor.make_shareable(method(:number))
+    NUMBER = Rhoella.shareable_callable(:number, self)
 
     # SPELLOUT: RBNF-backed number spelling over the sealed CLDR
     # package — `SPELLOUT($n, locale: "ja", ruleset: "spellout-cardinal")`.
@@ -100,7 +115,7 @@ module Rhoella
                     locale: opts.fetch("locale", "en-US"),
                     ruleset: opts.fetch("ruleset", "spellout-cardinal"))
     end
-    SPELLOUT = Ractor.make_shareable(method(:spellout))
+    SPELLOUT = Rhoella.shareable_callable(:spellout, self)
 
     # ORDINAL: the spellout-ordinal surface ("1st"→"first", ja "第…"),
     # defaulting to the locale's citation ordinal role; per-label key
@@ -112,7 +127,7 @@ module Rhoella
                    locale: opts.fetch("locale", "en-US"),
                    ruleset: opts.fetch("ruleset", "spellout-ordinal"))
     end
-    ORDINAL = Ractor.make_shareable(method(:ordinal))
+    ORDINAL = Rhoella.shareable_callable(:ordinal, self)
 
     # LIST: fluent's list-conjunction builtin over the baked CLDR
     # listPatterns — `LIST($items, conj: "and"/"or"/"unit")` joins
@@ -128,7 +143,7 @@ module Rhoella
                 conj: opts.fetch("conj", "and"),
                 style: opts.fetch("style", "standard"))
     end
-    LIST = Ractor.make_shareable(method(:list))
+    LIST = Rhoella.shareable_callable(:list, self)
 
     def self.digits(option)
       Integer(option.to_s) if option.to_s.match?(/\A-?\d+\z/)
