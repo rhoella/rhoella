@@ -48,10 +48,16 @@ module Rhoella
     end
 
     # The table must stay shareable: a non-main Ractor cannot read a
-    # non-shareable constant (the #298 Functions lambdas are shareable;
-    # the "string" lambda is wrapped the same way — rhoella/rhoella#300).
+    # non-shareable constant. The "string" function is a module method
+    # wrapped as a shareable Method object — a shareable Proc called
+    # concurrently from several Ractors aborts CRuby 4.0
+    # (rhoella/rhoella#306); the Functions builtins are the same.
+    def self.string_function(value, **_options)
+      value.to_s
+    end
+
     DEFAULT_FUNCTIONS = {
-      "string" => Ractor.make_shareable(->(value, **_options) { value.to_s }),
+      "string" => Ractor.make_shareable(method(:string_function)),
       "number" => Functions::NUMBER,
       "spellout" => Functions::SPELLOUT,
       "ordinal" => Functions::ORDINAL

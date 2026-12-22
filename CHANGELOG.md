@@ -4,6 +4,10 @@ Every notable change is documented here, newest first. The GitHub
 Release objects are the canonical record — this file mirrors them
 (rhoella/rhoella).
 
+## [v0.3.70](https://github.com/rhoella/rhoella/releases/tag/v0.3.70) — 2026-12-22
+
+Parallel Ractor workers work on Ruby 4.0 (rhoella/rhoella#306): the abort came from calling the shareable builtin lambdas — a shareable Proc called concurrently from several Ractors hits a CRuby 4.0 memory-corruption defect (`Ractor.make_shareable(lambda { \|s\| s.sub(/0+\z/, "") })` from 4 Ractors aborts; the same call via a module method or a shareable `Method` does not). `Rhoella::Functions::NUMBER` / `SPELLOUT` / `ORDINAL` / `LIST` and MF2's `"string"` function are now module methods wrapped as shareable `Method` objects (`Ractor.make_shareable(method(:number))`) — same `.call(value, **opts)` interface, shareable table. After the change the 4-worker stress that aborted ~60% of runs is 6/6 clean on 4.0.7 and the gsub-only probe set 4/4 (was 4/4 aborts); Ruby 4.1 (per-Ractor GC) needs no workaround. The workaround is tracked for reversion in rhoella/rhoella#315 once Ruby ships the fix.
+
 ## [v0.3.69](https://github.com/rhoella/rhoella/releases/tag/v0.3.69) — 2026-12-22
 
 Ractor parallelism works on Ruby 4.1 (rhoella/rhoella#306): the CRuby 4.0 heap corruption under parallel Ractors is fixed by Ruby 4.1's per-Ractor GC — verified on 4.1.0-preview1 with the same 4-worker stress that aborts Ruby 4.0.7 / 4.0.10 in a majority of runs (24/24 clean on 4.1 vs ~60% aborts on 4.0; the abort reproduces with the native extension unloaded, so it is the runtime, not the engine). `spec/ractor_spec.rb` gains a concurrent-workers example (four parallel workers, all equal to main) that runs on Ruby 4.1+ and skips with the reason on 4.0; the README Ractors section notes the 4.1 fix.
