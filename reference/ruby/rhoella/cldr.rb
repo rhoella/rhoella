@@ -71,17 +71,11 @@ module Rhoella
       # Clear resolution and the caches derived from it (hosts/tests
       # manipulating ENV call this; data_path= does it internally).
       def reset!
-        @data_dir = nil
-        @calendar_locales = nil
-        @list_locales = nil
-        @rbnf_locales = nil
-        @unit_locales = nil
-        @currency_locales = nil
-        @date_format_locales = nil
-        @date_field_locales = nil
-        @date_intervals_locales = nil
-        @time_zone_locales = nil
-        @groups = nil
+        if Ractor.current == Ractor.main
+          @memo = {}
+        else
+          Thread.current[:rhoella_cldr_memo] = {}
+        end
         nil
       end
 
@@ -960,9 +954,11 @@ module Rhoella
       end
 
       def person_name_locales
-        @person_name_locales ||= manifest["artifacts"].keys
-                                          .grep(%r{\Aperson-names/(.+)\.json\z}) { Regexp.last_match(1) }
-                                          .reject { |key| key == "manifest" }
+        memo(:person_name_locales) do
+          manifest["artifacts"].keys
+          .grep(%r{\Aperson-names/(.+)\.json\z}) { Regexp.last_match(1) }
+          .reject { |key| key == "manifest" }
+        end
       end
 
       # The Unicode locale extension (-u-) keywords of a locale id
@@ -1071,9 +1067,11 @@ module Rhoella
       end
 
       def annotation_derived_locales
-        @annotation_derived_locales ||= manifest["artifacts"].keys
-                                                .grep(%r{\Aannotations-derived/(.+)\.json\z}) { Regexp.last_match(1) }
-                                                .reject { |key| key == "manifest" }
+        memo(:annotation_derived_locales) do
+          manifest["artifacts"].keys
+          .grep(%r{\Aannotations-derived/(.+)\.json\z}) { Regexp.last_match(1) }
+          .reject { |key| key == "manifest" }
+        end
       end
 
       # The emoji annotation record for one emoji (rhoella/rhoella#239):
@@ -1106,9 +1104,11 @@ module Rhoella
       end
 
       def annotation_locales
-        @annotation_locales ||= manifest["artifacts"].keys
-                                          .grep(%r{\Aannotations/(.+)\.json\z}) { Regexp.last_match(1) }
-                                          .reject { |key| key == "manifest" }
+        memo(:annotation_locales) do
+          manifest["artifacts"].keys
+          .grep(%r{\Aannotations/(.+)\.json\z}) { Regexp.last_match(1) }
+          .reject { |key| key == "manifest" }
+        end
       end
 
       # The symbol tables for a calendar in a locale: months, days,
@@ -1265,9 +1265,11 @@ module Rhoella
       end
 
       def date_intervals_locales
-        @date_intervals_locales ||= manifest["artifacts"].keys
-                                       .grep(%r{\Adate-intervals/(.+)\.json\z}) { Regexp.last_match(1) }
-                                       .reject { |key| key == "manifest" }
+        memo(:date_intervals_locales) do
+          manifest["artifacts"].keys
+          .grep(%r{\Adate-intervals/(.+)\.json\z}) { Regexp.last_match(1) }
+          .reject { |key| key == "manifest" }
+        end
       end
 
       def delimiters(locale)
@@ -1278,15 +1280,19 @@ module Rhoella
       end
 
       def delimiters_locales
-        @delimiters_locales ||= manifest["artifacts"].keys
-                                   .grep(%r{\Adelimiters/(.+)\.json\z}) { Regexp.last_match(1) }
-                                   .reject { |key| key == "manifest" }
+        memo(:delimiters_locales) do
+          manifest["artifacts"].keys
+          .grep(%r{\Adelimiters/(.+)\.json\z}) { Regexp.last_match(1) }
+          .reject { |key| key == "manifest" }
+        end
       end
 
       def display_name_locales
-        @display_name_locales ||= manifest["artifacts"].keys
-                                         .grep(%r{\Adisplay-names/(.+)\.json\z}) { Regexp.last_match(1) }
-                                         .reject { |key| key == "manifest" }
+        memo(:display_name_locales) do
+          manifest["artifacts"].keys
+          .grep(%r{\Adisplay-names/(.+)\.json\z}) { Regexp.last_match(1) }
+          .reject { |key| key == "manifest" }
+        end
       end
 
       # ---- The unit vocabulary (the CLDR units baked into the package) --
@@ -1419,9 +1425,11 @@ module Rhoella
       end
 
       def unit_locales
-        @unit_locales ||= manifest["artifacts"].keys
-                            .grep(%r{\Aunits/(.+)\.json\z}) { Regexp.last_match(1) }
-                            .reject { |key| key == "manifest" }
+        memo(:unit_locales) do
+          manifest["artifacts"].keys
+          .grep(%r{\Aunits/(.+)\.json\z}) { Regexp.last_match(1) }
+          .reject { |key| key == "manifest" }
+        end
       end
 
       private def unit_form(form)
@@ -1508,9 +1516,11 @@ module Rhoella
       end
 
       def currency_locales
-        @currency_locales ||= manifest["artifacts"].keys
-                              .grep(%r{\Acurrencies/(.+)\.json\z}) { Regexp.last_match(1) }
-                              .reject { |key| key == "manifest" }
+        memo(:currency_locales) do
+          manifest["artifacts"].keys
+          .grep(%r{\Acurrencies/(.+)\.json\z}) { Regexp.last_match(1) }
+          .reject { |key| key == "manifest" }
+        end
       end
 
       private def currency_form(form)
@@ -1574,9 +1584,11 @@ module Rhoella
       end
 
       def date_format_locales
-        @date_format_locales ||= manifest["artifacts"].keys
-                                   .grep(%r{\Adate-formats/(.+)\.json\z}) { Regexp.last_match(1) }
-                                   .reject { |key| key == "manifest" }
+        memo(:date_format_locales) do
+          manifest["artifacts"].keys
+          .grep(%r{\Adate-formats/(.+)\.json\z}) { Regexp.last_match(1) }
+          .reject { |key| key == "manifest" }
+        end
       end
 
       # ---- The relative-date vocabulary (cldr-dates-full's fields) --
@@ -1632,9 +1644,11 @@ module Rhoella
       end
 
       def date_field_locales
-        @date_field_locales ||= manifest["artifacts"].keys
-                                  .grep(%r{\Adate-fields/(.+)\.json\z}) { Regexp.last_match(1) }
-                                  .reject { |key| key == "manifest" }
+        memo(:date_field_locales) do
+          manifest["artifacts"].keys
+          .grep(%r{\Adate-fields/(.+)\.json\z}) { Regexp.last_match(1) }
+          .reject { |key| key == "manifest" }
+        end
       end
 
       private def date_field_entry(field, locale)
@@ -1722,9 +1736,11 @@ module Rhoella
       end
 
       def time_zone_locales
-        @time_zone_locales ||= manifest["artifacts"].keys
-                                 .grep(%r{\Atime-zones/(.+)\.json\z}) { Regexp.last_match(1) }
-                                 .reject { |key| key == "manifest" }
+        memo(:time_zone_locales) do
+          manifest["artifacts"].keys
+          .grep(%r{\Atime-zones/(.+)\.json\z}) { Regexp.last_match(1) }
+          .reject { |key| key == "manifest" }
+        end
       end
 
       private def time_zone_width_kind(width, kind)
@@ -1850,9 +1866,25 @@ module Rhoella
       # this directory before a bound call, because the core itself
       # resolves only an explicit directory or the ENV variable.
       def resolved_package_dir
-        @data_dir ||= check_candidate(@data_path) ||
-          check_candidate(gem_data_path) ||
-          check_candidate(ENV["RHOELLA_CLDR_DATA"])
+        memo(:data_dir) do
+          if Ractor.current == Ractor.main
+            resolve_package_dir
+          else
+            # A worker may not touch RubyGems or $LOAD_PATH: it reads the
+            # frozen directory the main Ractor published on resolution.
+            @shared_package_dir
+          end
+        end
+      end
+
+      # Resolve the package directory in the main Ractor and publish the
+      # result as a frozen (shareable) String for non-main Ractors. Call
+      # before spawning workers; every main-side resolution publishes too.
+      def publish_ractor_state!
+        return unless Ractor.current == Ractor.main
+
+        resolved_package_dir
+        nil
       end
 
       private
@@ -1888,6 +1920,28 @@ module Rhoella
       # with the install hint when nothing resolves.
       def data_dir
         resolved_package_dir or raise CldrError, MISSING_PACKAGE_MESSAGE
+      end
+
+      def resolve_package_dir
+        dir = check_candidate(@data_path) ||
+          check_candidate(gem_data_path) ||
+          check_candidate(ENV["RHOELLA_CLDR_DATA"])
+        @shared_package_dir = dir.freeze if dir
+        dir
+      end
+
+      # The module's memo store: the main Ractor keeps it in a module
+      # ivar, a non-main Ractor in a Thread-local slot (module ivars are
+      # not readable nor writable from worker Ractors).
+      def memo(key)
+        store = if Ractor.current == Ractor.main
+                  @memo ||= {}
+                else
+                  Thread.current[:rhoella_cldr_memo] ||= {}
+                end
+        return store[key] if store.key?(key)
+
+        store[key] = yield
       end
 
       def check_candidate(candidate)
@@ -1937,13 +1991,14 @@ module Rhoella
       end
 
       def manifest
-        (@manifests ||= {})[data_dir] ||=
+        memo(:manifests) { {} }[data_dir] ||=
           JSON.parse(File.read(File.join(data_dir, "manifest.json")))
       end
 
       def load_artifact(path)
         dir = data_dir
-        ((@artifacts ||= {})[dir] ||= {})[path] ||= begin
+        artifacts = memo(:artifacts) { {} }
+        (artifacts[dir] ||= {})[path] ||= begin
           entry = manifest.dig("artifacts", path)
           raise CldrError, "artifact #{path.inspect} is not in the package manifest" unless entry
 
@@ -1973,17 +2028,23 @@ module Rhoella
       end
 
       def calendar_locales
-        @calendar_locales ||= manifest["artifacts"].keys
-                                   .grep(/\Acalendars\/(.+)\.json\z/) { Regexp.last_match(1) }
+        memo(:calendar_locales) do
+          manifest["artifacts"].keys
+          .grep(/\Acalendars\/(.+)\.json\z/) { Regexp.last_match(1) }
+        end
       end
 
       def list_locales
-        @list_locales ||= load_artifact("list-patterns.json")["locales"].keys
+        memo(:list_locales) do
+          load_artifact("list-patterns.json")["locales"].keys
+        end
       end
 
       def rbnf_locales
-        @rbnf_locales ||= manifest["artifacts"].keys
-                                .grep(/\Arbnf\/(.+)\.json\z/) { Regexp.last_match(1) }
+        memo(:rbnf_locales) do
+          manifest["artifacts"].keys
+          .grep(/\Arbnf\/(.+)\.json\z/) { Regexp.last_match(1) }
+        end
       end
 
       # RBNF rendering through the baked rules: the surface names map to
@@ -1995,7 +2056,8 @@ module Rhoella
         data = rbnf(locale) or raise CldrError, no_locale_message(locale, "rbnf")
         path = roles_and_groups(data, ruleset, role)
         group_name, set_name = path.split("/", 2)
-        group = (@groups ||= {})[[locale, group_name]] ||= Rbnf::Group.new(
+        groups = memo(:groups) { {} }
+        group = groups[[locale, group_name]] ||= Rbnf::Group.new(
           data[group_name], locale.to_s
         )
         group.format_number(number, set_name)
