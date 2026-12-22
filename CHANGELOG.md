@@ -4,6 +4,10 @@ Every notable change is documented here, newest first. The GitHub
 Release objects are the canonical record — this file mirrors them
 (rhoella/rhoella).
 
+## [v0.3.75](https://github.com/rhoella/rhoella/releases/tag/v0.3.75) — 2026-12-23
+
+The Darwin Ruby 4.1 platform gems work (rhoella/rhoella#333): the 0.3.74 `arm64-darwin` and `x86_64-darwin` 4.1 bundles were missing rb-sys's compiled stable-API symbols (`impl_rarray_len` / `impl_rstring_len` / `impl_rstring_ptr` undefined → `dyld: missing symbol called` on the first native call). In the rb-sys darwin dock images the osxcross tool wrappers (`CC_aarch64_apple_darwin=aarch64-apple-darwin-cc` etc.) are shebang-less scripts that rb-sys-build's tool probe cannot spawn, so it fell back to the host `cc` and the cross link silently dropped the foreign-arch archive; `extconf.rb` now routes the `*-apple-darwin` `CC`/`AR` wrappers through `sh` (path-resolved). Linux and mingw 4.1 bundles were already fine.
+
 ## [v0.3.74](https://github.com/rhoella/rhoella/releases/tag/v0.3.74) — 2026-12-22
 
 Ruby 4.1 platform gems (rhoella/rhoella#319): the release cross-gem build now includes Ruby 4.1 alongside 3.2–4.0 — `RUBY_CC_VERSION: "4.1.0:4.0.7:3.4.11:3.3.12:3.2.11"` with the rc2 dock image tag (`docker-rake-compiler-dock-1.13` in the rbsys/* repositories; rb_sys 0.9.130 pins rake-compiler-dock 1.12.0, whose cross-rubies map and image have no Ruby 4.1; rb-sys-dock reads RUBY_CC_VERSION directly when `--ruby-versions` is omitted, and the `tag` selects the rc2 dock image). The extension's stable-API compiled fallback is set in `extconf.rb` (`use_stable_api_compiled_fallback = true`, the rb_sys/mkmf seam) instead of the rb-sys Cargo feature; `extconf.rb` also exports `RB_SYS_STABLE_API_COMPILED_FALLBACK=1` into the build env (Cargo withholds the `--cfg` rustflag from build scripts in a `--target` cross build, so the docker cross-gem path needs the env var), and the direct cargo builds in CI and fuzz carry the same variable. Drop both when a stable rb_sys ships a 4.1-capable dock.
