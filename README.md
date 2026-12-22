@@ -40,6 +40,14 @@ entry; the native leg is a job in this repository's `release.yml`, so it
 presents a different workflow claim. Once that entry exists, the next `v*`
 tag builds and pushes the platform gems.
 
+Platform gems carry the magnus extension precompiled for Ruby 3.2 through
+4.1 — one native library per minor under `lib/rhoella/<major.minor>/`.
+The 4.1 binary is built by the cross-gem dock image's Ruby 4.1.0-preview1
+and Ruby's extension ABI check rejects it on 4.1.0-preview2; it loads on
+4.1.0-preview1, and the 4.0 binary loads on 4.0.x. Rebuild the platform
+set (`next_version=platforms`) when the dock image carries 4.1.0 final
+(rhoella/rhoella#331).
+
 ## Supported syntax (the Fluent subset Metanorma needs)
 
 - messages `id = pattern`; ids `[A-Za-z][A-Za-z0-9_-]*`; terms carry a
