@@ -276,6 +276,7 @@ name = "rhoella_native"
 version = "0.1.0"
 dependencies = [
  "magnus",
+ "rb-sys",
  "rhoella",
  "serde_json",
 ]
