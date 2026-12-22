@@ -34,7 +34,10 @@ module Rhoella
     # minus sign comes from the record; a locale the package lacks
     # raises CldrError (loud, never silently en-US). Without the option
     # the package is never touched.
-    NUMBER = Ractor.make_shareable(lambda do |value, **opts|
+    # The builtins are module methods wrapped as shareable Method
+    # objects. A shareable Proc called concurrently from several Ractors
+    # aborts CRuby 4.0 (rhoella/rhoella#306); a shareable Method does not.
+    def self.number(value, **opts)
       match = /\A(-?)(\d+)(?:\.(\d+))?\z/.match(value.to_s.strip)
       raise FunctionError, "NUMBER expects a number, got #{value.inspect}" unless match
 
@@ -78,7 +81,8 @@ module Rhoella
         end
       end
       "#{sign}#{int_str}#{frac_str.empty? ? "" : "#{decimal}#{frac_str}"}"
-    end)
+    end
+    NUMBER = Ractor.make_shareable(method(:number))
 
     # SPELLOUT: RBNF-backed number spelling over the sealed CLDR
     # package — `SPELLOUT($n, locale: "ja", ruleset: "spellout-cardinal")`.
@@ -89,24 +93,26 @@ module Rhoella
     # raise FunctionError (the `SPELLOUT()` fallback, like NUMBER); a
     # locale or ruleset the package lacks, or rule syntax the evaluator
     # does not implement, raises CldrError — loud, never silently wrong.
-    SPELLOUT = Ractor.make_shareable(lambda do |value, **opts|
+    def self.spellout(value, **opts)
       raise FunctionError, "SPELLOUT expects a number, got #{value.inspect}" unless number?(value)
 
       Cldr.spellout(integer!(value),
                     locale: opts.fetch("locale", "en-US"),
                     ruleset: opts.fetch("ruleset", "spellout-cardinal"))
-    end)
+    end
+    SPELLOUT = Ractor.make_shareable(method(:spellout))
 
     # ORDINAL: the spellout-ordinal surface ("1st"→"first", ja "第…"),
     # defaulting to the locale's citation ordinal role; per-label key
     # overrides flow from catalogs as term attributes.
-    ORDINAL = Ractor.make_shareable(lambda do |value, **opts|
+    def self.ordinal(value, **opts)
       raise FunctionError, "ORDINAL expects a number, got #{value.inspect}" unless number?(value)
 
       Cldr.ordinal(integer!(value),
                    locale: opts.fetch("locale", "en-US"),
                    ruleset: opts.fetch("ruleset", "spellout-ordinal"))
-    end)
+    end
+    ORDINAL = Ractor.make_shareable(method(:ordinal))
 
     # LIST: fluent's list-conjunction builtin over the baked CLDR
     # listPatterns — `LIST($items, conj: "and"/"or"/"unit")` joins
@@ -115,13 +121,14 @@ module Rhoella
     # Fluent list variable (rendered ", "-joined — see Formatter) or a
     # literal string of the same shape; locales the package lacks fall
     # back to the bare ", " join (the plurals fallback law).
-    LIST = Ractor.make_shareable(lambda do |value, **opts|
+    def self.list(value, **opts)
       items = value.is_a?(Array) ? value.map(&:to_s) : value.to_s.split(", ")
       Cldr.list(items,
                 locale: opts.fetch("locale", "en-US"),
                 conj: opts.fetch("conj", "and"),
                 style: opts.fetch("style", "standard"))
-    end)
+    end
+    LIST = Ractor.make_shareable(method(:list))
 
     def self.digits(option)
       Integer(option.to_s) if option.to_s.match?(/\A-?\d+\z/)

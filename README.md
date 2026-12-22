@@ -403,14 +403,17 @@ UAX #15 Hangul algorithm) instead of `String#unicode_normalize` — Ruby's
 implementation of that method keeps a mutable global cache a non-main
 Ractor cannot read (rhoella/rhoella#301).
 
-Parallel worker Ractors on CRuby 4.0 can abort the interpreter in a
-fraction of runs: a runtime heap-corruption bug under parallel Ractors
-and the shared GC (the ruby/ruby Bug #22075 / #21200 class, still
-reproducible on 4.0.7 and 4.0.10 with the native extension unloaded),
-independent of the engine — sequential workers are unaffected. Ruby
-4.1's per-Ractor GC fixes it (verified on 4.1.0-preview1: 24/24 clean
-runs of the stress that aborts 4.0.x in a majority of runs). Reproduce
-with `bundle exec ruby tools/ractor_stress.rb`.
+Parallel worker Ractors work on CRuby 4.0 since 0.3.70: the builtins
+(`Rhoella::Functions::NUMBER` / `SPELLOUT` / `ORDINAL` / `LIST`, MF2's
+`"string"`) are shareable `Method` objects rather than shareable Procs.
+Calling a shareable Proc concurrently from several Ractors aborted
+CRuby 4.0 in a fraction of runs (a runtime heap-corruption defect under
+parallel Ractors and the shared GC — the ruby/ruby Bug #22075 / #21200
+class, reproducible on 4.0.7 and 4.0.10 with the native extension
+unloaded); the `Method` form does not, and Ruby 4.1's per-Ractor GC
+fixes it either way (verified on 4.1.0-preview1 and 4.1.0-preview2).
+The workaround is tracked for reversion in rhoella/rhoella#315;
+reproduce the original abort with `bundle exec ruby tools/ractor_stress.rb`.
 
 ## Runtimes
 
