@@ -354,7 +354,13 @@ RSpec.describe "Rhoella from a non-main Ractor" do
     main = RactorSurfaceProbes.run
     workers = Array.new(4) { Ractor.new { RactorSurfaceProbes.run } }
     results = workers.map { |r| Timeout.timeout(180) { defined?(Ractor::Port) ? r.value : r.take } }
+    differing = results.each_with_index.flat_map do |res, i|
+      next [] if res == main
+      (res.keys | main.keys).reject { |k| res[k] == main[k] }.map do |k|
+        "worker #{i} #{k}: #{res[k].to_s[0, 300]} (main: #{main[k].to_s[0, 300]})"
+      end
+    end
+    expect(differing).to eq([])
     expect(results.uniq.size).to eq(1)
-    expect(results.first).to eq(main)
   end
 end
