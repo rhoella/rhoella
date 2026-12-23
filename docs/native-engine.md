@@ -100,10 +100,14 @@ is unchanged.
   a shareable Proc called concurrently from several Ractors aborted the
   interpreter (the ruby/ruby #21200 class; rhoella/rhoella#306; revert tracker
   rhoella/rhoella#315). Ruby 4.1's per-Ractor GC fixes the underlying defect.
-- Per-Ractor memo stores: `Rhoella::Cldr` / `Punctuation` / `Collation` keep a
-  module hash on the main Ractor and a Thread-local slot in a worker; workers
-  read the frozen directories the main Ractor published on
-  `publish_ractor_state!`.
+- The Context architecture (owner ruling 2026-12-23): global read-only content is
+  SHARED — `Rhoella::Data` holds the resolved package directories and every loaded
+  artifact (manifest, baked JSON, punctuation profiles, derived indexes) as one
+  deep-frozen, shareable object per artifact; worker Ractors read those objects by
+  identity, and a worker that misses (main never loaded it) parses its own shareable
+  copy into its Context without writing the shared store. Context information is NOT
+  shared: each thread of execution owns a `Rhoella::Context` holding the compiled
+  state (RBNF rule groups, collation comparators) and its own copies.
 - The reference (pure-Ruby) collation comparator decomposes through the baked
   shareable `Rhoella::Collation::NFD_DECOMPOSITIONS` table plus the Hangul
   algorithm — not `String#unicode_normalize`, whose pure-Ruby cache a worker

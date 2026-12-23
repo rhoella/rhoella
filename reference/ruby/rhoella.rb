@@ -208,6 +208,16 @@ module Rhoella
   autoload :Native, "rhoella/native"
   autoload :VERSION, "rhoella/version"
 
+  # The Context architecture (owner ruling 2026-12-23): global
+  # read-only content is shared — one deep-frozen, shareable object per
+  # artifact that every Ractor reads by identity (Rhoella::Data, fed by
+  # the surfaces); context information is NOT shared unless explicitly
+  # useful and safe — each thread of execution owns a Rhoella::Context
+  # (compiled state and its own copies), and Rhoella::Bundle is the
+  # explicit Fluent context.
+  autoload :Data, "rhoella/data"
+  autoload :Context, "rhoella/context"
+
   # Canonical setup
 
   # Publish the main Ractor's resolved package directories and seed the
