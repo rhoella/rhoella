@@ -80,10 +80,13 @@ module Rhoella
       end
 
       # The explicit seam (Cldr.data_path= / Collation.data_path=): point
-      # the core at a package directory; nil detaches it.
+      # the core at a package directory; nil detaches it. The directory
+      # the core reads is global read-only configuration — tracked in the
+      # shared data layer as Data.dir(:core), not in a module ivar.
       def set_data_dir(path)
-        @core_data_dir = path && File.expand_path(path)
-        RhoellaNative::Cldr.set_data_dir(path&.to_s) if AVAILABLE
+        dir = path && File.expand_path(path)
+        Data.set_dir(:core, dir)
+        RhoellaNative::Cldr.set_data_dir(dir&.to_s) if AVAILABLE
       end
 
       def release
@@ -593,11 +596,11 @@ module Rhoella
       # surface leaves the core to its own ENV arm (or its own error).
       def seed(mod)
         # Only the main Ractor seeds the core: the data dir is a process-
-        # wide setting and a worker cannot touch the module ivars.
+        # wide setting and a worker cannot write the shared data layer.
         return if Ractor.current != Ractor.main
 
         dir = mod.resolved_package_dir
-        set_data_dir(dir) if dir && dir != @core_data_dir
+        set_data_dir(dir) if dir && dir != Data.dir(:core)
       end
 
       def fluent

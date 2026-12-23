@@ -82,4 +82,16 @@ RSpec.describe "The Context architecture" do
     expect(Rhoella.spellout(3, locale: "ja")).to eq("三")
     expect(Rhoella::Data.dir(:cldr)).to be_a(String)
   end
+
+  it "tracks the native core's data directory as shared read-only configuration" do
+    previous = Rhoella::Data.dir(:core)
+    Rhoella::Native.set_data_dir(Rhoella::Data.dir(:cldr))
+    expect(Rhoella::Data.dir(:core)).to eq(Rhoella::Data.dir(:cldr))
+    expect(Ractor.shareable?(Rhoella::Data.dir(:core))).to be(true)
+
+    Rhoella::Native.set_data_dir(nil)
+    expect(Rhoella::Data.dir(:core)).to be_nil
+  ensure
+    Rhoella::Native.set_data_dir(previous)
+  end
 end
