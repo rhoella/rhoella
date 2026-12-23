@@ -23,7 +23,7 @@ jobs:
       # vendor/cldr/ copy is byte-identical to (rhoella-ts's
       # testsuite-diff-gate pattern). Bumped with each rhoella-cldr
       # release (the delta.json / manifest.json entries move).
-      CLDR_PACKAGE_REF: "v0.2.43"
+      CLDR_PACKAGE_REF: "v0.2.44"
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - uses: ruby/setup-ruby@d04e0ade5751d863a3a446549819cebffb0a6973 # v1

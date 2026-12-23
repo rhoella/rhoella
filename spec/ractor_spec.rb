@@ -3,6 +3,7 @@
 require "spec_helper"
 require "timeout"
 require "json"
+require "digest"
 
 module RactorSurfaceProbes
   FTL = <<~'FTL'.freeze
@@ -350,16 +351,35 @@ RSpec.describe "Rhoella from a non-main Ractor" do
     end
   end
 
+  # rhoella/rhoella#336: the flake showed two shapes — a worker result
+  # differing from main, and a worker result that was nil. The worker
+  # also returns a digest of its own result computed INSIDE the Ractor:
+  # a matching digest with a differing (or nil) transferred Hash means
+  # the values were computed identically and the Ractor return-value
+  # transfer changed them (a CRuby defect, not an engine race); a
+  # mismatching digest means the worker genuinely computed something
+  # different under contention.
   it "runs the surface concurrently in four worker Ractors" do
     main = RactorSurfaceProbes.run
-    workers = Array.new(4) { Ractor.new { RactorSurfaceProbes.run } }
+    main_digest = Digest::SHA256.hexdigest(JSON.generate(main))
+    workers = Array.new(4) do
+      Ractor.new do
+        out = RactorSurfaceProbes.run
+        [Digest::SHA256.hexdigest(JSON.generate(out)), out]
+      end
+    end
     results = workers.map { |r| Timeout.timeout(180) { defined?(Ractor::Port) ? r.value : r.take } }
     differing = results.each_with_index.flat_map do |res, i|
-      next [] if res == main
-      next ["worker #{i} returned #{res.inspect} (main: Hash)"] unless res.is_a?(Hash)
+      next ["worker #{i} returned #{res.inspect} (expected a [digest, Hash] pair)"] unless res.is_a?(Array) && res.size == 2
 
-      (res.keys | main.keys).reject { |k| res[k] == main[k] }.map do |k|
-        "worker #{i} #{k}: #{res[k].to_s[0, 300]} (main: #{main[k].to_s[0, 300]})"
+      digest, worker = res
+      next ["worker #{i} computed a different result: digest #{digest} vs main #{main_digest}"] unless digest == main_digest
+
+      next [] if worker == main
+      next ["worker #{i} transfer defect: digest matches but the Hash arrived as #{worker.inspect[0, 200]}"] unless worker.is_a?(Hash)
+
+      (worker.keys | main.keys).reject { |k| worker[k] == main[k] }.map do |k|
+        "worker #{i} #{k}: #{worker[k].to_s[0, 300]} (main: #{main[k].to_s[0, 300]})"
       end
     end
     expect(differing).to eq([])
