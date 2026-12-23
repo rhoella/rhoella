@@ -2123,13 +2123,32 @@ module Rhoella
     Rhoella.singleton_methods(false).each do |name|
       # String-compiled bodies (not define_method Procs): a method defined
       # from an unshareable Proc cannot be called from a non-main Ractor.
+      # Every public operation accepts an explicit `context:` — the call
+      # runs under that Context (Context.with); the default is
+      # Context.current.
       module_eval <<~RUBY, __FILE__, __LINE__ + 1
         def #{name}(*args, **kwargs, &block)
-          Record.wrap(super(*args, **kwargs, &block))
+          context = kwargs.delete(:context)
+          value = Context.with(context) { super(*args, **kwargs, &block) }
+          Record.wrap(value)
         end
       RUBY
     end
   end
   singleton_class.prepend(RecordReturns)
+
+  # Context architecture: resolve and publish the data directories as the
+  # library loads in the main Ractor, so a worker Ractor spawned later
+  # runs the public API with no setup or publish call. Best-effort — a
+  # surface whose package does not resolve stays silent until a surface
+  # call raises the install hint; a broken explicit path still raises
+  # loudly on use.
+  begin
+    if Ractor.current == Ractor.main && !ENV["RHOELLA_NO_AUTOPUBLISH"]
+      publish_ractor_state!
+    end
+  rescue StandardError
+    nil
+  end
 
 end

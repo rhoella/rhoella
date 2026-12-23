@@ -44,9 +44,17 @@ module Rhoella
     class << self
       # The explicit data-path seam (hosts/tests): point the loader at a
       # profiles directory, bypassing the shipped-profiles/ENV resolution.
+      # Resets the caches, then resolves and publishes the directory
+      # immediately — a worker Ractor spawned after this call needs no
+      # publish step. A broken path still raises loudly at the surface call.
       def data_path=(path)
-        @data_path = path
+        Data.set_explicit_path(:punctuation, path)
         reset!
+        begin
+          resolved_data_dir
+        rescue Error
+          nil
+        end
       end
 
       # Clear resolution and the caches derived from it (hosts/tests
@@ -60,14 +68,16 @@ module Rhoella
       end
 
       # The profile set the source carries, in manifest order.
-      def locales
-        manifest["profiles"].keys
+      def locales(context: nil)
+        Context.with(context) { manifest["profiles"].keys }
       end
 
       # The traditions a locale carries, in profile order (ja carries
       # jis and koumbun; zh-CN carries one).
-      def variants(locale)
-        load_profile(resolve_key(locale, warn_legacy: true) || miss(locale))["variants"].keys
+      def variants(locale, context: nil)
+        Context.with(context) do
+          load_profile(resolve_key(locale, warn_legacy: true) || miss(locale))["variants"].keys
+        end
       end
 
       # Resolve a written-language identity to its canonical profile key
@@ -76,28 +86,32 @@ module Rhoella
       # optional separate script:/region: components (region: accepts either
       # a bare ISO 3166-1 / UN M.49 code like "HK" or a full tag like
       # "zh-HK"). Pure lookup — never raises on a miss and never warns.
-      def resolve(locale, script: nil, region: nil)
-        return nil if locale.nil? || locale.to_s.empty?
+      def resolve(locale, script: nil, region: nil, context: nil)
+        Context.with(context) do
+          return nil if locale.nil? || locale.to_s.empty?
 
-        tag = compose_tag(locale, script: script, region: region)
-        resolve_key(tag, warn_legacy: false)
+          tag = compose_tag(locale, script: script, region: region)
+          resolve_key(tag, warn_legacy: false)
+        end
       end
 
       # Canonical identity metadata for a resolvable locale: locale,
       # languageCode, scriptCode, countryCode (when region-bound), and
       # default_variant. Returns nil when unresolvable.
-      def metadata(locale, script: nil, region: nil)
-        key = resolve(locale, script: script, region: region)
-        return nil unless key
+      def metadata(locale, script: nil, region: nil, context: nil)
+        Context.with(context) do
+          key = resolve(locale, script: script, region: region)
+          return nil unless key
 
-        data = load_profile(key)
-        {
-          "locale" => data["locale"],
-          "languageCode" => data["languageCode"],
-          "scriptCode" => data["scriptCode"],
-          "countryCode" => data["countryCode"],
-          "default_variant" => data["default_variant"],
-        }.compact.freeze
+          data = load_profile(key)
+          {
+            "locale" => data["locale"],
+            "languageCode" => data["languageCode"],
+            "scriptCode" => data["scriptCode"],
+            "countryCode" => data["countryCode"],
+            "default_variant" => data["default_variant"],
+          }.compact.freeze
+        end
       end
 
       # The profile for a locale: the default variant by default, or a named
@@ -106,25 +120,27 @@ module Rhoella
       # variant the profiles lack, naming what is available (never a silent
       # fallback to another locale's punctuation: the traditions disagree
       # about the comma itself).
-      def profile(locale, variant: nil, overrides: nil)
-        key = resolve_key(locale, warn_legacy: true) || miss(locale)
-        data = load_profile(key)
+      def profile(locale, variant: nil, overrides: nil, context: nil)
+        Context.with(context) do
+          key = resolve_key(locale, warn_legacy: true) || miss(locale)
+          data = load_profile(key)
 
-        name = variant ? variant.to_s : data["default_variant"]
-        found = data["variants"][name]
-        miss_variant(key, name) unless found
+          name = variant ? variant.to_s : data["default_variant"]
+          found = data["variants"][name]
+          miss_variant(key, name) unless found
 
-        return found unless overrides
+          next found unless overrides
 
-        # The document override tier (rhoella#103 — the FOURTH provenance
-        # tier, above authored_default/current_flavour/prescribed): the
-        # caller's explicit choices sit on top of the profile, but they
-        # can only SELECT among the choices the profile's own data admits —
-        # an unknown construct or an unnameable choice is the same loud
-        # miss as an unknown variant. The profile never hard-locks a
-        # choice; it also never invents one.
-        resolved = resolve_overrides(found, overrides, key, name)
-        deep_freeze(deep_merge(found, { "constructs" => resolved }))
+          # The document override tier (rhoella#103 — the FOURTH provenance
+          # tier, above authored_default/current_flavour/prescribed): the
+          # caller's explicit choices sit on top of the profile, but they
+          # can only SELECT among the choices the profile's own data admits —
+          # an unknown construct or an unnameable choice is the same loud
+          # miss as an unknown variant. The profile never hard-locks a
+          # choice; it also never invents one.
+          resolved = resolve_overrides(found, overrides, key, name)
+          deep_freeze(deep_merge(found, { "constructs" => resolved }))
+        end
       end
 
       # Overrides normalize to their merged values:
@@ -229,7 +245,7 @@ module Rhoella
       end
 
       def resolve_data_dir
-        check_candidate(@data_path) ||
+        check_candidate(Data.explicit_path(:punctuation)) ||
           check_candidate(shipped_data_path) ||
           check_candidate(ENV["RHOELLA_PUNCTUATION_DATA"])
       end

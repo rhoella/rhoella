@@ -87,6 +87,23 @@ module Rhoella
         nil
       end
 
+      # The host's explicit data-path configuration for a surface (the
+      # data_path= seam): global read-only configuration next to the
+      # resolved directories, never a module ivar. nil when unset.
+      def explicit_path(surface)
+        @explicit&.[](surface)
+      end
+
+      # Set (or clear, with nil) the explicit data-path configuration —
+      # main Ractor only; data_path= calls this and then re-resolves.
+      def set_explicit_path(surface, path)
+        return unless Ractor.current == Ractor.main
+
+        paths = (@explicit || {}).reject { |name, _| name == surface }
+        @explicit = Ractor.make_shareable(path ? paths.merge(surface => path.freeze) : paths)
+        path
+      end
+
       private
 
       def remember(surface, key, value)

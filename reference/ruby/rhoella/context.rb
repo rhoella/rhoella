@@ -24,6 +24,22 @@ module Rhoella
         context = Thread.current[SLOT]
         context || (Thread.current[SLOT] = new)
       end
+
+      # Run the block with `context` as the calling thread's current
+      # context (the explicit-context seam: `Rhoella.spellout(3,
+      # locale: "ja", context: ctx)`); restores the previous context
+      # afterwards. nil is a no-op.
+      def with(context)
+        return yield if context.nil? || context.equal?(Thread.current[SLOT])
+
+        previous = Thread.current[SLOT]
+        Thread.current[SLOT] = context
+        begin
+          yield
+        ensure
+          Thread.current[SLOT] = previous
+        end
+      end
     end
 
     def initialize

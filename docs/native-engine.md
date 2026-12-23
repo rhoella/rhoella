@@ -87,7 +87,10 @@ is unchanged.
   Collation package directories into the shared data layer (`Rhoella::Data`) and seeds
   the core (Cldr + Collation). The directory the core reads is itself global read-only
   configuration, tracked as `Rhoella::Data.dir(:core)` — `Native.set_data_dir` re-points
-  it. Call it in the main Ractor before spawning workers.
+  it. It runs automatically as the library loads in the main Ractor and after every
+  `data_path=` (each directory is resolved and published immediately), so a worker
+  spawned later needs no setup or publish step; `RHOELLA_NO_AUTOPUBLISH=1` skips the
+  load-time publish for a host that calls `publish_ractor_state!` itself.
 
 ## Ractors
 
@@ -108,15 +111,23 @@ is unchanged.
   identity, and a worker that misses (main never loaded it) parses its own shareable
   copy into its Context without writing the shared store. Context information is NOT
   shared: each thread of execution owns a `Rhoella::Context` holding the compiled
-  state (RBNF rule groups, collation comparators) and its own copies.
+  state (RBNF rule groups, collation comparators) and its own copies. Every public
+  operation accepts an explicit `context:` — the call runs under that Context
+  (`Rhoella::Context.with(ctx) { ... }`) and `Context.current` is untouched; the
+  default is the calling thread's own Context.
 - The reference (pure-Ruby) collation comparator decomposes through the baked
   shareable `Rhoella::Collation::NFD_DECOMPOSITIONS` table plus the Hangul
   algorithm — not `String#unicode_normalize`, whose pure-Ruby cache a worker
   cannot read.
-- A worker that calls a surface before `publish_ractor_state!` raises the
-  named missing-package `CldrError`. `spec/ractor_spec.rb`: sequential workers
-  and four concurrent workers compared against the main Ractor over the
-  133-probe surface sweep; `tools/ractor_stress.rb` is the four-worker stress.
+- A worker spawned after the host configured its paths needs no publish call; when
+  no package resolves anywhere it raises the named missing-package `CldrError`.
+  `spec/ractor_conformance_spec.rb` (rhoella/rhoella#362): the public API inside
+  `Ractor.new` in a fresh process with no setup or publish step, main-Ractor
+  context state not leaking into workers, and the explicit `context:` seam on
+  every surface — CI runs it in the Ruby 4.0/4.1 pure-reference lane.
+  `spec/ractor_spec.rb`: sequential workers and four concurrent workers compared
+  against the main Ractor over the 133-probe surface sweep;
+  `tools/ractor_stress.rb` is the four-worker stress.
 
 ## Verification
 
