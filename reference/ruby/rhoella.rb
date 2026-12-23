@@ -26,7 +26,7 @@ module Rhoella
     key = name.to_sym
     mod = owner
     Ractor.make_shareable(
-      lambda { |*args, **opts| mod.__send__(key, *args, **opts) },
+      lambda { |*args, **opts| mod.public_send(key, *args, **opts) },
     )
   end
 
@@ -1592,7 +1592,7 @@ module Rhoella
       [out, map]
     end
 
-    def decode_units(units)
+    def self.decode_units(units)
       out = +""
       i = 0
       while i < units.length
@@ -1613,10 +1613,6 @@ module Rhoella
         end
       end
       out
-    end
-
-    def self.decode_units(units)
-      new("").send(:decode_units, units)
     end
 
     private
