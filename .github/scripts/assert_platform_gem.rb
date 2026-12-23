@@ -38,7 +38,13 @@ Dir.mktmpdir("platform-gem") do |dir|
   root = Dir[File.join(dir, "*")].find { |path| File.directory?(path) } or
     abort "assert_platform_gem: unpacked gem dir missing"
 
-  minors.each do |minor|
+  # Windows ARM64 has no Ruby 3.2/3.3 builds: the aarch64-mingw-ucrt gem
+  # legitimately carries only 3.4-4.1.
+  missing_minors = { "aarch64-mingw-ucrt" => %w[3.2 3.3] }
+  platform = missing_minors.keys.find { |name| gem_path.end_with?("-#{name}.gem") }
+  required = minors - (platform ? missing_minors[platform] : [])
+
+  required.each do |minor|
     next unless Dir[File.join(root, "lib", "rhoella", minor, "rhoella_native.*")].empty?
 
     abort "assert_platform_gem: #{File.basename(gem_path)} lacks lib/rhoella/#{minor}/rhoella_native.*"
@@ -55,5 +61,5 @@ Dir.mktmpdir("platform-gem") do |dir|
   defined = all.lines.any? { |line| line.include?("impl_rarray_len") && line !~ /\sU\s/ }
   abort "assert_platform_gem: #{File.basename(gem_path)} 4.1 binary does not define impl_rarray_len" unless defined
 
-  puts "platform gem ok: #{File.basename(gem_path)} — native ext for #{minors.join(', ')}; 4.1 compiled-API symbols defined"
+  puts "platform gem ok: #{File.basename(gem_path)} — native ext for #{required.join(', ')}; 4.1 compiled-API symbols defined"
 end
