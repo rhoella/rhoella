@@ -19,8 +19,9 @@
 #
 # Usage: ruby tools/gen_manifest.rb   (rewrites testsuite/manifest.json)
 
+$LOAD_PATH.unshift(File.expand_path("../reference/ruby", __dir__))
+require "rhoella"
 require "json"
-require_relative "../reference/ruby/rhoella"
 
 fixtures = Dir["testsuite/upstream/fixtures/*.ftl"].sort
 
