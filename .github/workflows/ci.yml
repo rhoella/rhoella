@@ -105,22 +105,23 @@ jobs:
     runs-on: ubuntu-latest
     env:
       RHOELLA_ENGINE: "rust"
-      # Ruby 4.1 has no Rust stable-API implementation in rb-sys yet; the
-      # mkmf-driven (extconf/cross-gem) builds set this through rb_sys/mkmf,
-      # this direct cargo build needs it in the environment.
-      RB_SYS_STABLE_API_COMPILED_FALLBACK: "1"
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - uses: ruby/setup-ruby@d04e0ade5751d863a3a446549819cebffb0a6973 # v1
         with:
           ruby-version: "4.1"
       - uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca # stable
-      - name: Build the magnus extension
-        run: |
-          (cd ext/rhoella_native && cargo build --release)
-          mkdir -p lib/rhoella_native
-          cp target/release/librhoella_native.so lib/rhoella_native/rhoella_native.so
       - run: bundle install --jobs 4 --retry 3
+      # Through extconf.rb (rake compile): the PR job exercises the mkmf seam
+      # (the stable-API compiled-fallback env export, the darwin CC wrapper
+      # routing) that the release cross-gem builds use — rhoella/rhoella#341.
+      - name: Build the magnus extension through extconf.rb (rake compile)
+        env:
+          RB_SYS_CARGO_PROFILE: release
+        run: |
+          bundle exec rake compile
+          mkdir -p lib/rhoella_native
+          cp lib/rhoella/rhoella_native.so lib/rhoella_native/rhoella_native.so
       - name: The Ruby suite runs on the Rust engine
         run: bundle exec rspec
       - name: The vectors still regenerate from the Ruby arbiter

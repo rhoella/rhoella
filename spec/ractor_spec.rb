@@ -356,6 +356,8 @@ RSpec.describe "Rhoella from a non-main Ractor" do
     results = workers.map { |r| Timeout.timeout(180) { defined?(Ractor::Port) ? r.value : r.take } }
     differing = results.each_with_index.flat_map do |res, i|
       next [] if res == main
+      next ["worker #{i} returned #{res.inspect} (main: Hash)"] unless res.is_a?(Hash)
+
       (res.keys | main.keys).reject { |k| res[k] == main[k] }.map do |k|
         "worker #{i} #{k}: #{res[k].to_s[0, 300]} (main: #{main[k].to_s[0, 300]})"
       end
