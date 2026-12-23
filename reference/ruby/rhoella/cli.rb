@@ -17,6 +17,7 @@ module Rhoella
                                      CLDR plural categories (when a locale and the package are given)
         cldr verify [PATH]           verify the sealed CLDR data package (every artifact's seal)
         cldr locales [PATH]          list the sealed package's locales and its release
+        doctor                       print the engine, native-extension and CLDR package diagnostics
         version                      print the version
         help                         this text
     TEXT
@@ -32,6 +33,7 @@ module Rhoella
       when "lint" then lint(rest, out: out, err: err)
       when "validate" then validate(rest, out: out, err: err)
       when "cldr" then cldr(rest, out: out, err: err)
+      when "doctor" then doctor(out: out)
       when "version", "--version", "-v" then out.puts "rhoella #{Rhoella::VERSION}"; 0
       when "help", "--help", "-h" then out.puts USAGE; 0
       when nil
@@ -232,6 +234,37 @@ module Rhoella
       else
         usage_error(err, "cldr needs a subcommand: verify | locales")
       end
+    end
+
+    # doctor — the engine/data diagnostics: Ruby and engine selection, the
+    # native extension's load state (with the recorded load error when it did
+    # not load), the resolved CLDR package directory and the seal check.
+    def doctor(out:)
+      native = Rhoella::Native
+      out.puts "rhoella #{Rhoella::VERSION}"
+      out.puts "ruby #{RUBY_VERSION} (#{RUBY_PLATFORM})"
+      out.puts "engine: #{native.engine} (native extension: #{native.available? ? "loaded" : "not loaded"})"
+      out.puts "native load error: #{native.load_error}" unless native.available? || native.load_error.nil?
+      status = 0
+      begin
+        dir = Rhoella::Cldr.resolved_package_dir
+      rescue Rhoella::CldrError => e
+        out.puts "cldr package: #{e.message}"
+        return 1
+      end
+      if dir
+        out.puts "cldr package: #{dir}"
+        begin
+          Rhoella::Cldr.verify!
+          out.puts "seal: verified (#{Rhoella::Cldr.release}, #{Rhoella::Cldr.locales.length} locales)"
+        rescue Rhoella::CldrError => e
+          out.puts "seal: FAILED — #{e.message}"
+          status = 1
+        end
+      else
+        out.puts "cldr package: none (install rhoella-cldr or set RHOELLA_CLDR_DATA)"
+      end
+      status
     end
 
     def read_file(file, err)
