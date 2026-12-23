@@ -102,6 +102,21 @@ RSpec.describe "Rhoella::CLI" do
     expect(err).to include("no manifest.json")
   end
 
+  it "doctor: reports the engine, extension state and the sealed package" do
+    status, out, = run_cli("doctor")
+    expect(status).to eq(0)
+    expect(out).to include("rhoella #{Rhoella::VERSION}")
+    expect(out).to include("ruby #{RUBY_VERSION}")
+    expect(out).to match(/engine: (rust|ruby) \(native extension: (loaded|not loaded)\)/)
+    expect(out).to include("cldr package: ")
+    expect(out).to include("seal: verified")
+    if Rhoella::Native.available?
+      expect(Rhoella::Native.load_error).to be_nil
+    else
+      expect(Rhoella::Native.load_error).to be_a(String)
+    end
+  end
+
   it "prints the version and the usage" do
     status, out, = run_cli("version")
     expect(status).to eq(0)

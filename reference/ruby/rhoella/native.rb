@@ -11,6 +11,10 @@ require "json"
 
 module Rhoella
   module Native
+    # Every failed load attempt's message, in order — the first is the most
+    # specific (e.g. "incompatible ABI version of binary" from the versioned
+    # bundle of the installed platform gem); see load_error.
+    LOAD_ERRORS = []
     AVAILABLE = begin
       # The installed platform gem carries a versioned extension
       # (lib/rhoella/<major.minor>/rhoella_native); the source gem and
@@ -20,23 +24,30 @@ module Rhoella
       begin
         require "rhoella/#{ruby_version}/rhoella_native"
         true
-      rescue LoadError
-        require "rhoella/rhoella_native"
-        true
-      end
-    rescue LoadError
-      begin
-        require_relative "../../../lib/rhoella_native/rhoella_native"
-        true
-      rescue LoadError
+      rescue LoadError => e
+        LOAD_ERRORS << e.message
         begin
-          require "rhoella_native/rhoella_native"
+          require "rhoella/rhoella_native"
           true
-        rescue LoadError
-          false
+        rescue LoadError => e2
+          LOAD_ERRORS << e2.message
+          begin
+            require_relative "../../../lib/rhoella_native/rhoella_native"
+            true
+          rescue LoadError => e3
+            LOAD_ERRORS << e3.message
+            begin
+              require "rhoella_native/rhoella_native"
+              true
+            rescue LoadError => e4
+              LOAD_ERRORS << e4.message
+              false
+            end
+          end
         end
       end
     end
+    LOAD_ERRORS.freeze
 
     ERRORS = {
       "ParseError" => Rhoella::ParseError,
@@ -49,6 +60,13 @@ module Rhoella
     class << self
       def available?
         AVAILABLE
+      end
+
+      # The first load error when the extension did not load (nil when it
+      # loaded) — e.g. an ABI-rejected bundle on a Ruby the binary was not
+      # built for (rhoella/rhoella#342).
+      def load_error
+        AVAILABLE ? nil : LOAD_ERRORS.first
       end
 
       # The engine in effect: "rust" when the binding is installed and
