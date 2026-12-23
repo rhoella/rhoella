@@ -14,6 +14,7 @@
 ENV["RHOELLA_ENGINE"] = "ruby"
 
 require "json"
+require_relative "stable_json"
 require "open3"
 $LOAD_PATH.unshift(File.expand_path("../reference/ruby", __dir__))
 require "rhoella"
@@ -137,7 +138,7 @@ end
 abort "the ICU gate failed (#{gate_failures})" unless gate_failures.zero?
 
 out_path = ARGV[0] || File.expand_path("../testsuite/fuzz/collation-options-oracle.json", __dir__)
-File.write(out_path, JSON.pretty_generate(
+File.write(out_path, StableJson.pretty(
   {
     "generator" => "tools/collation_options_oracle.rb",
     "cldr_release" => Rhoella::Cldr.release,
