@@ -10,6 +10,7 @@
 ENV["RHOELLA_ENGINE"] = "ruby"
 
 require "json"
+require_relative "stable_json"
 $LOAD_PATH.unshift(File.expand_path("../reference/ruby", __dir__))
 require "rhoella"
 
@@ -120,7 +121,7 @@ cases = CASES.map do |name, source, params, locale|
 end
 
 out = ARGV[0] || File.expand_path("../testsuite/fuzz/mf2-oracle.json", __dir__)
-File.write(out, JSON.pretty_generate(
+File.write(out, StableJson.pretty(
   {
     "generator" => "tools/mf2_oracle.rb",
     "cldr_release" => Rhoella::Cldr.release,

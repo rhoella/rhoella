@@ -7,6 +7,7 @@
 ENV["RHOELLA_ENGINE"] = "ruby"
 
 require "json"
+require_relative "stable_json"
 require "yaml"
 $LOAD_PATH.unshift(File.expand_path("../reference/ruby", __dir__))
 require "rhoella"
@@ -119,12 +120,12 @@ core = CORE_CASES.to_h do |case_id, message_id, vars, resource|
   [case_id, format_or_error(resource || "testsuite/semantics/resources/core.ftl",
                              message_id, vars)]
 end
-File.write("testsuite/semantics/expected/core.json", JSON.pretty_generate(core))
+File.write("testsuite/semantics/expected/core.json", StableJson.pretty(core))
 
 errors = ERROR_CASES.to_h do |case_id, resource, message_id, attribute = nil|
   [case_id, format_or_error(resource, message_id, {}, attribute)]
 end
-File.write("testsuite/semantics/expected/errors.json", JSON.pretty_generate(errors))
+File.write("testsuite/semantics/expected/errors.json", StableJson.pretty(errors))
 
 # Raw-pattern parse failures: the message TEXT is the contract — every
 # leg renders the reference's wording, character window and all. The
@@ -209,7 +210,7 @@ parse_errors = PARSE_CASES.to_h do |case_id, pattern|
   [case_id, entry]
 end
 File.write("testsuite/semantics/expected/parse-errors.json",
-           JSON.pretty_generate(parse_errors) + "\n")
+           StableJson.pretty(parse_errors) + "\n")
 
 # ---- The punctuation family (rhoella#93) --------------------------------
 # Two artifacts, both generated from the sealed profiles (the arbiter is
@@ -259,13 +260,13 @@ Dir.glob("profiles/punctuation/*.yml").sort.each do |path|
   locale = data["locale"]
   file = "#{locale}.json"
   File.write(File.join(PUNCT_DIR, file),
-             JSON.pretty_generate(deep_sort(data)) + "\n")
+             StableJson.pretty(deep_sort(data)) + "\n")
   family["profiles"][locale] = {
     "file" => file,
     "sha256" => Digest::SHA256.hexdigest(File.binread(File.join(PUNCT_DIR, file))),
   }
 end
-File.write(File.join(PUNCT_DIR, "manifest.json"), JSON.pretty_generate(family) + "\n")
+File.write(File.join(PUNCT_DIR, "manifest.json"), StableJson.pretty(family) + "\n")
 
 # The lookup cases exercise every resolution lane (rhoella#102): exact
 # written-language codes, the seal's legacy conversions, the structured
@@ -325,6 +326,6 @@ profiles = Rhoella::Punctuation.locales.to_h do |locale|
   [locale, { "variants" => Rhoella::Punctuation.variants(locale) }]
 end
 File.write("testsuite/semantics/expected/punctuation.json",
-           JSON.pretty_generate("profiles" => profiles, "lookups" => lookups) + "\n")
+           StableJson.pretty("profiles" => profiles, "lookups" => lookups) + "\n")
 
 warn "vectors written"

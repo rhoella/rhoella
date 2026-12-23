@@ -12,6 +12,7 @@
 ENV["RHOELLA_ENGINE"] = "ruby"
 
 require "json"
+require_relative "stable_json"
 $LOAD_PATH.unshift(File.expand_path("../reference/ruby", __dir__))
 require "rhoella"
 
@@ -121,7 +122,7 @@ diagnostics = DIAGNOSTIC_SOURCES.map do |name, source|
 end
 
 out = ARGV[0] || File.expand_path("../testsuite/fuzz/cst-oracle.json", __dir__)
-File.write(out, JSON.pretty_generate(
+File.write(out, StableJson.pretty(
   {
     "generator" => "tools/cst_oracle.rb",
     "fixtures" => fixtures,

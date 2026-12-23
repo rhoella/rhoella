@@ -6,9 +6,17 @@ on:
   pull_request:
   workflow_dispatch:
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   ruby:
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        ruby-version: ["3.0", "3.1", "3.2", "3.3", "3.4", "4.0", "4.1"]
     env:
       # The dev fixture must match the published data package: the
       # rhoella/rhoella-cldr tag whose sealed artifacts this repo's
@@ -20,7 +28,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - uses: ruby/setup-ruby@d04e0ade5751d863a3a446549819cebffb0a6973 # v1
         with:
-          ruby-version: "4.1"
+          ruby-version: ${{ matrix.ruby-version }}
       - name: The vendor/cldr fixture matches rhoella/rhoella-cldr at $CLDR_PACKAGE_REF
         run: |
           # Fetch by ref so the pin accepts a tag, branch, or commit SHA.
@@ -78,7 +86,14 @@ jobs:
             needs = block[/^\s+needs:(.*)$/, 1] or abort("release.yml: source-publish declares no needs")
             abort("release.yml: source-publish must need native-publish (rhoella#74 — a version never resolves ahead of its platform builds)") unless needs.include?("native-publish")
             abort("release.yml: the bump must commit the re-locked Gemfile.lock (the frozen main-push bundle check)") unless text.include?("version.rb Gemfile.lock")
-            puts "release invariants: platforms-first OK, re-lock OK"
+            abort("release.yml: cross-gem must pass the 4.1 RUBY_CC_VERSION (rhoella#319)") unless text =~ /RUBY_CC_VERSION: "4\.1\.0:/
+            abort("release.yml: cross-gem must select the rc2 dock image (rhoella#319)") unless text.include?("tag: \"docker-rake-compiler-dock-1.13\"")
+            abort("release.yml: cross-gem must not pass a ruby-versions input (rhoella#319)") if text =~ /^\s+ruby-versions:/
+            extconf = File.read("ext/rhoella_native/extconf.rb")
+            abort("extconf.rb: stable-API compiled fallback missing (rhoella#319)") unless extconf.include?("use_stable_api_compiled_fallback = true")
+            abort("extconf.rb: RB_SYS_STABLE_API_COMPILED_FALLBACK export missing (rhoella#319)") unless extconf.include?("RB_SYS_STABLE_API_COMPILED_FALLBACK")
+            abort("extconf.rb: darwin cross CC/AR wrapper export missing (rhoella#333)") unless extconf.include?("apple-darwin")
+            puts "release invariants: platforms-first OK, re-lock OK, cross-gem 4.1 contract OK"
           '
 
   # The Rust core is the engine (the owner ruling 2026-12-05): the Ruby

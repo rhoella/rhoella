@@ -51,6 +51,11 @@ on:
   push:
     tags: ["v*"]
 
+# One release at a time: a double dispatch must not race two release PRs/tags.
+concurrency:
+  group: release
+  cancel-in-progress: false
+
 # Every write to the repository (the release branch, the PR, the tag) is
 # made with the rhoella-ci PAT, so the token needs nothing beyond reading
 # the tree — and id-token:write for RubyGems Trusted Publishing (OIDC) on
@@ -218,8 +223,6 @@ jobs:
         with:
           supported-ruby-platforms: |
             exclude: [x64-mingw32]
-          stable-ruby-versions: |
-            only: [3.2, 3.3, 3.4, 4.0]
 
   native-build:
     name: Build native gems
@@ -359,8 +362,6 @@ jobs:
           # The platform set the native legs build: the same query.
           supported-ruby-platforms: |
             exclude: [x64-mingw32]
-          stable-ruby-versions: |
-            only: [3.2, 3.3, 3.4, 4.0]
       - name: Wait for every platform gem of this version
         env:
           RESULT: ${{ steps.fetch.outputs.result }}

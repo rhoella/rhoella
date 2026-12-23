@@ -54,6 +54,7 @@
 #
 # Usage: ruby tools/run_behavior.rb
 
+require "date"
 require "yaml"
 $LOAD_PATH.unshift(File.expand_path("../reference/ruby", __dir__))
 require "rhoella"

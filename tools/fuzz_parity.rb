@@ -33,6 +33,7 @@
 $LOAD_PATH.unshift(File.expand_path("../reference/ruby", __dir__))
 require "rhoella"
 require "json"
+require_relative "stable_json"
 
 Rhoella::Cldr.data_path = File.expand_path("../vendor/cldr", __dir__)
 
@@ -546,7 +547,7 @@ module FuzzParity
         "count" => opts[:count],
         "cases" => records
       }
-      File.write(opts[:emit], JSON.pretty_generate(corpus) + "\n")
+      File.write(opts[:emit], StableJson.pretty(corpus) + "\n")
       warn "fuzz emit: #{records.length} cases (seed #{seeds.first}) -> #{opts[:emit]}"
       return 0
     end

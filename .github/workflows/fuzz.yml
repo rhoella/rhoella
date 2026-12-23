@@ -18,6 +18,10 @@ on:
         description: "documents per seed"
         default: "25"
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 permissions:
   contents: read
 
