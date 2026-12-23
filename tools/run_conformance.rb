@@ -7,7 +7,8 @@
 #
 # Usage: ruby tools/run_conformance.rb
 
-require_relative "../reference/ruby/rhoella"
+$LOAD_PATH.unshift(File.expand_path("../reference/ruby", __dir__))
+require "rhoella"
 require "json"
 
 manifest = JSON.parse(File.read("testsuite/manifest.json"))

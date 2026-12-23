@@ -61,11 +61,19 @@ module Rhoella
       # The explicit data-path seam (hosts/tests): point the loader at a
       # sealed package directory, bypassing the gem/ENV resolution.
       # Resets the resolved path and the derived caches (the per-dir
-      # artifact caches survive — the seal is immutable).
+      # artifact caches survive — the seal is immutable), then resolves
+      # and publishes the directory immediately — a worker Ractor
+      # spawned after this call needs no publish step. A broken path
+      # still raises loudly at the surface call.
       def data_path=(path)
-        @data_path = path
+        Data.set_explicit_path(:cldr, path)
         reset!
         Native.set_data_dir(path) if Native.available?
+        begin
+          resolved_package_dir
+        rescue CldrError
+          nil
+        end
       end
 
       # Clear resolution and the caches derived from it (hosts/tests
@@ -1917,7 +1925,7 @@ module Rhoella
       end
 
       def resolve_package_dir
-        dir = check_candidate(@data_path) ||
+        dir = check_candidate(Data.explicit_path(:cldr)) ||
           check_candidate(gem_data_path) ||
           check_candidate(ENV["RHOELLA_CLDR_DATA"])
         dir

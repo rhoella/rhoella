@@ -90,8 +90,10 @@ module Rhoella
     # fallback = root (a locale without a baked tailoring sorts by
     # root), loud only when a baked tailoring is corrupt. The root
     # comparator when `locale` is nil.
-    def for_locale(locale = nil)
-      comparators[locale&.to_s] ||= Comparator.new(root_data, tailoring: tailoring_for(locale))
+    def for_locale(locale = nil, context: nil)
+      Context.with(context) do
+        comparators[locale&.to_s] ||= Comparator.new(root_data, tailoring: tailoring_for(locale))
+      end
     end
 
     # --- runtime collation options (rhoella/rhoella#270) -----------------
@@ -139,31 +141,31 @@ module Rhoella
     # encoding (8-byte tokens: base u32 BE, sub u32 BE; levels
     # terminated by a zero token). Raises Rhoella::Collation::Error
     # when no data source resolves.
-    def sort_key(str, locale: nil, **options)
+    def sort_key(str, locale: nil, context: nil, **options)
       opts = normalize_options(options)
       if opts.nil?
         return Native.collation_sort_key(str, locale: locale) if Native.active?
 
-        return for_locale(locale).sort_key(str.each_codepoint.to_a)
+        return for_locale(locale, context: context).sort_key(str.each_codepoint.to_a)
       end
       return Native.collation_sort_key(str, locale: locale, options: opts) if Native.active?
 
-      for_locale(locale).sort_key_options(str.each_codepoint.to_a, opts)
+      for_locale(locale, context: context).sort_key_options(str.each_codepoint.to_a, opts)
     end
 
     # Byte-level collation of two strings: -1 / 0 / 1 under the
     # locale's collation (root when `locale` is nil) and the runtime
     # options (same keywords as sort_key).
-    def compare(a, b, locale: nil, **options)
+    def compare(a, b, locale: nil, context: nil, **options)
       opts = normalize_options(options)
       if opts.nil?
         return Native.collation_compare(a, b, locale: locale) if Native.active?
 
-        return for_locale(locale).compare(a.each_codepoint.to_a, b.each_codepoint.to_a)
+        return for_locale(locale, context: context).compare(a.each_codepoint.to_a, b.each_codepoint.to_a)
       end
       return Native.collation_compare(a, b, locale: locale, options: opts) if Native.active?
 
-      for_locale(locale).compare_options(a.each_codepoint.to_a, b.each_codepoint.to_a, opts)
+      for_locale(locale, context: context).compare_options(a.each_codepoint.to_a, b.each_codepoint.to_a, opts)
     end
 
     # Collation-based substring search (rhoella/rhoella#270): the first
@@ -171,19 +173,28 @@ module Rhoella
     # level streams as compare). Returns [start, end] as code-point
     # offsets into haystack (end exclusive), or nil. An empty needle
     # has no match.
-    def search(haystack, needle, locale: nil, **options)
+    def search(haystack, needle, locale: nil, context: nil, **options)
       opts = normalize_options(options) || DEFAULT_OPTIONS
       if Native.active?
         return Native.collation_search(haystack, needle, locale: locale, options: opts)
       end
 
-      for_locale(locale).search(haystack.each_codepoint.to_a, needle.each_codepoint.to_a, opts)
+      for_locale(locale, context: context).search(haystack.each_codepoint.to_a, needle.each_codepoint.to_a, opts)
     end
 
+    # The explicit data-path seam: resets the caches, then resolves and
+    # publishes the root path immediately — a worker Ractor spawned
+    # after this call needs no publish step. A broken path still raises
+    # loudly at the surface call.
     def data_path=(path)
-      @data_path = path
+      Data.set_explicit_path(:collation, path)
       reset!
       Native.set_data_dir(path) if Native.available?
+      begin
+        resolved_root_path
+      rescue Error
+        nil
+      end
     end
 
     # Clear resolution and the caches derived from it (hosts/tests
@@ -311,7 +322,7 @@ module Rhoella
     end
 
     def resolve_root_path
-      check_root_candidate(@data_path) ||
+      check_root_candidate(Data.explicit_path(:collation)) ||
         check_root_candidate(gem_data_path) ||
         check_root_candidate(ENV["RHOELLA_COLLATION_DATA"])
     end

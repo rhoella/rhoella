@@ -389,20 +389,33 @@ comparators, plus its own copies of data the main Ractor has not loaded
 yet), and `Rhoella::Bundle` is the explicit Fluent context the host
 constructs.
 
-Call `Rhoella.publish_ractor_state!` in the main Ractor before spawning
-worker Ractors — it resolves the sealed package directories into the
-shared data layer and seeds the native core (per-module entry points:
-`Rhoella::Cldr.publish_ractor_state!`,
-`Rhoella::Punctuation.publish_ractor_state!`,
-`Rhoella::Collation.publish_ractor_state!`,
-`Rhoella::Native.publish_ractor_state!`):
-
-    Rhoella.publish_ractor_state!
+No setup step is needed before spawning worker Ractors: the library
+resolves and publishes the sealed package directories into the shared data
+layer as it loads in the main Ractor, and every `data_path=` resolves and
+publishes that surface's directory immediately — a worker spawned after
+the host configured its paths (or with the data package installed) runs
+the public API directly:
 
     worker = Ractor.new do
       Rhoella.mf2_format("Hello { $name }", { "name" => "Tse" }, locale: "en")
     end
     worker.value #=> "Hello Tse"
+
+`Rhoella.publish_ractor_state!` remains available (it is what the
+autopublish calls) — per-module entry points:
+`Rhoella::Cldr.publish_ractor_state!`,
+`Rhoella::Punctuation.publish_ractor_state!`,
+`Rhoella::Collation.publish_ractor_state!`,
+`Rhoella::Native.publish_ractor_state!`; set `RHOELLA_NO_AUTOPUBLISH=1` to
+skip the load-time publish and call it yourself.
+
+Every public operation also accepts an explicit `context:` —
+`Rhoella.spellout(3, locale: "ja", context: ctx)`,
+`Rhoella::Collation.compare(a, b, locale: "de", context: ctx)`,
+`Rhoella::Punctuation.metadata("de", context: ctx)` — runs under that
+`Rhoella::Context` for the duration of the call (the
+`Rhoella::Context.with(ctx) { ... }` seam) and leaves `Context.current`
+untouched.
 
 In a worker Ractor the Fluent formatter and `Bundle` work (the
 `Rhoella::Functions::NUMBER` / `SPELLOUT` / `ORDINAL` / `LIST` lambdas are
@@ -411,9 +424,10 @@ shareable), along with the CLDR locale surfaces, MessageFormat 2
 the native collation comparator (`Rhoella::Collation.compare` / `sort_key` /
 `search`). A worker reads the shared artifact objects the main Ractor
 loaded; for data the main Ractor has not loaded it parses its own
-shareable copy into its Context without touching the shared store. A
-worker that formats without a prior `publish_ractor_state!` raises the
-same loud missing-package `CldrError` as the main Ractor.
+shareable copy into its Context without touching the shared store. When no
+package resolves anywhere (neither the host's path, the installed data gem,
+nor the ENV variable), a worker raises the same loud missing-package
+`CldrError` as the main Ractor.
 
 Both collation engines run in workers: the native comparator, and the
 reference (pure-Ruby) comparator, which canonically decomposes with a

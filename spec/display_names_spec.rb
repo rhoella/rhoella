@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require "spec_helper"
+require "tmpdir"
 
 RSpec.describe "Rhoella.display_name" do
   it "names languages, scripts and territories in a locale" do
@@ -34,7 +35,7 @@ RSpec.describe "Rhoella.display_name" do
   end
 
   it "raises the named install hint when no package resolves" do
-    fixture = Rhoella::Cldr.instance_variable_get(:@data_path)
+    fixture = Rhoella::Data.explicit_path(:cldr)
     Rhoella::Cldr.data_path = File.join(Dir.mktmpdir("rhoella-absent"), "none")
     expect { Rhoella.display_name("de", locale: "en") }
       .to raise_error(Rhoella::CldrError, /no CLDR data package found/)
