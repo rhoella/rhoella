@@ -380,10 +380,19 @@ cases) — and every leg replays it (`tests/cldr_sweep.rs`,
 
 ## Ractors
 
-The engine is usable from non-main Ractors (rhoella/rhoella#298). Call
-`Rhoella.publish_ractor_state!` in the main Ractor before spawning worker
-Ractors — it resolves the sealed package directories and seeds the native
-core (per-module entry points: `Rhoella::Cldr.publish_ractor_state!`,
+The engine follows the **Context architecture**: global READ-ONLY content is
+shared — one deep-frozen, shareable object per artifact that every Ractor
+reads by identity (`Rhoella::Data`); context information is NOT shared
+unless explicitly useful and safe — each thread of execution owns a
+`Rhoella::Context` (compiled state such as RBNF rule groups and collation
+comparators, plus its own copies of data the main Ractor has not loaded
+yet), and `Rhoella::Bundle` is the explicit Fluent context the host
+constructs.
+
+Call `Rhoella.publish_ractor_state!` in the main Ractor before spawning
+worker Ractors — it resolves the sealed package directories into the
+shared data layer and seeds the native core (per-module entry points:
+`Rhoella::Cldr.publish_ractor_state!`,
 `Rhoella::Punctuation.publish_ractor_state!`,
 `Rhoella::Collation.publish_ractor_state!`,
 `Rhoella::Native.publish_ractor_state!`):
@@ -400,9 +409,11 @@ In a worker Ractor the Fluent formatter and `Bundle` work (the
 shareable), along with the CLDR locale surfaces, MessageFormat 2
 (`Rhoella.mf2_format`), `Rhoella::CST.parse`, the punctuation profiles and
 the native collation comparator (`Rhoella::Collation.compare` / `sort_key` /
-`search`). Each worker keeps its own memo store; a worker that formats
-without a prior `publish_ractor_state!` raises the same loud missing-package
-`CldrError` as the main Ractor.
+`search`). A worker reads the shared artifact objects the main Ractor
+loaded; for data the main Ractor has not loaded it parses its own
+shareable copy into its Context without touching the shared store. A
+worker that formats without a prior `publish_ractor_state!` raises the
+same loud missing-package `CldrError` as the main Ractor.
 
 Both collation engines run in workers: the native comparator, and the
 reference (pure-Ruby) comparator, which canonically decomposes with a

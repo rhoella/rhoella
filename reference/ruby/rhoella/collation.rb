@@ -186,12 +186,13 @@ module Rhoella
       Native.set_data_dir(path) if Native.available?
     end
 
+    # Clear resolution and the caches derived from it (hosts/tests
+    # manipulating ENV call this; data_path= does it internally): the
+    # shared data layer drops this surface, the calling context forgets
+    # its compiled comparators and copies.
     def reset!
-      if Ractor.current == Ractor.main
-        @memo = {}
-      else
-        Thread.current[:rhoella_collation_memo] = {}
-      end
+      Data.drop(:collation)
+      Context.current.forget!(:collation)
       nil
     end
 
@@ -199,51 +200,59 @@ module Rhoella
       for_locale(nil)
     end
 
+    # Compiled comparators are context state (per Ractor), never shared;
+    # the root table and the tailorings they are built from are shared
+    # read-only data (Rhoella::Data).
     def comparators
-      memo(:comparators) { {} }
+      Context.current.memo([:collation, :comparators]) { {} }
     end
 
     def root_data
-      JSON.parse(File.binread(root_path))
+      Data.fetch(:collation, "root.json") { JSON.parse(File.binread(root_path)) }
     end
 
     # The sealed per-locale tailoring payload (data/collation/
-    # <locale>.json), checksum-verified against the package manifest;
-    # nil when the locale (through the subtag ladder) has no baked
-    # tailoring. Loud when a baked artifact fails its seal.
+    # <locale>.json), checksum-verified against the package manifest and
+    # shared read-only through Rhoella::Data; nil when the locale
+    # (through the subtag ladder) has no baked tailoring. Loud when a
+    # baked artifact fails its seal.
     def tailoring_for(locale)
       return nil if locale.nil?
 
       dir = package_dir
       return nil unless dir
 
-      key = resolve(locale, tailoring_locales(dir))
+      key = resolve(locale, tailoring_locales)
       return nil unless key
 
       relative = "collation/#{key}.json"
-      entry = manifest(dir)["artifacts"][relative]
-      unless entry
-        raise Error, "tailoring #{relative.inspect} is not in the package manifest"
-      end
+      Data.fetch(:collation, relative) do
+        entry = manifest["artifacts"][relative]
+        unless entry
+          raise Error, "tailoring #{relative.inspect} is not in the package manifest"
+        end
 
-      raw = File.binread(File.join(dir, relative))
-      actual = Digest::SHA256.hexdigest(raw)
-      unless actual == entry["sha256"]
-        raise Error, "checksum mismatch for #{relative.inspect}: expected #{entry['sha256']}, " \
-                     "got #{actual} — the sealed package was modified; re-run tools/bake_collation.rb"
+        raw = File.binread(File.join(dir, relative))
+        actual = Digest::SHA256.hexdigest(raw)
+        unless actual == entry["sha256"]
+          raise Error, "checksum mismatch for #{relative.inspect}: expected #{entry['sha256']}, " \
+                       "got #{actual} — the sealed package was modified; re-run tools/bake_collation.rb"
+        end
+        raw.force_encoding(Encoding::UTF_8)
+        JSON.parse(raw)
       end
-      raw.force_encoding(Encoding::UTF_8)
-      JSON.parse(raw)
     end
 
-    def tailoring_locales(dir)
-      manifest(dir)["artifacts"].keys
-                           .grep(%r{\Acollation/(.+)\.json\z}) { Regexp.last_match(1) }
-                           .reject { |key| key == "root" }
+    def tailoring_locales
+      manifest["artifacts"].keys
+                       .grep(%r{\Acollation/(.+)\.json\z}) { Regexp.last_match(1) }
+                       .reject { |key| key == "root" }
     end
 
-    def manifest(dir)
-      memo(:manifests) { {} }[dir] ||= JSON.parse(File.read(File.join(dir, "manifest.json")))
+    def manifest
+      Data.fetch(:collation, "manifest.json") do
+        JSON.parse(File.read(File.join(package_dir, "manifest.json")))
+      end
     end
 
     # Locale resolution: exact key first, then subtags stripped from the
@@ -283,23 +292,17 @@ module Rhoella
 
     # The root table's resolution order — the explicit path, the
     # installed rhoella-cldr gem, ENV["RHOELLA_COLLATION_DATA"] — nil
-    # when nothing resolves. Memoized per resolution (reset! clears it):
-    # the native engine resolves it before every bound call.
+    # when nothing resolves. The main Ractor resolves and publishes the
+    # directory to the shared data layer (Rhoella::Data); a worker reads
+    # the published one.
     def resolved_root_path
-      memo(:root_path) do
-        if Ractor.current == Ractor.main
-          resolve_root_path
-        else
-          # A worker may not touch RubyGems or $LOAD_PATH: it reads the
-          # frozen path the main Ractor published on resolution.
-          @shared_root_path
-        end
-      end
+      Data.dir(:collation) ||
+        (Data.publish_dir(:collation, resolve_root_path) if Ractor.current == Ractor.main)
     end
 
-    # Resolve the root table path in the main Ractor and publish the
-    # result as a frozen (shareable) String for non-main Ractors. Call
-    # before spawning workers; every main-side resolution publishes too.
+    # Resolve the root table path in the main Ractor and publish it to
+    # the shared data layer for non-main Ractors. Call before spawning
+    # workers; every main-side resolution publishes too.
     def publish_ractor_state!
       return unless Ractor.current == Ractor.main
 
@@ -308,25 +311,9 @@ module Rhoella
     end
 
     def resolve_root_path
-      path = check_root_candidate(@data_path) ||
+      check_root_candidate(@data_path) ||
         check_root_candidate(gem_data_path) ||
         check_root_candidate(ENV["RHOELLA_COLLATION_DATA"])
-      @shared_root_path = path.freeze if path
-      path
-    end
-
-    # The module's memo store: the main Ractor keeps it in a module
-    # ivar, a non-main Ractor in a Thread-local slot (module ivars are
-    # not readable nor writable from worker Ractors).
-    def memo(key)
-      store = if Ractor.current == Ractor.main
-                @memo ||= {}
-              else
-                Thread.current[:rhoella_collation_memo] ||= {}
-              end
-      return store[key] if store.key?(key)
-
-      store[key] = yield
     end
 
     def sealed_package_dir(root_json_path)
