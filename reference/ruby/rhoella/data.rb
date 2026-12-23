@@ -65,6 +65,17 @@ module Rhoella
         dir
       end
 
+      # Overwrite semantics for a location the host re-points explicitly
+      # (the native core's data directory, Native.set_data_dir): every
+      # call wins, nil detaches.
+      def set_dir(surface, dir)
+        return unless Ractor.current == Ractor.main
+
+        dirs = (@dirs || {}).reject { |name, _| name == surface }
+        @dirs = Ractor.make_shareable(dir ? dirs.merge(surface => dir.freeze) : dirs)
+        dir
+      end
+
       # Clear one surface: the shared dirs, the shared store entries and
       # the calling context's copies (reset!/data_path= on the surfaces).
       def drop(surface)

@@ -83,10 +83,11 @@ is unchanged.
   resolved package directory when it moved (the core's `set_data_dir` drops
   its caches). An unresolved surface leaves the core to its own ENV arm (or
   error).
-- `Rhoella.publish_ractor_state!` (main Ractor): resolves and publishes the
-  Cldr / Punctuation / Collation package directories as frozen strings and
-  seeds the core (Cldr + Collation). Call it in the main Ractor before
-  spawning workers.
+- `Rhoella.publish_ractor_state!` (main Ractor): resolves the Cldr / Punctuation /
+  Collation package directories into the shared data layer (`Rhoella::Data`) and seeds
+  the core (Cldr + Collation). The directory the core reads is itself global read-only
+  configuration, tracked as `Rhoella::Data.dir(:core)` — `Native.set_data_dir` re-points
+  it. Call it in the main Ractor before spawning workers.
 
 ## Ractors
 
