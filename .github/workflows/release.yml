@@ -198,7 +198,7 @@ jobs:
     if: github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && github.event.inputs.next_version == 'platforms')
     runs-on: ubuntu-22.04
     outputs:
-      result: ${{ steps.fetch.outputs.result }}
+      result: ${{ steps.plan.outputs.result }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -223,6 +223,24 @@ jobs:
         with:
           supported-ruby-platforms: |
             exclude: [x64-mingw32]
+      # Never ship a `-linux` gem beside a `-linux-musl` one: the common
+      # `-linux` tag matches musl hosts too, and some bundler/rubygems
+      # versions then pick the glibc build for a musl system
+      # (rake-compiler-dock#117). Publish the glibc builds as
+      # `-linux-gnu` — the canonical dock platform name — so the set is
+      # gnu + musl only (the nokogiri / sqlite3 / grpc tagging).
+      - id: plan
+        name: Tag the Linux gnu builds -linux-gnu (rake-compiler-dock#117)
+        env:
+          RESULT: ${{ steps.fetch.outputs.result }}
+        run: |
+          set -euo pipefail
+          mapped=$(jq -c '.["supported-ruby-platforms"] |= (map(
+            if . == "x86_64-linux" then "x86_64-linux-gnu"
+            elif . == "aarch64-linux" then "aarch64-linux-gnu"
+            elif . == "arm-linux" then "arm-linux-gnu"
+            else . end) | unique)' <<< "$RESULT")
+          echo "result=$mapped" >> "$GITHUB_OUTPUT"
 
   native-build:
     name: Build native gems
@@ -258,9 +276,24 @@ jobs:
       # --ruby-versions is omitted (the --ruby-versions resolver would read
       # the pinned 1.12.0 map and reject 4.1), and select the image with tag.
       # Drop this when a stable rb_sys ships a 4.1-capable dock.
+      # rb-sys publishes the -linux-gnu images under their gnu names
+      # (x86_64-linux-gnu, aarch64-linux-gnu) except arm-linux-gnu, whose
+      # alias is not built — the arm-linux container is the same image.
+      # rb-sys-dock honours a preset RCD_IMAGE; the RUBY_TARGET platform
+      # string stays arm-linux-gnu, so the gem is named -arm-linux-gnu.
+      - name: Resolve the dock image for this platform
+        id: dock
+        run: |
+          set -euo pipefail
+          repo="rbsys/${{ matrix.ruby-platform }}"
+          if [ "${{ matrix.ruby-platform }}" = "arm-linux-gnu" ]; then
+            repo="rbsys/arm-linux"
+          fi
+          echo "image=${repo}:docker-rake-compiler-dock-1.13" >> "$GITHUB_OUTPUT"
       - uses: oxidize-rb/actions/cross-gem@ec90b4aa48795518d79be3f5cc478d1d7ccd02a8 # v1.5.0
         env:
           RUBY_CC_VERSION: "4.1.0:4.0.7:3.4.11:3.3.12:3.2.11"
+          RCD_IMAGE: ${{ steps.dock.outputs.image }}
         id: cross-gem
         with:
           platform: ${{ matrix.ruby-platform }}
@@ -374,7 +407,10 @@ jobs:
         run: |
           set -euo pipefail
           version="${{ steps.version.outputs.version }}"
-          expected=$(jq -r '.["supported-ruby-platforms"][]' <<< "$RESULT")
+          # The same gnu mapping as the native-ci-data plan step: the
+          # published set is -linux-gnu + -linux-musl (never -linux).
+          expected=$(jq -r '.["supported-ruby-platforms"][]' <<< "$RESULT" \
+            | sed -E 's/^(x86_64|aarch64|arm)-linux$/\1-linux-gnu/')
           missing=""
           for _ in $(seq 1 40); do
             published=$(curl -fsSL "https://rubygems.org/api/v1/versions/$GEM_NAME.json" 2> /dev/null \

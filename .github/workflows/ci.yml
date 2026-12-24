@@ -97,11 +97,18 @@ jobs:
             abort("release.yml: cross-gem must pass the 4.1 RUBY_CC_VERSION (rhoella#319)") unless text =~ /RUBY_CC_VERSION: "4\.1\.0:/
             abort("release.yml: cross-gem must select the rc2 dock image (rhoella#319)") unless text.include?("tag: \"docker-rake-compiler-dock-1.13\"")
             abort("release.yml: cross-gem must not pass a ruby-versions input (rhoella#319)") if text =~ /^\s+ruby-versions:/
+            # rake-compiler-dock#117: never ship a -linux gem beside a
+            # -linux-musl one — the generic tag matches musl hosts too.
+            %w[x86_64 aarch64 arm].each do |arch|
+              abort("release.yml: the #{arch}-linux build must be tagged #{arch}-linux-gnu (rake-compiler-dock#117)") unless text.include?("if . == \"#{arch}-linux\" then \"#{arch}-linux-gnu\"")
+            end
+            abort("release.yml: the source-publish wait must map the same gnu platform names") unless text.include?("^(x86_64|aarch64|arm)-linux$")
+            abort("release.yml: the arm-linux-gnu build must pin RCD_IMAGE to the rbsys/arm-linux image") unless text.include?("repo=\"rbsys/arm-linux\"")
             extconf = File.read("ext/rhoella_native/extconf.rb")
             abort("extconf.rb: stable-API compiled fallback missing (rhoella#319)") unless extconf.include?("use_stable_api_compiled_fallback = true")
             abort("extconf.rb: RB_SYS_STABLE_API_COMPILED_FALLBACK export missing (rhoella#319)") unless extconf.include?("RB_SYS_STABLE_API_COMPILED_FALLBACK")
             abort("extconf.rb: darwin cross CC/AR wrapper export missing (rhoella#333)") unless extconf.include?("apple-darwin")
-            puts "release invariants: platforms-first OK, re-lock OK, cross-gem 4.1 contract OK"
+            puts "release invariants: platforms-first OK, re-lock OK, cross-gem 4.1 contract OK, linux-gnu tagging OK"
           '
 
   # The Rust core is the engine (the owner ruling 2026-12-05): the Ruby
