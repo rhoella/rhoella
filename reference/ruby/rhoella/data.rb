@@ -104,6 +104,18 @@ module Rhoella
         path
       end
 
+      # Host configuration — the data_path= seams and Native.set_data_dir —
+      # is main-Ractor state: the shared layer is main-written, and the
+      # native core's directory is process-global. A worker that called one
+      # would silently diverge from the shared layer, or re-point the core
+      # every Ractor reads (rhoella/rhoella#372). Loud, never silent.
+      def main_only!(seam)
+        return if Ractor.current == Ractor.main
+
+        raise Ractor::IsolationError,
+              "#{seam} is main-Ractor configuration — set it before spawning worker Ractors"
+      end
+
       private
 
       def remember(surface, key, value)

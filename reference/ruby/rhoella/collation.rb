@@ -187,6 +187,7 @@ module Rhoella
     # after this call needs no publish step. A broken path still raises
     # loudly at the surface call.
     def data_path=(path)
+      Data.main_only!("Rhoella::Collation.data_path=")
       Data.set_explicit_path(:collation, path)
       reset!
       Native.set_data_dir(path) if Native.available?

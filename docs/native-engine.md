@@ -100,7 +100,22 @@ is unchanged.
   it. It runs automatically as the library loads in the main Ractor and after every
   `data_path=` (each directory is resolved and published immediately), so a worker
   spawned later needs no setup or publish step; `RHOELLA_NO_AUTOPUBLISH=1` skips the
-  load-time publish for a host that calls `publish_ractor_state!` itself.
+  load-time publish for a host that calls `publish_ractor_state!` itself. The publish
+  also runs `Rhoella.eager_load_for_ractors!`: Ruby < 3.4 forbids an autoload and any
+  `require` from a non-main Ractor (`Ractor::UnsafeError`, or `Ractor::IsolationError`
+  on RubyGems' activation monitor), so every lazily loaded public-API constant — the
+  RBNF / plural-rule / MF2 / CST / Record autoloads, the collation decomposition table,
+  `Digest::SHA256` (the digest gem requires `digest/sha2` on first reference) — is
+  materialized in the main Ractor before any worker runs (rhoella/rhoella#371). The
+  CLI autoload stays lazy (optparse; the command line is a process-entry surface).
+- Host configuration is main-Ractor state: `data_path=` on the three surfaces and
+  `Native.set_data_dir` raise `Ractor::IsolationError` from a non-main Ractor
+  (`Data.main_only!`) — a worker's `data_path=` used to re-point the process-global
+  core while the shared layer ignored it, breaking the main Ractor's next call
+  (rhoella/rhoella#372).
+- Worker Ractors need Ruby ≥ 3.1: on 3.0 the VM forbids class/module instance variable
+  and `ENV` access from a non-main Ractor, so the shared `Rhoella::Data` layer is
+  unreadable there whatever the library does.
 
 ## Ractors
 
@@ -131,13 +146,16 @@ is unchanged.
   cannot read.
 - A worker spawned after the host configured its paths needs no publish call; when
   no package resolves anywhere it raises the named missing-package `CldrError`.
-  `spec/ractor_conformance_spec.rb` (rhoella/rhoella#362): the public API inside
-  `Ractor.new` in a fresh process with no setup or publish step, main-Ractor
-  context state not leaking into workers, and the explicit `context:` seam on
-  every surface — CI runs it in the Ruby 4.0/4.1 pure-reference lane.
-  `spec/ractor_spec.rb`: sequential workers and four concurrent workers compared
-  against the main Ractor over the 133-probe surface sweep;
-  `tools/ractor_stress.rb` is the four-worker stress.
+  `spec/ractor_conformance_spec.rb` (rhoella/rhoella#362, #371, #372, #373): the full
+  133-probe surface sweep (`spec/support/ractor_probes.rb`) inside `Ractor.new` of a
+  FRESH process whose main Ractor never called a surface, equal to a main-Ractor run of
+  the same sweep; the load-time eager loading (only the CLI autoload stays pending);
+  the main-only configuration guard (a worker's `data_path=` raises and the main Ractor
+  keeps working); main-Ractor context state not leaking into workers; the explicit
+  `context:` seam on every surface. CI runs it on Ruby 3.1–4.1 in the pure-reference
+  lane. `spec/ractor_spec.rb`: sequential workers and four concurrent workers compared
+  against the main Ractor over the same sweep; `tools/ractor_stress.rb` is the
+  four-worker stress.
 
 ## Verification
 

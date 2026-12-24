@@ -223,16 +223,43 @@ module Rhoella
   # Publish the main Ractor's resolved package directories and seed the
   # native core so non-main Ractors can use the engine. Call in the main
   # Ractor before spawning worker Ractors (e.g. from a compile seal).
+  # Also materializes every lazily loaded public-API constant
+  # (eager_load_for_ractors!): Ruby < 3.4 forbids an autoload or require
+  # from a non-main Ractor (rhoella/rhoella#371).
   def self.publish_ractor_state!
     return unless Ractor.current == Ractor.main
 
     Native.publish_ractor_state!
+    eager_load_for_ractors!
     nil
   end
   autoload :CLI, "rhoella/cli"
   autoload :MF2, "rhoella/mf2"
   autoload :CST, "rhoella/cst"
   autoload :Record, "rhoella/record"
+
+  # The constants a worker Ractor may reach through the public API.
+  # CLI is left out: optparse stays lazy and the command line is a
+  # process-entry surface, not a worker API.
+  RACTOR_EAGER_CONSTANTS = %i[Cldr Rbnf PluralRules Collation Punctuation Native
+                              VERSION Data Context MF2 CST Record].freeze
+
+  # Force every lazily loaded public-API constant in the main Ractor —
+  # the "global read-only content" half of the Context architecture is
+  # fully materialized before worker Ractors spawn, because Ruby < 3.4
+  # forbids an autoload (Ractor::UnsafeError) and any require (RubyGems'
+  # activation monitor) from a non-main Ractor. Covers the nested
+  # Collation::NFD_DECOMPOSITIONS autoload and Digest::SHA256, which the
+  # digest gem requires lazily (digest/sha2) on first reference.
+  def self.eager_load_for_ractors!
+    return unless Ractor.current == Ractor.main
+
+    require "digest"
+    RACTOR_EAGER_CONSTANTS.each { |name| const_get(name) }
+    Collation::NFD_DECOMPOSITIONS
+    Digest::SHA256
+    nil
+  end
 
   # ---------------------------------------------------------------------------
   # The CLDR engine API (Kaleidl-style module functions): the audited

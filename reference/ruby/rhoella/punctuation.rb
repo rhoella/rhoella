@@ -48,6 +48,7 @@ module Rhoella
       # immediately — a worker Ractor spawned after this call needs no
       # publish step. A broken path still raises loudly at the surface call.
       def data_path=(path)
+        Data.main_only!("Rhoella::Punctuation.data_path=")
         Data.set_explicit_path(:punctuation, path)
         reset!
         begin
