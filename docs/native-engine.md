@@ -34,6 +34,16 @@ is unchanged.
   the environment: `rb-sys-dock` reads it directly when `--ruby-versions` is
   omitted (`rb_sys` 0.9.130 pins rake-compiler-dock 1.12.0, whose resolver
   rejects 4.1).
+- The Linux native gems are tagged `-linux-gnu` (the glibc builds) and
+  `-linux-musl` — never the generic `-linux` tag beside a `-linux-musl` one:
+  the generic tag also matches musl hosts, and some bundler/rubygems versions
+  then install the glibc build on a musl system (rake-compiler-dock#117).
+  `release.yml` maps the cross-gem matrix's generic Linux platforms to their
+  gnu names (`x86_64-linux-gnu`, `aarch64-linux-gnu`, `arm-linux-gnu`);
+  rb-sys publishes no `arm-linux-gnu` image alias, so that build pins
+  `RCD_IMAGE` to the `rbsys/arm-linux` image (the same container;
+  `RUBY_TARGET` stays `arm-linux-gnu`, so the gem is named `-arm-linux-gnu`).
+  Musl users need bundler ≥ 2.5.6 (rubygems#7432).
 - Each platform gem carries one native library per Ruby minor:
   `lib/rhoella/<major.minor>/rhoella_native.so|bundle|dll` (3.2, 3.3, 3.4,
   4.0, 4.1). `native.rb` picks the one matching `RUBY_VERSION`.
