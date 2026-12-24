@@ -6,11 +6,17 @@ require "rbconfig"
 require "json"
 require "open3"
 
-# rhoella/rhoella#362 — the Context architecture conformance:
+# rhoella/rhoella#362 — the Context architecture conformance, and the
+# fresh-process lazy-load contract (rhoella/rhoella#371, #372, #373):
 #   * the public API runs inside Ractor.new with NO setup or publish
-#     step (the library publishes its read-only Data at load and at
-#     every data_path=), in a fresh process;
+#     step, in a FRESH process whose main Ractor never calls a surface —
+#     so every constant, digest and data file a worker touches must have
+#     been materialized by the load-time publish (Ruby < 3.4 forbids an
+#     autoload or require from a non-main Ractor);
+#   * the full public-surface probe sweep in that worker equals a main
+#     Ractor's run of the same sweep;
 #   * main-Ractor context state does not leak into workers;
+#   * host configuration (data_path=, Native.set_data_dir) is main-only;
 #   * every public operation accepts an explicit `context:` and runs
 #     under it without disturbing Context.current.
 RSpec.describe "Ractor conformance (rhoella#362)" do
@@ -26,50 +32,95 @@ RSpec.describe "Ractor conformance (rhoella#362)" do
     File.expand_path("../vendor/cldr", __dir__)
   end
 
+  def probes_file
+    File.expand_path("support/ractor_probes.rb", __dir__)
+  end
+
   def ractor_value(probe)
     ractor = Ractor.new(&probe)
     Timeout.timeout(60) { defined?(Ractor::Port) ? ractor.value : ractor.take }
   end
 
-  it "runs the public API inside Ractor.new in a fresh process with no setup or publish step" do
-    script = <<~'RUBY'
-      require "json"
-      require "rhoella"
+  # A fresh process in the pure reference engine: the host only points the
+  # loader at its data package. In "worker" mode the main Ractor never
+  # calls a surface — a worker runs the full probe sweep; in "main" mode
+  # the sweep runs in the main Ractor (the parity baseline).
+  def fresh_sweep_script
+    <<~'RUBY'
+    require "json"
+    require "rhoella"
 
-      # The host only points the loader at its data package. No
-      # publish_ractor_state! call anywhere.
-      cldr = ARGV[0]
-      Rhoella::Cldr.data_path = cldr
-      Rhoella::Collation.data_path = cldr
+    mode, cldr, probes = ARGV
+    Rhoella::Cldr.data_path = cldr
+    Rhoella::Collation.data_path = cldr
+    require probes
 
-      # The main Ractor compiles its own context state first.
-      main = Rhoella.spellout(3, locale: "ja")
-
-      worker = Ractor.new do
-        untouched = Rhoella::Context.current.peek([:cldr, :groups]).nil?
-        [untouched,
-         Rhoella.spellout(3, locale: "ja"),
-         Rhoella.display_name("de", locale: "en"),
-         Rhoella::Collation.compare("ä", "b", locale: "de"),
-         Rhoella::Punctuation.metadata("en")["scriptCode"],
-         Rhoella.format("Hi { $name }!", { "name" => "x" }, {})]
-      end
-      got = defined?(Ractor::Port) ? worker.value : worker.take
-      puts JSON.generate("main" => main, "worker" => got)
+    out = if mode == "worker"
+      worker = Ractor.new { RactorSurfaceProbes.run }
+      defined?(Ractor::Port) ? worker.value : worker.take
+    else
+      RactorSurfaceProbes.run
+    end
+    puts JSON.generate(out)
     RUBY
+  end
+
+  def fresh_sweep(mode)
     env = {
       "RHOELLA_ENGINE" => "ruby",
       "RUBYOPT" => nil, "RUBYLIB" => nil,
       "BUNDLE_GEMFILE" => nil, "BUNDLE_BIN_PATH" => nil,
     }
     out, err, status = Open3.capture3(env, RbConfig.ruby, "-I", reference_dir,
-                                      "-e", script, "--", vendor_cldr, chdir: root_dir)
-    expect(status.success?).to be(true), err
-    got = JSON.parse(out)
-    expect(got["main"]).to eq("三")
-    expect(got["worker"]).to eq([
-      true, "三", "German", -1, "Latn", "Hi x!",
-    ])
+                                      "-e", fresh_sweep_script, "--", mode, vendor_cldr, probes_file,
+                                      chdir: root_dir)
+    expect(status.success?).to be(true), "#{mode} sweep failed: #{err}"
+    JSON.parse(out)
+  end
+
+  it "runs the full public-surface sweep in a worker of a fresh process whose main Ractor never called a surface" do
+    skip "worker Ractors need Ruby >= 3.1 (class/module ivar and ENV access from non-main Ractors)" if RUBY_VERSION < "3.1"
+
+    main = fresh_sweep("main")
+    worker = fresh_sweep("worker")
+
+    expect(main.size).to be > 100
+    expect(main.values.grep(/\AERR/)).to be_empty
+    expect(worker).to eq(main)
+  end
+
+  it "the load-time publish materializes every public-API constant (only the CLI stays lazy)" do
+    pending = Rhoella.constants.filter_map { |name| Rhoella.autoload?(name) }
+    expect(pending - ["rhoella/cli"]).to eq([])
+    expect(Rhoella::Collation.autoload?(:NFD_DECOMPOSITIONS)).to be_nil
+    expect(defined?(Digest::SHA256)).to be_truthy
+    expect(Rhoella::RACTOR_EAGER_CONSTANTS).to include(:Rbnf, :PluralRules, :MF2, :CST, :Record)
+  end
+
+  it "refuses host configuration from a worker Ractor and keeps the main Ractor working (rhoella/rhoella#372)" do
+    before = Rhoella.spellout(3, locale: "ja")
+    core_before = Rhoella::Data.dir(:core)
+
+    got = ractor_value(proc do
+      attempt = lambda do |name, call|
+        begin
+          call.call
+          [name, "no error"]
+        rescue Ractor::IsolationError => e
+          [name, e.message]
+        end
+      end
+      [
+        attempt.call(:cldr_data_path, lambda { Rhoella::Cldr.data_path = "/tmp/not-a-package" }),
+        attempt.call(:collation_data_path, lambda { Rhoella::Collation.data_path = "/tmp/not-a-package" }),
+        attempt.call(:punctuation_data_path, lambda { Rhoella::Punctuation.data_path = "/tmp/not-a-package" }),
+        attempt.call(:native_set_data_dir, lambda { Rhoella::Native.set_data_dir("/tmp/not-a-package") }),
+      ]
+    end)
+    got.each { |name, result| expect(result).to match(/main-Ractor configuration/), name.to_s }
+
+    expect(Rhoella::Data.dir(:core)).to eq(core_before)
+    expect(Rhoella.spellout(3, locale: "ja")).to eq(before)
   end
 
   it "runs every public operation under an explicit context, leaving Context.current untouched" do

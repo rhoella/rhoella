@@ -84,6 +84,7 @@ module Rhoella
       # the core reads is global read-only configuration — tracked in the
       # shared data layer as Data.dir(:core), not in a module ivar.
       def set_data_dir(path)
+        Data.main_only!("Rhoella::Native.set_data_dir")
         dir = path && File.expand_path(path)
         Data.set_dir(:core, dir)
         RhoellaNative::Cldr.set_data_dir(dir&.to_s) if AVAILABLE

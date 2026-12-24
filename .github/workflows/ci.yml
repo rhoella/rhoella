@@ -60,11 +60,14 @@ jobs:
           printf 'hello = Hi { $name }!\n' > /tmp/cli-smoke.ftl
           ruby -Ireference/ruby exe/rhoella lint /tmp/cli-smoke.ftl
           ruby -Ireference/ruby exe/rhoella validate /tmp/cli-smoke.ftl
-      # rhoella/rhoella#362: the Ractor conformance lane — the public API
-      # inside Ractor.new with no setup or publish step — runs on Ruby
-      # 4.0 (the Ractor release) and 4.1 in the pure reference engine.
-      - name: Ractor conformance lane on Ruby 4.0+ (rhoella/rhoella#362)
-        if: matrix.ruby-version == '4.0' || matrix.ruby-version == '4.1'
+      # rhoella/rhoella#362/#371/#373: the Ractor conformance lane — the
+      # full public-surface sweep inside Ractor.new of a FRESH process whose
+      # main Ractor never called a surface, the load-time eager loading,
+      # the main-only configuration guard — on every worker-capable Ruby
+      # (3.1+; 3.0 forbids class/module ivar and ENV access from non-main
+      # Ractors) in the pure reference engine.
+      - name: Ractor conformance lane on Ruby 3.1+ (rhoella/rhoella#362, #371)
+        if: matrix.ruby-version != '3.0'
         run: |
           gem install rspec --no-document
           rspec spec/ractor_conformance_spec.rb spec/context_architecture_spec.rb spec/ractor_spec.rb

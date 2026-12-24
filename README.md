@@ -409,6 +409,23 @@ autopublish calls) — per-module entry points:
 `Rhoella::Native.publish_ractor_state!`; set `RHOELLA_NO_AUTOPUBLISH=1` to
 skip the load-time publish and call it yourself.
 
+The publish also materializes every lazily loaded public-API constant
+(`Rhoella.eager_load_for_ractors!`: the RBNF, plural-rule, MF2, CST and
+Record autoloads, the collation decomposition table, `Digest::SHA256`).
+Ruby < 3.4 forbids an autoload or any `require` from a non-main Ractor, so
+a worker that touched a constant the main Ractor had not loaded yet failed
+on its first call (`Ractor::UnsafeError` / `Ractor::IsolationError`,
+rhoella/rhoella#371) — the global read-only half of the Context
+architecture is loaded in the main Ractor before any worker runs. Worker
+Ractors need **Ruby ≥ 3.1**: on 3.0 the VM forbids class/module instance
+variable and `ENV` access from a non-main Ractor.
+
+Host configuration is main-Ractor state: `Rhoella::Cldr.data_path=`,
+`Rhoella::Collation.data_path=`, `Rhoella::Punctuation.data_path=` and
+`Rhoella::Native.set_data_dir` raise `Ractor::IsolationError` from a worker
+Ractor instead of re-pointing the process-global native core
+(rhoella/rhoella#372).
+
 Every public operation also accepts an explicit `context:` —
 `Rhoella.spellout(3, locale: "ja", context: ctx)`,
 `Rhoella::Collation.compare(a, b, locale: "de", context: ctx)`,

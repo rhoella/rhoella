@@ -66,6 +66,7 @@ module Rhoella
       # spawned after this call needs no publish step. A broken path
       # still raises loudly at the surface call.
       def data_path=(path)
+        Data.main_only!("Rhoella::Cldr.data_path=")
         Data.set_explicit_path(:cldr, path)
         reset!
         Native.set_data_dir(path) if Native.available?
