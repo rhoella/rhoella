@@ -462,8 +462,10 @@ parallel Ractors and the shared GC — the ruby/ruby Bug #22075 / #21200
 class, reproducible on 4.0.7 and 4.0.10 with the native extension
 unloaded); the `Method` form does not, and Ruby 4.1's per-Ractor GC
 fixes it either way (verified on 4.1.0-preview1 and 4.1.0-preview2).
-The workaround is tracked for reversion in rhoella/rhoella#315;
-reproduce the original abort with `bundle exec ruby tools/ractor_stress.rb`.
+The `Method` form is the permanent design — a revert has no benefit and
+would reintroduce the abort on the 4.0.x Rubies the gem supports
+(rhoella/rhoella#315); `bundle exec ruby tools/ractor_stress.rb` is the
+regression stress (clean on 4.0.x since 0.3.70).
 
 ## Runtimes
 
