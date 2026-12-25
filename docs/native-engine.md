@@ -127,8 +127,9 @@ is unchanged.
   Method objects and get a shareable lambda fallback
   (`Rhoella.shareable_callable`). The Method form avoids a CRuby 4.0 defect:
   a shareable Proc called concurrently from several Ractors aborted the
-  interpreter (the ruby/ruby #21200 class; rhoella/rhoella#306; revert tracker
-  rhoella/rhoella#315). Ruby 4.1's per-Ractor GC fixes the underlying defect.
+  interpreter (the ruby/ruby #21200 class; rhoella/rhoella#306). The Method form is
+  permanent — a revert has no benefit and would reintroduce the abort on the supported
+  4.0.x Rubies (rhoella/rhoella#315). Ruby 4.1's per-Ractor GC fixes the underlying defect.
 - The Context architecture (owner ruling 2026-12-23): global read-only content is
   SHARED — `Rhoella::Data` holds the resolved package directories and every loaded
   artifact (manifest, baked JSON, punctuation profiles, derived indexes) as one
