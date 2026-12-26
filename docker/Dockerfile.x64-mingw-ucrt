@@ -1,10 +1,19 @@
 # Vendored from oxidize-rb/rb-sys docker/Dockerfile.x64-mingw-ucrt (7c4fee8), rebased on
 # the official rake-compiler-dock 1.13.0 image (Ruby 4.1.0 final; rhoella#379).
+#
+# Rust 1.100.1, not stable: Rust 1.101.0 enabled native TLS on *-windows-gnu
+# (rust-lang/rust#159021, has_thread_local), which needs binutils >= 2.44
+# (section-relative relocations for the Windows TLS model). This image's xpack
+# mingw-w64-gcc 12.4.0 ships older binutils, so the first native thread_local
+# access in the loaded DLL segfaults (std's HashMap RandomState keys, reached
+# through RhoellaNative::Cldr.set_data_dir — rhoella/rhoella#390). The
+# aarch64-mingw-ucrt gnullvm target (llvm-mingw lld) already used native TLS
+# and is unaffected. Back to stable once the image's binutils is >= 2.44.
 FROM ghcr.io/rake-compiler/rake-compiler-dock-image:1.13.0-mri-x64-mingw-ucrt
 
 ENV RUBY_TARGET="x64-mingw-ucrt" \
     RUST_TARGET="x86_64-pc-windows-gnu" \
-    RUSTUP_DEFAULT_TOOLCHAIN="stable" \
+    RUSTUP_DEFAULT_TOOLCHAIN="1.100.1" \
     PKG_CONFIG_ALLOW_CROSS="1" \
     RUSTUP_HOME="/usr/local/rustup" \
     CARGO_HOME="/usr/local/cargo" \

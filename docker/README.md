@@ -36,7 +36,18 @@ images.
   include and the libclang resource include explicitly
   (`-I/xpack-mingw/x86_64-w64-mingw32/include`,
   `-I/usr/lib/llvm-14/lib/clang/14.0.0/include`) alongside `--target=` and
-  `--sysroot=`.
+  `--sysroot=`. It also pins the Rust toolchain to **1.100.1**:
+  Rust 1.101.0 enabled native TLS on `*-windows-gnu`
+  (rust-lang/rust#159021), which needs binutils ≥ 2.44 (section-relative
+  relocations for the Windows TLS model) and the image's xpack
+  mingw-w64-gcc 12.4.0 is older, so the first native `thread_local` access
+  in the loaded DLL segfaults (std's `HashMap` `RandomState` keys, reached
+  through the core's `set_data_dir` — rhoella/rhoella#390). The
+  aarch64-mingw-ucrt gnullvm target (llvm-mingw lld) already used native
+  TLS and is unaffected. Back to `stable` once the image's binutils is
+  ≥ 2.44. `ci.yml`'s `windows-smoke` job (and `release.yml`'s before
+  `native-publish`) loads the built x64-mingw-ucrt gem on a
+  `windows-latest` runner — a gem that segfaults on load is not a release.
 - `setup/` — the rb-sys image setup scripts, verbatim from the same commit
   (MIT, see `LICENSE-rb-sys-MIT`).
 - `release.yml`'s `native-build` job builds the image for its matrix
