@@ -256,8 +256,9 @@ module Rhoella
 
     require "digest"
     RACTOR_EAGER_CONSTANTS.each { |name| const_get(name) }
-    Collation::NFD_DECOMPOSITIONS
-    Digest::SHA256
+    # The references materialize the nested autoload and the lazy digest
+    # require; bind them so ruby -w sees no void-context constant.
+    _ = [Collation::NFD_DECOMPOSITIONS, Digest::SHA256]
     nil
   end
 
