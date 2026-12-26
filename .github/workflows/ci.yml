@@ -189,34 +189,50 @@ jobs:
 
   # The cross image (rhoella#379): the official rake-compiler-dock 1.13.0
   # image (Ruby 4.1.0 final) + the vendored rb-sys Rust layer (docker/),
-  # built exactly as release.yml does, then one real cross-gem build
-  # through it — so a Dockerfile or recipe mistake surfaces here, not at
+  # built exactly as release.yml does for EVERY platform in the release
+  # matrix, each followed by one real cross-gem build through it — so a
+  # Dockerfile mistake (the 1.13.0 base image is jammy: its default clang
+  # is llvm-14, not rb-sys's llvm-10/12 paths) surfaces here, not at
   # release time. Runs on PRs that touch the recipe and on workflow_dispatch.
   cross-image:
     needs: changes
     if: always() && (github.event_name == 'workflow_dispatch' || needs.changes.outputs.cross == 'true')
     runs-on: ubuntu-22.04
+    strategy:
+      fail-fast: false
+      matrix:
+        ruby-platform:
+          - x86_64-linux-gnu
+          - aarch64-linux-gnu
+          - arm-linux-gnu
+          - x86_64-linux-musl
+          - aarch64-linux-musl
+          - arm-linux-musl
+          - arm64-darwin
+          - x86_64-darwin
+          - x64-mingw-ucrt
+          - aarch64-mingw-ucrt
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: ruby/setup-ruby@v1
         with:
           ruby-version: "3.4"
       - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
-      - name: Build the x86_64-linux-gnu cross image (rake-compiler-dock 1.13.0 + the rb-sys Rust layer)
+      - name: Build the ${{ matrix.ruby-platform }} cross image (rake-compiler-dock 1.13.0 + the rb-sys Rust layer)
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
           context: docker
-          file: docker/Dockerfile.x86_64-linux-gnu
+          file: docker/Dockerfile.${{ matrix.ruby-platform }}
           platforms: linux/amd64
           push: false
           load: true
-          tags: rhoella-cross:1.13.0-x86_64-linux-gnu
-          cache-from: type=gha,scope=cross-1.13.0-x86_64-linux-gnu
-          cache-to: type=gha,mode=max,scope=cross-1.13.0-x86_64-linux-gnu
+          tags: rhoella-cross:1.13.0-${{ matrix.ruby-platform }}
+          cache-from: type=gha,scope=cross-1.13.0-${{ matrix.ruby-platform }}
+          cache-to: type=gha,mode=max,scope=cross-1.13.0-${{ matrix.ruby-platform }}
       - name: Assert the cross image carries the released Ruby 4.1.0
         run: |
           set -euo pipefail
-          found=$(docker run --rm rhoella-cross:1.13.0-x86_64-linux-gnu bash -c 'ls -d /usr/local/rake-compiler/ruby/*/ruby-4.1* 2>/dev/null || true')
+          found=$(docker run --rm "rhoella-cross:1.13.0-${{ matrix.ruby-platform }}" bash -c 'ls -d /usr/local/rake-compiler/ruby/*/ruby-4.1* 2>/dev/null || true')
           echo "cross image 4.1 rubies: $(printf '%s' "$found" | tr '\n' ' ')"
           [ -n "$found" ] || { echo "::error::no ruby-4.1* cross ruby in the cross image"; exit 1; }
           if printf '%s\n' "$found" | grep -q 'preview'; then
@@ -228,10 +244,10 @@ jobs:
       - uses: oxidize-rb/actions/cross-gem@ec90b4aa48795518d79be3f5cc478d1d7ccd02a8 # v1.5.0
         env:
           RUBY_CC_VERSION: "4.1.0:4.0.7:3.4.11:3.3.12:3.2.11"
-          RCD_IMAGE: rhoella-cross:1.13.0-x86_64-linux-gnu
+          RCD_IMAGE: rhoella-cross:1.13.0-${{ matrix.ruby-platform }}
         id: cross-gem
         with:
-          platform: x86_64-linux-gnu
+          platform: ${{ matrix.ruby-platform }}
       - name: Ensure llvm-nm (reads ELF, Mach-O and PE symbol tables)
         run: command -v llvm-nm > /dev/null || (sudo apt-get update -qq && sudo apt-get install -y -qq llvm)
       - name: Assert the built gem carries the native extension (and the 4.1 compiled API)

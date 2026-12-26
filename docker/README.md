@@ -16,10 +16,27 @@ images.
 
 - `Dockerfile.<platform>` — one per platform in the release matrix,
   vendored from `oxidize-rb/rb-sys` `docker/Dockerfile.*` at commit
-  `7c4fee8b7fc1a239aa4b0987a9ecde860975bd5f` with two edits: the `FROM`
-  points at the official `1.13.0-mri-<platform>` image, and `RUBY_TARGET`
-  names the gem platform we publish (the glibc builds are
-  `*-linux-gnu`, never bare `-linux` — rake-compiler-dock#117).
+  `7c4fee8b7fc1a239aa4b0987a9ecde860975bd5f` with these edits: the `FROM`
+  points at the official `1.13.0-mri-<platform>` image; `RUBY_TARGET`
+  names the gem platform we publish (the glibc builds are `*-linux-gnu`,
+  never bare `-linux` — rake-compiler-dock#117); the six Dockerfiles that
+  carried rb-sys's `llvm-10`/`llvm-12` `LIBCLANG_PATH` use the 1.13.0
+  image's own llvm (`/usr/lib/llvm-14/lib` — the base is Ubuntu 22.04,
+  whose default clang is 14); and the two mingw-ucrt sysroots are the
+  1.13.0 image's. The aarch64-mingw-ucrt image is rb-sys's recipe: bindgen
+  gets `--target=aarch64-w64-mingw32 --sysroot=/llvm-mingw/aarch64-w64-mingw32`
+  only, and its include detection runs the llvm-mingw `clang` on `PATH`,
+  which contributes its resource dir and
+  `/llvm-mingw/aarch64-w64-mingw32/include`. Do not add the libclang
+  resource dir with `-I` there: both resource dirs ship a `stdint.h`
+  wrapper under the same `__CLANG_STDINT_H` guard, so the second wrapper is
+  skipped and no real `stdint.h` is ever parsed (`int64_t` et al. "unknown
+  type name" in `ruby/internal/value.h`). The x64-mingw-ucrt image's xpack
+  toolchain has no `clang` for bindgen's detection, so it names the sysroot
+  include and the libclang resource include explicitly
+  (`-I/xpack-mingw/x86_64-w64-mingw32/include`,
+  `-I/usr/lib/llvm-14/lib/clang/14.0.0/include`) alongside `--target=` and
+  `--sysroot=`.
 - `setup/` — the rb-sys image setup scripts, verbatim from the same commit
   (MIT, see `LICENSE-rb-sys-MIT`).
 - `release.yml`'s `native-build` job builds the image for its matrix

@@ -1,3 +1,13 @@
 [workspace]
 members = ["ext/rhoella_native"]
 resolver = "2"
+
+# magnus 0.9.4 casts index/length arguments with `as c_long`; Ruby 4.1 moved
+# those APIs (rb_str_new, rb_ary_*, the debug inspector, ...) to rb_len_t,
+# which is int64_t on 64-bit Windows where c_long is int32 — the mingw-ucrt
+# cross builds fail to compile (E0308). The vendored copy infers the cast
+# target from the binding signature (`as _`), the right type on every Ruby
+# and platform. Drop the patch when a magnus release carries the fix
+# (rhoella/rhoella#379).
+[patch.crates-io]
+magnus = { path = "ext/rhoella_native/vendor/magnus" }

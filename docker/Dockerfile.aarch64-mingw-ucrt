@@ -1,5 +1,13 @@
 # Vendored from oxidize-rb/rb-sys docker/Dockerfile.aarch64-mingw-ucrt (7c4fee8), rebased on
 # the official rake-compiler-dock 1.13.0 image (Ruby 4.1.0 final; rhoella#379).
+# Local edits: LIBCLANG_PATH is the 1.13.0 image's llvm 14 (the base is Ubuntu 22.04).
+#
+# bindgen gets the llvm-mingw sysroot through --target/--sysroot only, and its
+# include detection runs the llvm-mingw clang on PATH (its resource dir +
+# aarch64-w64-mingw32/include become -isystem). Do not add a libclang resource
+# dir with -I here: both resource dirs ship a stdint.h wrapper under the same
+# __CLANG_STDINT_H guard, so the second wrapper is skipped and no real stdint.h
+# is parsed (int64_t et al. "unknown type" in ruby/internal/value.h).
 FROM ghcr.io/rake-compiler/rake-compiler-dock-image:1.13.0-mri-aarch64-mingw-ucrt
 
 ENV RUBY_TARGET="aarch64-mingw-ucrt" \
@@ -9,7 +17,7 @@ ENV RUBY_TARGET="aarch64-mingw-ucrt" \
     RUSTUP_HOME="/usr/local/rustup" \
     CARGO_HOME="/usr/local/cargo" \
     PATH="/usr/local/cargo/bin:/llvm-mingw/bin:$PATH" \
-    LIBCLANG_PATH="/usr/lib/llvm-10/lib" \
+    LIBCLANG_PATH="/usr/lib/llvm-14/lib" \
     CC_aarch64_pc_windows_gnullvm="aarch64-w64-mingw32-clang" \
     CXX_aarch64_pc_windows_gnullvm="aarch64-w64-mingw32-clang++" \
     AR_aarch64_pc_windows_gnullvm="aarch64-w64-mingw32-ar" \
