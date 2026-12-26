@@ -166,13 +166,35 @@ jobs:
       - name: Differential fuzz with the native differential (rhoella/rhoella#264)
         run: ruby tools/fuzz_parity.rb
 
+  # Whether this PR touches the cross-build recipe (docker/ or the release
+  # workflow) — read through the API, since the pull_request event's files
+  # list is not usable in a job-level if. Feeds cross-image below.
+  changes:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    outputs:
+      cross: ${{ steps.filter.outputs.cross }}
+    steps:
+      - id: filter
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          files=$(gh api "repos/${{ github.repository }}/pulls/${{ github.event.pull_request.number }}/files" --paginate --jq '.[].filename')
+          if printf '%s\n' "$files" | grep -qE '^(docker/|\.github/workflows/(release|ci)\.yml)'; then
+            echo "cross=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "cross=false" >> "$GITHUB_OUTPUT"
+          fi
+
   # The cross image (rhoella#379): the official rake-compiler-dock 1.13.0
   # image (Ruby 4.1.0 final) + the vendored rb-sys Rust layer (docker/),
   # built exactly as release.yml does, then one real cross-gem build
   # through it — so a Dockerfile or recipe mistake surfaces here, not at
-  # release time. Runs on PRs that touch docker/ and on workflow_dispatch.
+  # release time. Runs on PRs that touch the recipe and on workflow_dispatch.
   cross-image:
-    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'pull_request' && contains(join(github.event.pull_request.files.*.filename, ' '), 'docker/'))
+    needs: changes
+    if: always() && (github.event_name == 'workflow_dispatch' || needs.changes.outputs.cross == 'true')
     runs-on: ubuntu-22.04
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
