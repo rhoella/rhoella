@@ -16,10 +16,17 @@ images.
 
 - `Dockerfile.<platform>` — one per platform in the release matrix,
   vendored from `oxidize-rb/rb-sys` `docker/Dockerfile.*` at commit
-  `7c4fee8b7fc1a239aa4b0987a9ecde860975bd5f` with two edits: the `FROM`
-  points at the official `1.13.0-mri-<platform>` image, and `RUBY_TARGET`
-  names the gem platform we publish (the glibc builds are
-  `*-linux-gnu`, never bare `-linux` — rake-compiler-dock#117).
+  `7c4fee8b7fc1a239aa4b0987a9ecde860975bd5f` with these edits: the `FROM`
+  points at the official `1.13.0-mri-<platform>` image; `RUBY_TARGET`
+  names the gem platform we publish (the glibc builds are `*-linux-gnu`,
+  never bare `-linux` — rake-compiler-dock#117); the six Dockerfiles that
+  carried rb-sys's `llvm-10`/`llvm-12` `LIBCLANG_PATH` use the 1.13.0
+  image's own llvm (`/usr/lib/llvm-14/lib` — the base is Ubuntu 22.04,
+  whose default clang is 14); and the two mingw-ucrt sysroots are the
+  1.13.0 image's: x64 `/xpack-mingw/x86_64-w64-mingw32` (xpack mingw),
+  aarch64 `/llvm-mingw/generic-w64-mingw32` (llvm-mingw; its own libclang
+  and resource headers are used for bindgen when `/llvm-mingw/lib/libclang.so`
+  is present).
 - `setup/` — the rb-sys image setup scripts, verbatim from the same commit
   (MIT, see `LICENSE-rb-sys-MIT`).
 - `release.yml`'s `native-build` job builds the image for its matrix

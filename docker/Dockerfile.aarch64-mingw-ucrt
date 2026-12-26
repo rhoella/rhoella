@@ -13,7 +13,7 @@ ENV RUBY_TARGET="aarch64-mingw-ucrt" \
     CC_aarch64_pc_windows_gnullvm="aarch64-w64-mingw32-clang" \
     CXX_aarch64_pc_windows_gnullvm="aarch64-w64-mingw32-clang++" \
     AR_aarch64_pc_windows_gnullvm="aarch64-w64-mingw32-ar" \
-    BINDGEN_EXTRA_CLANG_ARGS_aarch64_pc_windows_gnullvm="--target=aarch64-w64-mingw32 --sysroot=/llvm-mingw/aarch64-w64-mingw32" \
+    BINDGEN_EXTRA_CLANG_ARGS_aarch64_pc_windows_gnullvm="--target=aarch64-w64-mingw32 --sysroot=/llvm-mingw/generic-w64-mingw32 -I/usr/lib/llvm-14/lib/clang/14.0.0/include" \
     PKG_CONFIG_PATH_aarch64_pc_windows_gnullvm="/llvm-mingw/aarch64-w64-mingw32/lib/pkgconfig" \
     CARGO_TARGET_AARCH64_PC_WINDOWS_GNULLVM_LINKER="aarch64-w64-mingw32-clang" \
     CMAKE_aarch64_pc_windows_gnullvm="/opt/cmake/bin/cmake"
@@ -26,4 +26,12 @@ RUN bash -c "source /lib.sh && install_packages libclang-dev" && \
     /cmake.sh && \
     /rubybashrc.sh && \
     /delete-unused-files.sh && \
-    /rb-sys-dock.sh
+    /rb-sys-dock.sh && \
+    if ls /llvm-mingw/lib/libclang.so* > /dev/null 2>&1; then \
+      res=$(ls -d /llvm-mingw/lib/clang/*/include | head -1) && \
+      echo "llvm-mingw libclang: $res" && \
+      echo 'export LIBCLANG_PATH="/llvm-mingw/lib"' >> /etc/rubybashrc && \
+      echo "export BINDGEN_EXTRA_CLANG_ARGS_aarch64_pc_windows_gnullvm=\"--target=aarch64-w64-mingw32 --sysroot=/llvm-mingw/generic-w64-mingw32 -I$res\"" >> /etc/rubybashrc; \
+    else \
+      echo "no llvm-mingw libclang; bindgen uses the system llvm-14 libclang"; \
+    fi

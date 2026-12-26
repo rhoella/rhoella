@@ -9,12 +9,12 @@ ENV RUBY_TARGET="x64-mingw-ucrt" \
     RUSTUP_HOME="/usr/local/rustup" \
     CARGO_HOME="/usr/local/cargo" \
     PATH="/usr/local/cargo/bin:$PATH" \
-    BINDGEN_EXTRA_CLANG_ARGS_x86_64_pc_windows_gnu="--sysroot=/usr/x86_64-w64-mingw32 -I/usr/lib/llvm-14/lib/clang/14.0.0/include" \
+    BINDGEN_EXTRA_CLANG_ARGS_x86_64_pc_windows_gnu="--sysroot=/xpack-mingw/x86_64-w64-mingw32 -I/usr/lib/llvm-14/lib/clang/14.0.0/include" \
     LIBCLANG_PATH="/usr/lib/llvm-14/lib" \
     CC_x86_64_pc_windows_gnu="x86_64-w64-mingw32-gcc" \
     CXX_x86_64_pc_windows_gnu="x86_64-w64-mingw32-g++" \
     AR_x86_64_pc_windows_gnu="x86_64-w64-mingw32-ar" \
-    PKG_CONFIG_PATH_x86_64_pc_windows_gnu="/usr/x86_64-w64-mingw32/pkgconfig" \
+    PKG_CONFIG_PATH_x86_64_pc_windows_gnu="/xpack-mingw/x86_64-w64-mingw32/lib/pkgconfig" \
     CMAKE_x86_64_pc_windows_gnu="/opt/cmake/bin/cmake"
 
 COPY setup/lib.sh setup/rustup.sh setup/rubygems.sh setup/cmake.sh setup/rubybashrc.sh setup/rb-sys-dock.sh setup/delete-unused-files.sh /
