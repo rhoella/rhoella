@@ -24,10 +24,10 @@ images.
   image's own llvm (`/usr/lib/llvm-14/lib` — the base is Ubuntu 22.04,
   whose default clang is 14); and the two mingw-ucrt sysroots are the
   1.13.0 image's: x64 `/xpack-mingw/x86_64-w64-mingw32` (xpack mingw),
-  aarch64 `/llvm-mingw/generic-w64-mingw32` (llvm-mingw) — each with an
-  explicit `-I<sysroot>/include` and clang-14's resource include for
-  bindgen, and `--target=` on both (libclang does not add the sysroot
-  include by itself without the driver).
+  aarch64 `/llvm-mingw/aarch64-w64-mingw32` + `/llvm-mingw/generic-w64-mingw32`
+  (llvm-mingw) — each with an explicit `-I<sysroot>/include` and clang-14's
+  resource include for bindgen, and `--target=` on both (libclang does not
+  add the sysroot include by itself without the driver).
 - `setup/` — the rb-sys image setup scripts, verbatim from the same commit
   (MIT, see `LICENSE-rb-sys-MIT`).
 - `release.yml`'s `native-build` job builds the image for its matrix
