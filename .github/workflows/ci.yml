@@ -104,7 +104,7 @@ jobs:
             # (preview1) image, and the official image carries no Rust.
             dockfile_ref = "docker/Dockerfile.$" + "{{ matrix.ruby-platform }}"
             abort("release.yml: cross-gem must build and use the local rake-compiler-dock 1.13.0 image (rhoella#379)") unless text.include?("RCD_IMAGE: rhoella-cross:1.13.0-") && text.include?(dockfile_ref)
-            abort("release.yml: the cross image must be asserted to carry the released Ruby 4.1.0 (rhoella#379)") unless text.include?("ruby-4.1*") && text.include?('/ruby-4\\.1\\.0$')
+            abort("release.yml: the cross image must be asserted to carry the released Ruby 4.1.0 (rhoella#379)") unless text.include?("ruby-4.1*") && text.include?("/ruby-4\\.1\\.0$")
             abort("release.yml: the rc dock image pin must be gone (rhoella#379)") if text.include?("docker-rake-compiler-dock-1.13")
             dockfiles = Dir["docker/Dockerfile.*"].sort
             abort("docker/: the cross image Dockerfiles are missing") if dockfiles.empty?
