@@ -104,7 +104,7 @@ jobs:
             # (preview1) image, and the official image carries no Rust.
             dockfile_ref = "docker/Dockerfile.$" + "{{ matrix.ruby-platform }}"
             abort("release.yml: cross-gem must build and use the local rake-compiler-dock 1.13.0 image (rhoella#379)") unless text.include?("RCD_IMAGE: rhoella-cross:1.13.0-") && text.include?(dockfile_ref)
-            abort("release.yml: the cross image must be asserted to carry the released Ruby 4.1.0 (rhoella#379)") unless text.include?("ruby-4.1.0.tar.gz")
+            abort("release.yml: the cross image must be asserted to carry the released Ruby 4.1.0 (rhoella#379)") unless text.include?("ruby-4.1*") && text.include?('/ruby-4\\.1\\.0$')
             abort("release.yml: the rc dock image pin must be gone (rhoella#379)") if text.include?("docker-rake-compiler-dock-1.13")
             dockfiles = Dir["docker/Dockerfile.*"].sort
             abort("docker/: the cross image Dockerfiles are missing") if dockfiles.empty?
@@ -216,14 +216,15 @@ jobs:
       - name: Assert the cross image carries the released Ruby 4.1.0
         run: |
           set -euo pipefail
-          sources=$(docker run --rm rhoella-cross:1.13.0-x86_64-linux-gnu bash -c 'ls /usr/local/rake-compiler/sources/')
-          echo "cross image 4.1 sources: $(printf '%s\n' "$sources" | grep '4\.1' | tr '\n' ' ')"
-          printf '%s\n' "$sources" | grep -qx 'ruby-4.1.0.tar.gz' \
-            || { echo "::error::the cross image lacks ruby-4.1.0.tar.gz (the released Ruby 4.1.0)"; exit 1; }
-          if printf '%s\n' "$sources" | grep -q 'preview'; then
-            echo "::error::the cross image carries a Ruby prerelease: $(printf '%s\n' "$sources" | grep preview | tr '\n' ' ')"
+          found=$(docker run --rm rhoella-cross:1.13.0-x86_64-linux-gnu bash -c 'ls -d /usr/local/rake-compiler/ruby/*/ruby-4.1* 2>/dev/null || true')
+          echo "cross image 4.1 rubies: $(printf '%s' "$found" | tr '\n' ' ')"
+          [ -n "$found" ] || { echo "::error::no ruby-4.1* cross ruby in the cross image"; exit 1; }
+          if printf '%s\n' "$found" | grep -q 'preview'; then
+            echo "::error::the cross image carries a Ruby prerelease: $(printf '%s\n' "$found" | grep preview | tr '\n' ' ')"
             exit 1
           fi
+          printf '%s\n' "$found" | grep -qE '/ruby-4\.1\.0$' \
+            || { echo "::error::the cross image lacks ruby-4.1.0 (the released Ruby 4.1.0)"; exit 1; }
       - uses: oxidize-rb/actions/cross-gem@ec90b4aa48795518d79be3f5cc478d1d7ccd02a8 # v1.5.0
         env:
           RUBY_CC_VERSION: "4.1.0:4.0.7:3.4.11:3.3.12:3.2.11"

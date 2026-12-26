@@ -24,7 +24,9 @@ images.
   (MIT, see `LICENSE-rb-sys-MIT`).
 - `release.yml`'s `native-build` job builds the image for its matrix
   platform (`docker/build-push-action`, local load only — nothing is
-  pushed), asserts it carries the released `ruby-4.1.0.tar.gz`, and
+  pushed), asserts its cross-ruby install tree
+  (`/usr/local/rake-compiler/ruby/*/ruby-4.1*`) is the released
+  `ruby-4.1.0` with no prerelease, and
   points the cross-gem step at it via `RCD_IMAGE`. `ci.yml`'s
   release-invariant step asserts every `Dockerfile.*` is based on the
   official 1.13.0 image and that `release.yml` uses the locally built
@@ -33,5 +35,5 @@ images.
 If rb-sys later publishes `rbsys/*` images on rake-compiler-dock 1.13.0
 (oxidize-rb/rb-sys#816), `release.yml` may point at them instead
 (`RCD_IMAGE=rbsys/<platform>:docker-rake-compiler-dock-1.13`) once the
-image is verified to carry `ruby-4.1.0.tar.gz`; this directory stays the
+image is verified to carry the released `ruby-4.1.0` cross build; this directory stays the
 recipe for the interim.

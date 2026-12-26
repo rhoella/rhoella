@@ -56,9 +56,10 @@ is unchanged.
   `rb-sys-dock`) — built per platform in the release run and handed to
   rb-sys-dock through `RCD_IMAGE` (the `rbsys/*` images still bake the
   1.13.0 rc1 image, 4.1.0-preview1 — oxidize-rb/rb-sys#816;
-  rhoella/rhoella#379). The release job asserts the image carries
-  `ruby-4.1.0.tar.gz` and no prerelease, and the `cross-image` CI job runs
-  one whole cross-gem build through the recipe on PRs that touch `docker/`.
+  rhoella/rhoella#379). The release job asserts the image's cross-ruby
+  tree is the released `ruby-4.1.0` and no prerelease, and the
+  `cross-image` CI job runs one whole cross-gem build through the recipe
+  on PRs that touch `docker/`.
   The extension ABI-version check exists only in prerelease Rubies
   (`configure.ac` defines `RUBY_ABI_VERSION` only when `RUBY_PATCHLEVEL` is
   negative), so a released Ruby never rejects a 4.1 binary; the
