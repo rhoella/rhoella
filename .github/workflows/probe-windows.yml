@@ -1,6 +1,9 @@
 name: probe-windows
 
-on: workflow_dispatch
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/probe-windows.yml'
 
 jobs:
   probe:
