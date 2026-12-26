@@ -246,19 +246,20 @@ jobs:
         run: |
           docker run --rm "rhoella-cross:1.13.0-aarch64-mingw-ucrt" bash -c '
             set +e
-            echo "--- BINDGEN env:"; env | grep BINDGEN
-            echo "--- llvm-mingw top:"; ls /llvm-mingw | tr "\n" " "; echo
-            echo "--- triple dir:"; ls /llvm-mingw/aarch64-w64-mingw32 2>&1 | tr "\n" " "; echo
-            echo "--- std headers in generic include:"; ls /llvm-mingw/generic-w64-mingw32/include/ | grep -E "^std(int|io|def|arg|bool)\.h$|^_mingw\.h$|^crtdefs" | tr "\n" " "; echo
-            echo "--- std headers in triple include:"; ls /llvm-mingw/aarch64-w64-mingw32/include/ 2>&1 | grep -E "^std(int|io)\.h$" | tr "\n" " "; echo
-            echo "--- generic stdint.h head:"; head -12 /llvm-mingw/generic-w64-mingw32/include/stdint.h 2>&1
-            echo "--- llvm-14 resource stdint:"; ls /usr/lib/llvm-14/lib/clang/14.0.0/include/stdint.h 2>&1
-            echo "--- clang 23 search list:"; echo | /llvm-mingw/bin/clang --target=aarch64-w64-mingw32 --sysroot=/llvm-mingw/aarch64-w64-mingw32 -I/llvm-mingw/generic-w64-mingw32/include -E -Wp,-v -x c - 2>&1 | sed -n "/search starts here/,/End of search/p"
-            echo "--- which stdint.h with the generic-first order:"; printf "#include <stdint.h>\n" | /llvm-mingw/bin/clang --target=aarch64-w64-mingw32 --sysroot=/llvm-mingw/aarch64-w64-mingw32 -I/llvm-mingw/generic-w64-mingw32/include -I/llvm-mingw/aarch64-w64-mingw32/include -H -E -x c - 2>&1 | grep -m2 "stdint.h"
-            echo "--- triple stdint.h typedef gate:"; grep -nE "_VCRT_COMPILER_PREPROCESSOR|typedef.*int64_t" /llvm-mingw/aarch64-w64-mingw32/include/stdint.h | head -5
-            echo "--- vcruntime gate:"; grep -nE "_VCRT_COMPILER_PREPROCESSOR" /llvm-mingw/aarch64-w64-mingw32/include/vcruntime.h | head -4
-            echo "--- generic stdint.h typedef lines:"; grep -nE "typedef.*int64_t|_VCRT_COMPILER_PREPROCESSOR|__clang__|_MSC_VER" /llvm-mingw/generic-w64-mingw32/include/stdint.h | head -8
-            echo "--- clang 23 parse stdint:"; printf "#include <stdint.h>\nint64_t x;\n" | /llvm-mingw/bin/clang --target=aarch64-w64-mingw32 --sysroot=/llvm-mingw/aarch64-w64-mingw32 -I/llvm-mingw/generic-w64-mingw32/include -fsyntax-only -x c - 2>&1 | head -3; echo "parse exit: $?"
+            echo "--- clang on PATH:"; command -v clang; clang --version | head -1
+            echo "--- install clang-18 driver for the cc1 emulation"; apt-get update -qq >/dev/null 2>&1; apt-get install -y -qq clang-18 >/dev/null 2>&1; ls /usr/lib/llvm-18/bin/clang-18
+            echo "--- libclang-18 (cc1) search list + header chain, bindgen arg order:"
+            printf "#include <stdint.h>\nint64_t x;\n" | /usr/lib/llvm-18/bin/clang-18 -cc1 -v -H -E -x c - \
+              -triple aarch64-w64-mingw32 -isysroot /llvm-mingw/aarch64-w64-mingw32 \
+              -I/usr/local/rake-compiler/ruby/aarch64-w64-mingw32/ruby-4.1.0/include/ruby-4.1.0 \
+              -I/usr/local/rake-compiler/ruby/aarch64-w64-mingw32/ruby-4.1.0/include/ruby-4.1.0/aarch64-mingw-ucrt \
+              -fms-extensions -DSIZEOF_RB_LEN_T=8 -D__USE_MINGW_ANSI_STDIO=1 -D_WIN32_WINNT=0x0600 -D__MINGW_USE_VC2005_COMPAT -D_FILE_OFFSET_BITS=64 \
+              -I/llvm-mingw/generic-w64-mingw32/include -I/llvm-mingw/aarch64-w64-mingw32/include -I/usr/lib/llvm-18/lib/clang/18/include \
+              -isystem /llvm-mingw/lib/clang/23/include -isystem /llvm-mingw/aarch64-w64-mingw32/include 2>&1 | grep -vE "^# |^ " | head -40
+            echo "--- same, host triple (what libclang sees without --target):"
+            printf "#include <stdint.h>\nint64_t x;\n" | /usr/lib/llvm-18/bin/clang-18 -cc1 -v -E -x c - \
+              -I/usr/local/rake-compiler/ruby/aarch64-w64-mingw32/ruby-4.1.0/include/ruby-4.1.0 \
+              -isystem /llvm-mingw/lib/clang/23/include -isystem /llvm-mingw/aarch64-w64-mingw32/include 2>&1 | grep -vE "^# |^ " | head -30
           '
       - uses: oxidize-rb/actions/cross-gem@ec90b4aa48795518d79be3f5cc478d1d7ccd02a8 # v1.5.0
         env:
