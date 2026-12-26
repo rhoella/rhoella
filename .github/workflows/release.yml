@@ -329,9 +329,38 @@ jobs:
           path: ${{ steps.cross-gem.outputs.gem-path }}
           if-no-files-found: error
 
+  # The x64-mingw-ucrt gem is loaded on a real Windows runner BEFORE any
+  # platform gem is pushed: a gem that builds but segfaults on load is not a
+  # release (rhoella/rhoella#390 — Rust 1.101.0's native TLS on *-windows-gnu
+  # against the image's pre-2.44 binutils; the image pins Rust 1.100.1).
+  windows-smoke:
+    name: Windows smoke (x64-mingw-ucrt)
+    needs: native-build
+    if: github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && github.event.inputs.next_version == 'platforms')
+    runs-on: windows-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        ruby: ["4.0", "3.4"]
+    steps:
+      - uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: ${{ matrix.ruby }}
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: cross-gem-x64-mingw-ucrt
+          path: gem
+      - name: The x64-mingw-ucrt gem loads and runs the native engine
+        shell: pwsh
+        run: |
+          gem install rhoella-cldr --no-document
+          $gem = Get-ChildItem gem/rhoella-*.gem | Select-Object -First 1
+          gem install $gem.FullName --no-document
+          ruby -e 'require "rhoella"; e = Rhoella::Native.engine; c = Rhoella.plural_category(1, "en"); raise "engine=#{e} plural_category=#{c.inspect}" unless e == "rust" && c == "one"; puts "windows smoke ok: engine=#{e} plural_category=#{c}"'
+
   native-publish:
     name: Publish platform gems
-    needs: native-build
+    needs: [native-build, windows-smoke]
     if: github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && github.event.inputs.next_version == 'platforms')
     runs-on: ubuntu-22.04
     steps:
