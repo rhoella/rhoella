@@ -241,6 +241,22 @@ jobs:
           fi
           printf '%s\n' "$found" | grep -qE '/ruby-4\.1\.0$' \
             || { echo "::error::the cross image lacks ruby-4.1.0 (the released Ruby 4.1.0)"; exit 1; }
+      - name: Diagnose the mingw toolchains
+        if: contains(matrix.ruby-platform, 'mingw')
+        run: |
+          docker run --rm "rhoella-cross:1.13.0-${{ matrix.ruby-platform }}" bash -c '
+            set +e
+            echo "--- clang:"; clang --version 2>/dev/null | head -1; ls /usr/lib | grep -E "^llvm" | tr "\n" " "; echo
+            echo "--- __SIZEOF_LONG__ per clang-14 triple spelling:"
+            for t in aarch64-w64-mingw32 aarch64-w64-windows-gnu aarch64-pc-windows-gnullvm x86_64-pc-windows-gnullvm; do
+              printf "%s: " $t
+              clang-14 --target=$t -dM -E -x c /dev/null 2>&1 | grep -E "__SIZEOF_LONG__|unknown target" || echo "(no output)"
+            done
+            echo "--- x64 gcc sysroot:"; x86_64-w64-mingw32-gcc -print-sysroot
+            echo "--- x64 gcc include dirs:"; echo | x86_64-w64-mingw32-gcc -E -Wp,-v -x c - 2>&1 | sed -n "/#include <...> search starts here:/,/End of search list./p"
+            echo "--- stdio.h locations:"; find /xpack-mingw /llvm-mingw -name stdio.h 2>/dev/null | head -5
+            echo "--- env:"; env | grep -E "BINDGEN|LIBCLANG|RUST_TARGET|^CC" | sort
+          '
       - uses: oxidize-rb/actions/cross-gem@ec90b4aa48795518d79be3f5cc478d1d7ccd02a8 # v1.5.0
         env:
           RUBY_CC_VERSION: "4.1.0:4.0.7:3.4.11:3.3.12:3.2.11"
