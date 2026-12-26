@@ -241,26 +241,6 @@ jobs:
           fi
           printf '%s\n' "$found" | grep -qE '/ruby-4\.1\.0$' \
             || { echo "::error::the cross image lacks ruby-4.1.0 (the released Ruby 4.1.0)"; exit 1; }
-      - name: Probe the aarch64-mingw include layout (temporary)
-        if: contains(matrix.ruby-platform, 'aarch64-mingw')
-        run: |
-          docker run --rm "rhoella-cross:1.13.0-aarch64-mingw-ucrt" bash -c '
-            set +e
-            echo "--- clang on PATH:"; command -v clang; clang --version | head -1
-            echo "--- install clang-18 driver for the cc1 emulation"; apt-get update -qq >/dev/null 2>&1; apt-get install -y -qq clang-18 >/dev/null 2>&1; ls /usr/lib/llvm-18/bin/clang-18
-            echo "--- libclang-18 (cc1) search list + header chain, bindgen arg order:"
-            printf "#include <stdint.h>\nint64_t x;\n" | /usr/lib/llvm-18/bin/clang-18 -cc1 -v -H -E -x c - \
-              -triple aarch64-w64-mingw32 -isysroot /llvm-mingw/aarch64-w64-mingw32 \
-              -I/usr/local/rake-compiler/ruby/aarch64-w64-mingw32/ruby-4.1.0/include/ruby-4.1.0 \
-              -I/usr/local/rake-compiler/ruby/aarch64-w64-mingw32/ruby-4.1.0/include/ruby-4.1.0/aarch64-mingw-ucrt \
-              -fms-extensions -DSIZEOF_RB_LEN_T=8 -D__USE_MINGW_ANSI_STDIO=1 -D_WIN32_WINNT=0x0600 -D__MINGW_USE_VC2005_COMPAT -D_FILE_OFFSET_BITS=64 \
-              -I/llvm-mingw/generic-w64-mingw32/include -I/llvm-mingw/aarch64-w64-mingw32/include -I/usr/lib/llvm-18/lib/clang/18/include \
-              -isystem /llvm-mingw/lib/clang/23/include -isystem /llvm-mingw/aarch64-w64-mingw32/include 2>&1 | grep -vE "^# |^ " | head -40
-            echo "--- same, host triple (what libclang sees without --target):"
-            printf "#include <stdint.h>\nint64_t x;\n" | /usr/lib/llvm-18/bin/clang-18 -cc1 -v -E -x c - \
-              -I/usr/local/rake-compiler/ruby/aarch64-w64-mingw32/ruby-4.1.0/include/ruby-4.1.0 \
-              -isystem /llvm-mingw/lib/clang/23/include -isystem /llvm-mingw/aarch64-w64-mingw32/include 2>&1 | grep -vE "^# |^ " | head -30
-          '
       - uses: oxidize-rb/actions/cross-gem@ec90b4aa48795518d79be3f5cc478d1d7ccd02a8 # v1.5.0
         env:
           RUBY_CC_VERSION: "4.1.0:4.0.7:3.4.11:3.3.12:3.2.11"

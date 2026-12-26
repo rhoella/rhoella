@@ -23,15 +23,20 @@ images.
   carried rb-sys's `llvm-10`/`llvm-12` `LIBCLANG_PATH` use the 1.13.0
   image's own llvm (`/usr/lib/llvm-14/lib` — the base is Ubuntu 22.04,
   whose default clang is 14); and the two mingw-ucrt sysroots are the
-  1.13.0 image's: x64 `/xpack-mingw/x86_64-w64-mingw32` (xpack mingw),
-  aarch64 `/llvm-mingw/aarch64-w64-mingw32` + `/llvm-mingw/generic-w64-mingw32`
-  (llvm-mingw) — each with an explicit `-I<sysroot>/include` and the
-  libclang resource include for bindgen, and `--target=` on both (libclang
-  does not add the sysroot include by itself without the driver). The
-  aarch64-mingw-ucrt image installs libclang 18 from apt.llvm.org instead of
-  jammy's 14: libclang 14 parses llvm-mingw's header set without the
-  fixed-width typedefs (`int64_t` et al. "unknown type"), and llvm-mingw
-  ships no libclang of its own.
+  1.13.0 image's. The aarch64-mingw-ucrt image is rb-sys's recipe: bindgen
+  gets `--target=aarch64-w64-mingw32 --sysroot=/llvm-mingw/aarch64-w64-mingw32`
+  only, and its include detection runs the llvm-mingw `clang` on `PATH`,
+  which contributes its resource dir and
+  `/llvm-mingw/aarch64-w64-mingw32/include`. Do not add the libclang
+  resource dir with `-I` there: both resource dirs ship a `stdint.h`
+  wrapper under the same `__CLANG_STDINT_H` guard, so the second wrapper is
+  skipped and no real `stdint.h` is ever parsed (`int64_t` et al. "unknown
+  type name" in `ruby/internal/value.h`). The x64-mingw-ucrt image's xpack
+  toolchain has no `clang` for bindgen's detection, so it names the sysroot
+  include and the libclang resource include explicitly
+  (`-I/xpack-mingw/x86_64-w64-mingw32/include`,
+  `-I/usr/lib/llvm-14/lib/clang/14.0.0/include`) alongside `--target=` and
+  `--sysroot=`.
 - `setup/` — the rb-sys image setup scripts, verbatim from the same commit
   (MIT, see `LICENSE-rb-sys-MIT`).
 - `release.yml`'s `native-build` job builds the image for its matrix
