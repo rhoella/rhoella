@@ -25,9 +25,13 @@ images.
   whose default clang is 14); and the two mingw-ucrt sysroots are the
   1.13.0 image's: x64 `/xpack-mingw/x86_64-w64-mingw32` (xpack mingw),
   aarch64 `/llvm-mingw/aarch64-w64-mingw32` + `/llvm-mingw/generic-w64-mingw32`
-  (llvm-mingw) — each with an explicit `-I<sysroot>/include` and clang-14's
-  resource include for bindgen, and `--target=` on both (libclang does not
-  add the sysroot include by itself without the driver).
+  (llvm-mingw) — each with an explicit `-I<sysroot>/include` and the
+  libclang resource include for bindgen, and `--target=` on both (libclang
+  does not add the sysroot include by itself without the driver). The
+  aarch64-mingw-ucrt image installs libclang 18 from apt.llvm.org instead of
+  jammy's 14: libclang 14 parses llvm-mingw's header set without the
+  fixed-width typedefs (`int64_t` et al. "unknown type"), and llvm-mingw
+  ships no libclang of its own.
 - `setup/` — the rb-sys image setup scripts, verbatim from the same commit
   (MIT, see `LICENSE-rb-sys-MIT`).
 - `release.yml`'s `native-build` job builds the image for its matrix
