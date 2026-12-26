@@ -80,6 +80,14 @@ is unchanged.
   stable-API implementations for Ruby ≤ 4.0 and none for 4.1, so Ruby 4.1 uses
   the compiled C fallback (`rb-sys/src/stable_api/compiled.c`, the `impl_*`
   symbols).
+- magnus 0.9.4 is vendored (`ext/rhoella_native/vendor/magnus`, a
+  `[patch.crates-io]` entry in the workspace `Cargo.toml`, shipped in the
+  source gem): Ruby 4.1 moved the index/length APIs (`rb_str_*`, `rb_ary_*`,
+  the debug inspector, …) to `rb_len_t`, which is `int64_t` on 64-bit Windows
+  where `c_long` is `int32`, and magnus's `as c_long` argument casts fail the
+  mingw-ucrt builds. The vendored copy casts with `as _`, so each cast takes
+  the binding's own type — right on every Ruby and platform. Dropped when a
+  magnus release carries the fix.
 - `extconf.rb` sets `rust.use_stable_api_compiled_fallback = true` (the
   rb_sys/mkmf seam) and exports `RB_SYS_STABLE_API_COMPILED_FALLBACK=1` into
   the build env: under an explicit cargo `--target` (cross builds) Cargo does
