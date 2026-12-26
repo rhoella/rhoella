@@ -248,6 +248,15 @@ jobs:
         id: cross-gem
         with:
           platform: ${{ matrix.ruby-platform }}
+      - name: Dump the generated 4.1 bindings (diagnostic)
+        if: always() && contains(matrix.ruby-platform, 'mingw')
+        run: |
+          f=$(find tmp/rb-sys-dock -path "*/release/build/rb-sys/*/out" -name 'bindings-0.9*.rs' 2>/dev/null | head -1)
+          echo "bindings: $f"
+          [ -n "$f" ] || exit 0
+          grep -m2 "fn rb_debug_inspector_frame_self_get" "$f" | cut -c1-400 || true
+          grep -m6 -E "^pub type (c_long|int64_t|__int64|uint64_t|size_t) " "$f" || true
+          grep -m4 -E "^pub type (__off_t|__time_t|__ssize_t|rb_len_t|SIZE_T) " "$f" || true
       - name: Ensure llvm-nm (reads ELF, Mach-O and PE symbol tables)
         run: command -v llvm-nm > /dev/null || (sudo apt-get update -qq && sudo apt-get install -y -qq llvm)
       - name: Assert the built gem carries the native extension (and the 4.1 compiled API)
