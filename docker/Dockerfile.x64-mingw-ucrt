@@ -9,7 +9,7 @@ ENV RUBY_TARGET="x64-mingw-ucrt" \
     RUSTUP_HOME="/usr/local/rustup" \
     CARGO_HOME="/usr/local/cargo" \
     PATH="/usr/local/cargo/bin:$PATH" \
-    BINDGEN_EXTRA_CLANG_ARGS_x86_64_pc_windows_gnu="--sysroot=/xpack-mingw/x86_64-w64-mingw32 -I/usr/lib/llvm-14/lib/clang/14.0.0/include" \
+    BINDGEN_EXTRA_CLANG_ARGS_x86_64_pc_windows_gnu="--target=x86_64-pc-windows-gnu --sysroot=/xpack-mingw/x86_64-w64-mingw32 -I/xpack-mingw/x86_64-w64-mingw32/include -I/usr/lib/llvm-14/lib/clang/14.0.0/include" \
     LIBCLANG_PATH="/usr/lib/llvm-14/lib" \
     CC_x86_64_pc_windows_gnu="x86_64-w64-mingw32-gcc" \
     CXX_x86_64_pc_windows_gnu="x86_64-w64-mingw32-g++" \
