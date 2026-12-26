@@ -1,7 +1,7 @@
 //! Types for working with Ruby ranges.
 
 use std::{
-    ffi::{c_int, c_long},
+    ffi::{c_int},
     fmt,
     ops::{Range as StdRange, RangeFrom, RangeFull, RangeInclusive, RangeTo, RangeToInclusive},
 };
@@ -238,8 +238,8 @@ impl Range {
     /// assert_eq!(range.beg_len(10).unwrap(), (7, 3));
     /// ```
     pub fn beg_len(self, length: usize) -> Result<(usize, usize), Error> {
-        let mut begp: c_long = 0;
-        let mut lenp: c_long = 0;
+        let mut begp = Default::default();
+        let mut lenp = Default::default();
         protect(|| unsafe {
             Value::new(rb_range_beg_len(
                 self.as_rb_value(),

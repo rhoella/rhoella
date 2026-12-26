@@ -241,6 +241,21 @@ jobs:
           fi
           printf '%s\n' "$found" | grep -qE '/ruby-4\.1\.0$' \
             || { echo "::error::the cross image lacks ruby-4.1.0 (the released Ruby 4.1.0)"; exit 1; }
+      - name: Probe the aarch64-mingw include layout (temporary)
+        if: contains(matrix.ruby-platform, 'aarch64-mingw')
+        run: |
+          docker run --rm "rhoella-cross:1.13.0-aarch64-mingw-ucrt" bash -c '
+            set +e
+            echo "--- BINDGEN env:"; env | grep BINDGEN
+            echo "--- llvm-mingw top:"; ls /llvm-mingw | tr "\n" " "; echo
+            echo "--- triple dir:"; ls /llvm-mingw/aarch64-w64-mingw32 2>&1 | tr "\n" " "; echo
+            echo "--- std headers in generic include:"; ls /llvm-mingw/generic-w64-mingw32/include/ | grep -E "^std(int|io|def|arg|bool)\.h$|^_mingw\.h$|^crtdefs" | tr "\n" " "; echo
+            echo "--- std headers in triple include:"; ls /llvm-mingw/aarch64-w64-mingw32/include/ 2>&1 | grep -E "^std(int|io)\.h$" | tr "\n" " "; echo
+            echo "--- generic stdint.h head:"; head -12 /llvm-mingw/generic-w64-mingw32/include/stdint.h 2>&1
+            echo "--- llvm-14 resource stdint:"; ls /usr/lib/llvm-14/lib/clang/14.0.0/include/stdint.h 2>&1
+            echo "--- clang 23 search list:"; echo | /llvm-mingw/bin/clang --target=aarch64-w64-mingw32 --sysroot=/llvm-mingw/aarch64-w64-mingw32 -I/llvm-mingw/generic-w64-mingw32/include -E -Wp,-v -x c - 2>&1 | sed -n "/search starts here/,/End of search/p"
+            echo "--- clang 23 parse stdint:"; printf "#include <stdint.h>\nint64_t x;\n" | /llvm-mingw/bin/clang --target=aarch64-w64-mingw32 --sysroot=/llvm-mingw/aarch64-w64-mingw32 -I/llvm-mingw/generic-w64-mingw32/include -fsyntax-only -x c - 2>&1 | head -3; echo "parse exit: $?"
+          '
       - uses: oxidize-rb/actions/cross-gem@ec90b4aa48795518d79be3f5cc478d1d7ccd02a8 # v1.5.0
         env:
           RUBY_CC_VERSION: "4.1.0:4.0.7:3.4.11:3.3.12:3.2.11"
