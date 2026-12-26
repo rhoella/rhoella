@@ -269,44 +269,54 @@ jobs:
           ruby-version: "3.4"
 
       # Ruby 4.1 platform gems: rb_sys 0.9.130 pins rake-compiler-dock 1.12.0,
-      # whose cross-rubies map and image have no Ruby 4.1. The rc1 dock image
-      # is published in the rbsys/* repositories as
-      # `docker-rake-compiler-dock-1.13` and carries Ruby 4.1.0-preview1 (the
-      # binary it builds loads on 4.1.0 final — a released Ruby compiles out
-      # the prerelease-only ABI check, rhoella/rhoella#379). Ruby 4.1.0 final
-      # reaches the image with rake-compiler-dock's next stable release
-      # (rake-compiler-dock#222, PR #226): then move this to the official
-      # image, ghcr.io/rake-compiler/rake-compiler-dock-image:<release>-mri-<platform>,
-      # with that image's ruby set in RUBY_CC_VERSION, and release a new patch
-      # version — the fleet release audit's dock row (rhoella-testsuite
-      # tools/release_audit.rb) fails while a stable 4.1.0 dock exists and this
-      # still pins the rc image. Pass the ruby set via RUBY_CC_VERSION, which
-      # rb-sys-dock reads directly when --ruby-versions is omitted (the
-      # --ruby-versions resolver would read the pinned 1.12.0 map and reject
-      # 4.1), and select the image with tag.
-      # Drop this when a stable rb_sys ships a 4.1-capable dock.
-      # rb-sys publishes the -linux-gnu images under their gnu names
-      # (x86_64-linux-gnu, aarch64-linux-gnu) except arm-linux-gnu, whose
-      # alias is not built — the arm-linux container is the same image.
-      # rb-sys-dock honours a preset RCD_IMAGE; the RUBY_TARGET platform
-      # string stays arm-linux-gnu, so the gem is named -arm-linux-gnu.
-      - name: Resolve the dock image for this platform
-        id: dock
+      # whose cross-rubies map and image have no Ruby 4.1. rake-compiler-dock
+      # 1.13.0 carries Ruby 4.1.0 FINAL (rake-compiler-dock#222, PR #226), but
+      # only the official ghcr.io images do: rb-sys's rbsys/* images still
+      # bake the rc1 image (4.1.0-preview1 — oxidize-rb/rb-sys#816 is open),
+      # and the official image carries no Rust toolchain. docker/ vendors the
+      # rb-sys layer (rustup + target, libclang, cmake, the per-target env,
+      # rb-sys-dock) on top of the official 1.13.0 image — build it here for
+      # this matrix platform (local load only, nothing is pushed) and hand it
+      # to rb-sys-dock via RCD_IMAGE, which it honours when preset and does
+      # not pull when the image is already present (rhoella/rhoella#379).
+      # Pass the ruby set via RUBY_CC_VERSION, which rb-sys-dock reads directly
+      # when --ruby-versions is omitted (the --ruby-versions resolver would
+      # read the pinned 1.12.0 map and reject 4.1); no tag is passed — the
+      # image is ours. The base images are the -linux-gnu ones and RUBY_TARGET
+      # stays the matrix platform name, so the glibc gems are named
+      # -linux-gnu (rake-compiler-dock#117).
+      # Drop docker/ when rb-sys publishes rbsys/* images on 1.13.0.
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - name: Build the cross image for this platform (rake-compiler-dock 1.13.0 + the rb-sys Rust layer)
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: docker
+          file: docker/Dockerfile.${{ matrix.ruby-platform }}
+          platforms: linux/amd64
+          push: false
+          load: true
+          tags: rhoella-cross:1.13.0-${{ matrix.ruby-platform }}
+          cache-from: type=gha,scope=cross-1.13.0-${{ matrix.ruby-platform }}
+          cache-to: type=gha,mode=max,scope=cross-1.13.0-${{ matrix.ruby-platform }}
+      - name: Assert the cross image carries the released Ruby 4.1.0
         run: |
           set -euo pipefail
-          repo="rbsys/${{ matrix.ruby-platform }}"
-          if [ "${{ matrix.ruby-platform }}" = "arm-linux-gnu" ]; then
-            repo="rbsys/arm-linux"
+          found=$(docker run --rm "rhoella-cross:1.13.0-${{ matrix.ruby-platform }}" bash -c 'ls -d /usr/local/rake-compiler/ruby/*/ruby-4.1* 2>/dev/null || true')
+          echo "cross image 4.1 rubies: $(printf '%s' "$found" | tr '\n' ' ')"
+          [ -n "$found" ] || { echo "::error::no ruby-4.1* cross ruby in the cross image"; exit 1; }
+          if printf '%s\n' "$found" | grep -q 'preview'; then
+            echo "::error::the cross image carries a Ruby prerelease: $(printf '%s\n' "$found" | grep preview | tr '\n' ' ')"
+            exit 1
           fi
-          echo "image=${repo}:docker-rake-compiler-dock-1.13" >> "$GITHUB_OUTPUT"
+          printf '%s\n' "$found" | grep -qE '/ruby-4\.1\.0$' \
+            || { echo "::error::the cross image lacks ruby-4.1.0 (the released Ruby 4.1.0)"; exit 1; }
       - uses: oxidize-rb/actions/cross-gem@ec90b4aa48795518d79be3f5cc478d1d7ccd02a8 # v1.5.0
         env:
           RUBY_CC_VERSION: "4.1.0:4.0.7:3.4.11:3.3.12:3.2.11"
-          RCD_IMAGE: ${{ steps.dock.outputs.image }}
+          RCD_IMAGE: rhoella-cross:1.13.0-${{ matrix.ruby-platform }}
         id: cross-gem
         with:
           platform: ${{ matrix.ruby-platform }}
-          tag: "docker-rake-compiler-dock-1.13"
       - name: Ensure llvm-nm (reads ELF, Mach-O and PE symbol tables)
         run: command -v llvm-nm > /dev/null || (sudo apt-get update -qq && sudo apt-get install -y -qq llvm)
       - name: Assert the built gem carries the native extension (and the 4.1 compiled API)
