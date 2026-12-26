@@ -1,0 +1,42 @@
+name: probe-windows
+
+on: workflow_dispatch
+
+jobs:
+  probe:
+    runs-on: windows-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        ruby: ["4.1", "4.0", "3.4", "3.3", "3.2"]
+    steps:
+      - uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: ${{ matrix.ruby }}
+      - name: ruby version
+        run: ruby -v
+      - name: 0.3.87 require (load-time publish)
+        continue-on-error: true
+        run: |
+          gem install rhoella -v 0.3.87 --no-document
+          ruby -e 'require "rhoella"; puts "engine=#{Rhoella::Native.engine} version=#{Rhoella::VERSION}"'
+          echo "exit=$LASTEXITCODE"
+      - name: 0.3.87 RHOELLA_NO_AUTOPUBLISH=1 + explicit set_data_dir(nil)
+        continue-on-error: true
+        run: |
+          $env:RHOELLA_NO_AUTOPUBLISH = "1"
+          ruby -e 'require "rhoella"; puts "loaded"; p Rhoella::Native.available?; RhoellaNative::Cldr.set_data_dir(nil); puts "set_data_dir ok"; p Rhoella::Native.engine'
+          echo "exit=$LASTEXITCODE"
+      - name: 0.3.87 RHOELLA_NO_AUTOPUBLISH=1 + explicit set_data_dir(path)
+        continue-on-error: true
+        run: |
+          $env:RHOELLA_NO_AUTOPUBLISH = "1"
+          ruby -e 'require "rhoella"; puts "loaded"; d = Gem::Specification.find_by_name("rhoella-cldr").full_gem_path rescue nil; p d; RhoellaNative::Cldr.set_data_dir(d && (d + "/data")); puts "set_data_dir ok"; RhoellaNative::Cldr.plural_rules("en"); puts "plural_rules ok"'
+          echo "exit=$LASTEXITCODE"
+      - name: 0.3.85 require (previous x64-mingw-ucrt gem)
+        continue-on-error: true
+        run: |
+          gem uninstall rhoella -v 0.3.87 -a -x --force
+          gem install rhoella -v 0.3.85 --no-document
+          ruby -e 'require "rhoella"; puts "engine=#{Rhoella::Native.engine} version=#{Rhoella::VERSION}"'
+          echo "exit=$LASTEXITCODE"
