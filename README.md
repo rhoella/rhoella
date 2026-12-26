@@ -42,13 +42,11 @@ tag builds and pushes the platform gems.
 
 Platform gems carry the magnus extension precompiled for Ruby 3.2 through
 4.1 — one native library per minor under `lib/rhoella/<major.minor>/`.
-The 4.1 binary is built by the cross-gem dock image's Ruby 4.1.0-preview1;
-it loads on Ruby 4.1.0 final (a released Ruby does not compile in the
-prerelease-only extension ABI check — the full suite passes on 4.1.0 on
-both engines) and on 4.1.0-preview1, and Ruby's ABI check rejects it on
-4.1.0-preview2. The 4.0 binary loads on 4.0.x. The 4.1 binary is rebuilt
-against the 4.1.0 final headers when a dock image carries them, as a new
-patch version (rhoella/rhoella#379).
+The 4.1 binary is cross-built against the released Ruby 4.1.0 headers:
+the release workflow builds its cross image from `docker/` — the official
+rake-compiler-dock 1.13.0 image (Ruby 4.1.0 final) plus the rb-sys Rust
+layer — and runs `rb-sys-dock` in it; the 4.0 binary loads on 4.0.x
+(rhoella/rhoella#379).
 
 ## Supported syntax (the Fluent subset Metanorma needs)
 

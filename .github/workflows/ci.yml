@@ -98,7 +98,21 @@ jobs:
             abort("release.yml: source-publish must need native-publish (rhoella#74 — a version never resolves ahead of its platform builds)") unless needs.include?("native-publish")
             abort("release.yml: the bump must commit the re-locked Gemfile.lock (the frozen main-push bundle check)") unless text.include?("version.rb Gemfile.lock")
             abort("release.yml: cross-gem must pass the 4.1 RUBY_CC_VERSION (rhoella#319)") unless text =~ /RUBY_CC_VERSION: "4\.1\.0:/
-            abort("release.yml: cross-gem must select the rc2 dock image (rhoella#319)") unless text.include?("tag: \"docker-rake-compiler-dock-1.13\"")
+            # rhoella#379: the cross image is built in the release run from
+            # docker/ on the official rake-compiler-dock 1.13.0 image (Ruby
+            # 4.1.0 final) — the rb-sys rbsys/* images still bake the rc1
+            # (preview1) image, and the official image carries no Rust.
+            dockfile_ref = "docker/Dockerfile.$" + "{{ matrix.ruby-platform }}"
+            abort("release.yml: cross-gem must build and use the local rake-compiler-dock 1.13.0 image (rhoella#379)") unless text.include?("RCD_IMAGE: rhoella-cross:1.13.0-") && text.include?(dockfile_ref)
+            abort("release.yml: the cross image must be asserted to carry the released Ruby 4.1.0 (rhoella#379)") unless text.include?("ruby-4.1.0.tar.gz")
+            abort("release.yml: the rc dock image pin must be gone (rhoella#379)") if text.include?("docker-rake-compiler-dock-1.13")
+            dockfiles = Dir["docker/Dockerfile.*"].sort
+            abort("docker/: the cross image Dockerfiles are missing") if dockfiles.empty?
+            dockfiles.each do |path|
+              base = File.readlines(path).find { |line| line.start_with?("FROM ") }
+              abort("#{path}: must build on the official rake-compiler-dock 1.13.0 image (Ruby 4.1.0 final, rhoella#379)") unless base&.include?("ghcr.io/rake-compiler/rake-compiler-dock-image:1.13.0-mri-")
+              abort("#{path}: RUBY_TARGET must name a published platform, never bare -linux (rake-compiler-dock#117)") if File.read(path).match?(/^ENV RUBY_TARGET="[a-z0-9_]+-linux"/)
+            end
             abort("release.yml: cross-gem must not pass a ruby-versions input (rhoella#319)") if text =~ /^\s+ruby-versions:/
             # rake-compiler-dock#117: never ship a -linux gem beside a
             # -linux-musl one — the generic tag matches musl hosts too.
@@ -106,12 +120,11 @@ jobs:
               abort("release.yml: the #{arch}-linux build must be tagged #{arch}-linux-gnu (rake-compiler-dock#117)") unless text.include?("if . == \"#{arch}-linux\" then \"#{arch}-linux-gnu\"")
             end
             abort("release.yml: the source-publish wait must map the same gnu platform names") unless text.include?("^(x86_64|aarch64|arm)-linux$")
-            abort("release.yml: the arm-linux-gnu build must pin RCD_IMAGE to the rbsys/arm-linux image") unless text.include?("repo=\"rbsys/arm-linux\"")
             extconf = File.read("ext/rhoella_native/extconf.rb")
             abort("extconf.rb: stable-API compiled fallback missing (rhoella#319)") unless extconf.include?("use_stable_api_compiled_fallback = true")
             abort("extconf.rb: RB_SYS_STABLE_API_COMPILED_FALLBACK export missing (rhoella#319)") unless extconf.include?("RB_SYS_STABLE_API_COMPILED_FALLBACK")
             abort("extconf.rb: darwin cross CC/AR wrapper export missing (rhoella#333)") unless extconf.include?("apple-darwin")
-            puts "release invariants: platforms-first OK, re-lock OK, cross-gem 4.1 contract OK, linux-gnu tagging OK"
+            puts "release invariants: platforms-first OK, re-lock OK, cross image on rake-compiler-dock 1.13.0 OK, linux-gnu tagging OK"
           '
 
   # The Rust core is the engine (the owner ruling 2026-12-05): the Ruby
@@ -152,6 +165,56 @@ jobs:
           ruby tools/run_behavior.rb
       - name: Differential fuzz with the native differential (rhoella/rhoella#264)
         run: ruby tools/fuzz_parity.rb
+
+  # The cross image (rhoella#379): the official rake-compiler-dock 1.13.0
+  # image (Ruby 4.1.0 final) + the vendored rb-sys Rust layer (docker/),
+  # built exactly as release.yml does, then one real cross-gem build
+  # through it — so a Dockerfile or recipe mistake surfaces here, not at
+  # release time. Runs on PRs that touch docker/ and on workflow_dispatch.
+  cross-image:
+    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'pull_request' && contains(join(github.event.pull_request.files.*.filename, ' '), 'docker/'))
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: "3.4"
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - name: Build the x86_64-linux-gnu cross image (rake-compiler-dock 1.13.0 + the rb-sys Rust layer)
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: docker
+          file: docker/Dockerfile.x86_64-linux-gnu
+          platforms: linux/amd64
+          push: false
+          load: true
+          tags: rhoella-cross:1.13.0-x86_64-linux-gnu
+          cache-from: type=gha,scope=cross-1.13.0-x86_64-linux-gnu
+          cache-to: type=gha,mode=max,scope=cross-1.13.0-x86_64-linux-gnu
+      - name: Assert the cross image carries the released Ruby 4.1.0
+        run: |
+          set -euo pipefail
+          sources=$(docker run --rm rhoella-cross:1.13.0-x86_64-linux-gnu bash -c 'ls /usr/local/rake-compiler/sources/')
+          echo "cross image 4.1 sources: $(printf '%s\n' "$sources" | grep '4\.1' | tr '\n' ' ')"
+          printf '%s\n' "$sources" | grep -qx 'ruby-4.1.0.tar.gz' \
+            || { echo "::error::the cross image lacks ruby-4.1.0.tar.gz (the released Ruby 4.1.0)"; exit 1; }
+          if printf '%s\n' "$sources" | grep -q 'preview'; then
+            echo "::error::the cross image carries a Ruby prerelease: $(printf '%s\n' "$sources" | grep preview | tr '\n' ' ')"
+            exit 1
+          fi
+      - uses: oxidize-rb/actions/cross-gem@ec90b4aa48795518d79be3f5cc478d1d7ccd02a8 # v1.5.0
+        env:
+          RUBY_CC_VERSION: "4.1.0:4.0.7:3.4.11:3.3.12:3.2.11"
+          RCD_IMAGE: rhoella-cross:1.13.0-x86_64-linux-gnu
+        id: cross-gem
+        with:
+          platform: x86_64-linux-gnu
+      - name: Ensure llvm-nm (reads ELF, Mach-O and PE symbol tables)
+        run: command -v llvm-nm > /dev/null || (sudo apt-get update -qq && sudo apt-get install -y -qq llvm)
+      - name: Assert the built gem carries the native extension (and the 4.1 compiled API)
+        env:
+          RUBY_CC_VERSION: "4.1.0:4.0.7:3.4.11:3.3.12:3.2.11"
+        run: ruby .github/scripts/assert_platform_gem.rb "${{ steps.cross-gem.outputs.gem-path }}"
 
   # The source gem compiles the Magnus extension on install; build it on
   # main and install it once on Linux to prove that path (the platform

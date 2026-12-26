@@ -1,0 +1,37 @@
+# The cross-build images (rake-compiler-dock 1.13.0 + the rb-sys Rust layer)
+
+The native platform gems are cross-built by `oxidize-rb/actions/cross-gem`
+(`rb-sys-dock`) inside a rake-compiler-dock image. The official
+rake-compiler-dock images carry the cross Rubies and C toolchains but no
+Rust toolchain; `oxidize-rb/rb-sys` publishes its own `rbsys/*` images that
+add that layer (rustup + the cross target, bindgen's libclang, cmake, the
+per-target `CC`/`AR`/linker environment, `rb-sys-dock`).
+
+`rbsys/*` still ships the rake-compiler-dock 1.13.0 **rc1** image (Ruby
+4.1.0-preview1) — rb-sys has not bumped its pin to the 1.13.0 release
+(oxidize-rb/rb-sys#816) — while rake-compiler-dock 1.13.0 carries Ruby
+**4.1.0 final** (rake-compiler-dock#222, PR #226). So these Dockerfiles
+rebase the rb-sys layer on the official `ghcr.io/rake-compiler/...:1.13.0`
+images.
+
+- `Dockerfile.<platform>` — one per platform in the release matrix,
+  vendored from `oxidize-rb/rb-sys` `docker/Dockerfile.*` at commit
+  `7c4fee8b7fc1a239aa4b0987a9ecde860975bd5f` with two edits: the `FROM`
+  points at the official `1.13.0-mri-<platform>` image, and `RUBY_TARGET`
+  names the gem platform we publish (the glibc builds are
+  `*-linux-gnu`, never bare `-linux` — rake-compiler-dock#117).
+- `setup/` — the rb-sys image setup scripts, verbatim from the same commit
+  (MIT, see `LICENSE-rb-sys-MIT`).
+- `release.yml`'s `native-build` job builds the image for its matrix
+  platform (`docker/build-push-action`, local load only — nothing is
+  pushed), asserts it carries the released `ruby-4.1.0.tar.gz`, and
+  points the cross-gem step at it via `RCD_IMAGE`. `ci.yml`'s
+  release-invariant step asserts every `Dockerfile.*` is based on the
+  official 1.13.0 image and that `release.yml` uses the locally built
+  image.
+
+If rb-sys later publishes `rbsys/*` images on rake-compiler-dock 1.13.0
+(oxidize-rb/rb-sys#816), `release.yml` may point at them instead
+(`RCD_IMAGE=rbsys/<platform>:docker-rake-compiler-dock-1.13`) once the
+image is verified to carry `ruby-4.1.0.tar.gz`; this directory stays the
+recipe for the interim.

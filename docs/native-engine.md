@@ -47,16 +47,23 @@ is unchanged.
 - Each platform gem carries one native library per Ruby minor:
   `lib/rhoella/<major.minor>/rhoella_native.so|bundle|dll` (3.2, 3.3, 3.4,
   4.0, 4.1). `native.rb` picks the one matching `RUBY_VERSION`.
-- Ruby 4.1: the dock image's Ruby is 4.1.0-preview1, so the 4.1 binary is
-  built against preview1 headers. The extension ABI-version check exists
-  only in prerelease Rubies (`configure.ac` defines `RUBY_ABI_VERSION` only
-  when `RUBY_PATCHLEVEL` is negative): the binary loads on 4.1.0-preview1,
-  and Ruby's check rejects it on 4.1.0-preview2 (`incompatible ABI version
-  of binary` → the reference engine), but a released Ruby — 4.1.0 final
-  included — compiles the check out, so the binary loads there and the
-  Rust engine runs (the full suite passes on 4.1.0 final on both engines,
-  rhoella/rhoella#379). The 4.1 binary is rebuilt against the 4.1.0 final
-  headers, as a new patch version, when a dock image carries them.
+- Ruby 4.1: the 4.1 binary is cross-built against the released Ruby 4.1.0
+  headers. The platform gems are built through `docker/` — the official
+  rake-compiler-dock 1.13.0 image
+  (`ghcr.io/rake-compiler/rake-compiler-dock-image:1.13.0-mri-<platform>`,
+  which carries `ruby-4.1.0.tar.gz`) plus the rb-sys Rust layer (rustup and
+  the target, libclang, cmake, the per-target CC/AR/linker environment,
+  `rb-sys-dock`) — built per platform in the release run and handed to
+  rb-sys-dock through `RCD_IMAGE` (the `rbsys/*` images still bake the
+  1.13.0 rc1 image, 4.1.0-preview1 — oxidize-rb/rb-sys#816;
+  rhoella/rhoella#379). The release job asserts the image carries
+  `ruby-4.1.0.tar.gz` and no prerelease, and the `cross-image` CI job runs
+  one whole cross-gem build through the recipe on PRs that touch `docker/`.
+  The extension ABI-version check exists only in prerelease Rubies
+  (`configure.ac` defines `RUBY_ABI_VERSION` only when `RUBY_PATCHLEVEL` is
+  negative), so a released Ruby never rejects a 4.1 binary; the
+  `incompatible ABI version of binary` rejection seen on 4.1.0-preview2 was
+  the prerelease check.
 - The built gem is asserted before upload (`.github/scripts/assert_platform_gem.rb`):
   every `RUBY_CC_VERSION` minor has its native file, and `llvm-nm` confirms
   the 4.1 binary defines the compiled stable-API `impl_*` symbols instead of
