@@ -367,6 +367,9 @@ jobs:
           gem install gem/rhoella-*.gem --no-document
       - name: The gem loads and runs the native engine on this platform
         run: ruby .github/scripts/platform_smoke.rb
+      - name: A pre-existing thread can load the gem and run the engine (rhoella#410)
+        shell: bash
+        run: ruby .github/scripts/platform_smoke_late_load.rb
 
   container-smoke:
     name: Platform smoke (${{ matrix.platform }} in ${{ matrix.image }})
