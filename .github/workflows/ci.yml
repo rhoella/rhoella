@@ -158,7 +158,7 @@ jobs:
       # same Rust the cross images build with, not whatever stable is today.
       - uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca # stable
         with:
-          toolchain: 1.100.1
+          toolchain: 1.101.0
       - run: bundle install --jobs 4 --retry 3
       # Through extconf.rb (rake compile): the PR job exercises the mkmf seam
       # (the stable-API compiled-fallback env export, the darwin CC wrapper

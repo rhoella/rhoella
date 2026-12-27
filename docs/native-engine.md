@@ -89,10 +89,12 @@ is unchanged.
   is pinned in three places that the release-invariant step keeps equal:
   `rust-toolchain.toml` (local and CI builds), every cross image's
   `RUSTUP_DEFAULT_TOOLCHAIN`, and the native CI job's toolchain input —
-  1.100.1, the release before Rust 1.101.0 enabled native TLS on
-  `*-windows-gnu`, which the x64-mingw-ucrt image's binutils cannot link
-  yet (rhoella/rhoella#390). Bump all three together, with the platform
-  smokes as the gate.
+  1.101.0 (rhoella/rhoella#390 is fixed at the root: the x64-mingw-ucrt
+  image ships binutils 2.45 — xpack mingw-w64-gcc 15.2.0-2, ld version
+  asserted at image build — where the official image's binutils 2.42
+  could not link Rust's native Windows TLS; 0.3.88–0.3.89 pinned 1.100.1
+  as the stopgap). Bump all three together, with the platform smokes as
+  the gate.
 - The source gem compiles the extension on install (`ext/rhoella_native/extconf.rb`,
   mkmf + `rb_sys/mkmf`). Dev builds: `(cd ext/rhoella_native && cargo build --release)`
   or `rake compile`. `RHOELLA_PURE_RUBY=1` / `RHOELLA_NATIVE=0` or a non-CRuby
