@@ -36,19 +36,23 @@ images.
   include and the libclang resource include explicitly
   (`-I/xpack-mingw/x86_64-w64-mingw32/include`,
   `-I/usr/lib/llvm-14/lib/clang/14.0.0/include`) alongside `--target=` and
-  `--sysroot=`. Every image pins `RUSTUP_DEFAULT_TOOLCHAIN` to **1.100.1**
+  `--sysroot=`. Every image pins `RUSTUP_DEFAULT_TOOLCHAIN` to **1.101.0**
   — the channel of `rust-toolchain.toml` and of the native CI job
   (rhoella/rhoella#395; the release-invariant step keeps the three equal;
-  a floating `stable` rebuilt a platform binary on every image build):
+  a floating `stable` rebuilt a platform binary on every image build).
   Rust 1.101.0 enabled native TLS on `*-windows-gnu`
   (rust-lang/rust#159021), which needs binutils ≥ 2.44 (section-relative
-  relocations for the Windows TLS model) and the x64-mingw-ucrt image's
-  xpack mingw-w64-gcc 12.4.0 is older, so the first native `thread_local`
-  access in the loaded DLL segfaults (std's `HashMap` `RandomState` keys,
-  reached through the core's `set_data_dir` — rhoella/rhoella#390). The
-  aarch64-mingw-ucrt gnullvm target (llvm-mingw lld) already used native
-  TLS and is unaffected. Bump every pin together once that image's
-  binutils is ≥ 2.44. `ci.yml`'s `platform-smoke` and `container-smoke`
+  relocations for the Windows TLS model); the official image's xpack
+  mingw-w64-gcc 12.4.0 ships binutils 2.42, so the first native
+  `thread_local` access in the loaded DLL segfaulted (std's `HashMap`
+  `RandomState` keys, reached through the core's `set_data_dir` —
+  rhoella/rhoella#390; 0.3.88 pinned Rust 1.100.1 as the stopgap). The
+  x64-mingw-ucrt Dockerfile now replaces `/xpack-mingw` with xpack
+  mingw-w64-gcc 15.2.0-2 (sha256-pinned; binutils 2.45, POSIX thread
+  model) and asserts the ld version at image build — the root fix, so the
+  pin could move back to the current stable. The aarch64-mingw-ucrt
+  gnullvm target (llvm-mingw lld) already used native TLS and is
+  unaffected. `ci.yml`'s `platform-smoke` and `container-smoke`
   jobs (and `release.yml`'s, gating `native-publish`) install every
   cross-built gem on a runner that executes it — a gem that segfaults on
   load is not a release (rhoella/rhoella#394).

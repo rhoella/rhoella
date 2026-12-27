@@ -3,8 +3,8 @@
 # (RUSTUP_DEFAULT_TOOLCHAIN — read by rb-sys's setup/rustup.sh, which is
 # what installs it there), and ci.yml's native job installs it. Keep the
 # three in step: the release-invariant step and the fleet release audit
-# compare them. The channel stays on the patch release older than the
-# native-TLS change until the x64-mingw-ucrt image's binutils is >= 2.44
-# (rhoella/rhoella#390).
+# compare them. 1.101.0 enables native TLS on *-windows-gnu, which the
+# x64-mingw-ucrt image's binutils 2.45 links correctly (binutils 2.42 did
+# not — rhoella/rhoella#390).
 [toolchain]
-channel = "1.100.1"
+channel = "1.101.0"

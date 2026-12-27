@@ -2,12 +2,12 @@
 # the official rake-compiler-dock 1.13.0 image (Ruby 4.1.0 final; rhoella#379).
 FROM ghcr.io/rake-compiler/rake-compiler-dock-image:1.13.0-mri-aarch64-linux-musl
 
-# Rust 1.100.1, pinned like rust-toolchain.toml (rhoella#395): a floating
-# "stable" rebuilt a platform's binary on every image build, and 1.101.0's
-# native TLS broke x64-mingw-ucrt (#390). Move every pin together.
+# Rust 1.101.0, pinned like rust-toolchain.toml (rhoella#395): a floating
+# "stable" rebuilt a platform's binary on every image build. Move every pin
+# together; the platform smokes are the gate.
 ENV RUBY_TARGET="aarch64-linux-musl" \
     RUST_TARGET="aarch64-unknown-linux-musl" \
-    RUSTUP_DEFAULT_TOOLCHAIN="1.100.1" \
+    RUSTUP_DEFAULT_TOOLCHAIN="1.101.0" \
     RUSTUP_HOME="/usr/local/rustup" \
     CARGO_HOME="/usr/local/cargo" \
     CARGO_BUILD_TARGET="aarch64-unknown-linux-musl" \
