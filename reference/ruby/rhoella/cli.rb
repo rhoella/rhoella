@@ -245,6 +245,11 @@ module Rhoella
       out.puts "ruby #{RUBY_VERSION} (#{RUBY_PLATFORM})"
       out.puts "engine: #{native.engine} (native extension: #{native.available? ? "loaded" : "not loaded"})"
       out.puts "native load error: #{native.load_error}" unless native.available? || native.load_error.nil?
+      if (build = native.build_info)
+        out.puts "native build: rustc #{build.rustc} (commit #{build.rustc_commit}, #{build.rustc_date}); " \
+                 "target #{build.target}; profile #{build.profile}; core rhoella #{build.core}; " \
+                 "magnus #{build.magnus}#{" (vendored)" if build.magnus_vendored}"
+      end
       status = 0
       begin
         dir = Rhoella::Cldr.resolved_package_dir

@@ -69,6 +69,30 @@ is unchanged.
   every `RUBY_CC_VERSION` minor has its native file, and `llvm-nm` confirms
   the 4.1 binary defines the compiled stable-API `impl_*` symbols instead of
   leaving them undefined (rhoella/rhoella#333).
+- Every cross-built platform gem is then installed and exercised on a
+  runner that executes it (rhoella/rhoella#394) — `platform-smoke`
+  (`ubuntu-latest`, `ubuntu-24.04-arm`, `macos-15`, `macos-15-intel`,
+  `windows-latest`, `windows-11-arm`) and `container-smoke` (the armv7
+  and musl gems inside `ruby:3.4` / `ruby:3.4-alpine` under QEMU), running
+  `.github/scripts/platform_smoke.rb`: `require "rhoella"` (the load-time
+  `publish_ractor_state!` and its native `set_data_dir`) and a CLDR-backed
+  surface on the Rust engine. `ci.yml` runs the smokes whenever the
+  cross-image matrix runs; `release.yml` gates `native-publish` on them —
+  a gem that builds but cannot be loaded on its own platform is not a
+  release (the 0.3.87 x64-mingw-ucrt gem crashed every Windows Ruby,
+  rhoella/rhoella#390).
+- `Rhoella::Native.build_info` (rhoella/rhoella#395) is the provenance of
+  the loaded extension — `rustc`, `rustc_commit`, `rustc_date`, `target`,
+  `profile`, `core` (the locked `rhoella` crate), `magnus` and
+  `magnus_vendored` (the vendored patch) — a frozen `Rhoella::Record`, nil
+  on the reference engine; `rhoella doctor` prints it. The Rust toolchain
+  is pinned in three places that the release-invariant step keeps equal:
+  `rust-toolchain.toml` (local and CI builds), every cross image's
+  `RUSTUP_DEFAULT_TOOLCHAIN`, and the native CI job's toolchain input —
+  1.100.1, the release before Rust 1.101.0 enabled native TLS on
+  `*-windows-gnu`, which the x64-mingw-ucrt image's binutils cannot link
+  yet (rhoella/rhoella#390). Bump all three together, with the platform
+  smokes as the gate.
 - The source gem compiles the extension on install (`ext/rhoella_native/extconf.rb`,
   mkmf + `rb_sys/mkmf`). Dev builds: `(cd ext/rhoella_native && cargo build --release)`
   or `rake compile`. `RHOELLA_PURE_RUBY=1` / `RHOELLA_NATIVE=0` or a non-CRuby

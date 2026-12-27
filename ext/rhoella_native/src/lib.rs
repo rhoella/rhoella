@@ -34,6 +34,38 @@ fn object(pairs: Vec<(String, String)>) -> String {
     Value::Object(map).to_string()
 }
 
+// --- build provenance (rhoella/rhoella#395) -------------------------------
+
+mod build_info {
+    include!(concat!(env!("OUT_DIR"), "/build_info.rs"));
+}
+
+/// The toolchain and crate versions the extension was compiled with.
+fn build_info_inner() -> String {
+    let mut map = Map::new();
+    map.insert("rustc".into(), Value::String(build_info::RUSTC.to_string()));
+    map.insert(
+        "rustc_commit".into(),
+        Value::String(build_info::RUSTC_COMMIT.to_string()),
+    );
+    map.insert(
+        "rustc_date".into(),
+        Value::String(build_info::RUSTC_DATE.to_string()),
+    );
+    map.insert("target".into(), Value::String(build_info::TARGET.to_string()));
+    map.insert(
+        "profile".into(),
+        Value::String(build_info::PROFILE.to_string()),
+    );
+    map.insert("core".into(), Value::String(build_info::CORE.to_string()));
+    map.insert("magnus".into(), Value::String(build_info::MAGNUS.to_string()));
+    map.insert(
+        "magnus_vendored".into(),
+        Value::Bool(build_info::MAGNUS_VENDORED),
+    );
+    Value::Object(map).to_string()
+}
+
 // --- CLDR -----------------------------------------------------------------
 
 fn release_inner() -> Result<String, Error> {
@@ -903,6 +935,7 @@ fn init(ruby: &Ruby) -> Result<(), Error> {
     // no shared mutable Ruby state.
     unsafe { rb_ext_ractor_safe(true) };
     let module = ruby.define_module("RhoellaNative")?;
+    module.define_module_function("build_info", function!(build_info_inner, 0))?;
 
     let cldr: RModule = module.define_module("Cldr")?;
     cldr.define_module_function("release", function!(release_inner, 0))?;

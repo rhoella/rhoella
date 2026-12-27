@@ -79,6 +79,17 @@ module Rhoella
         active? ? "rust" : "ruby"
       end
 
+      # How the native extension was built (rhoella/rhoella#395): the rustc
+      # release, commit and date, the cargo target triple and profile, the
+      # locked rhoella core version, and the magnus version (with whether it
+      # is the vendored [patch.crates-io] build). A frozen Record; nil when
+      # the extension is not loaded (the pure-Ruby reference engine).
+      def build_info
+        return nil unless AVAILABLE
+
+        Rhoella::Record.wrap(parse(RhoellaNative.build_info))
+      end
+
       # The explicit seam (Cldr.data_path= / Collation.data_path=): point
       # the core at a package directory; nil detaches it. The directory
       # the core reads is global read-only configuration — tracked in the
