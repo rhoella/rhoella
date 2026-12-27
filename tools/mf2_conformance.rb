@@ -24,6 +24,7 @@ require "fileutils"
 require "json"
 require "net/http"
 require "time"
+require "tmpdir"
 require "uri"
 
 $LOAD_PATH.unshift(File.expand_path("../reference/ruby", __dir__))
