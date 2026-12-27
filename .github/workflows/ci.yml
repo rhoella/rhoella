@@ -335,20 +335,6 @@ jobs:
       - name: A pre-existing thread can load the gem and run the engine (rhoella#410)
         shell: bash
         run: ruby .github/scripts/platform_smoke_late_load.rb
-      # TEMP-410-REPRO: the published 0.3.91 x64-mingw-ucrt gem (native
-      # windows-gnu TLS) must abort the host from a pre-existing thread.
-      - name: TEMP repro against the published 0.3.91
-        if: matrix.platform == 'x64-mingw-ucrt' && matrix.ruby == '4.0'
-        continue-on-error: true
-        shell: bash
-        run: |
-          GEM_HOME="$(mktemp -d)"
-          export GEM_HOME
-          SEP="$(ruby -e 'print File::PATH_SEPARATOR')"
-          export GEM_PATH="$GEM_HOME$SEP$(gem env gempath)"
-          gem install rhoella -v 0.3.91 --no-document
-          ruby .github/scripts/platform_smoke_late_load.rb
-          echo "REPRO: the 0.3.91 build did NOT abort"
 
   # No hosted runner executes armv7 or musl binaries natively: the gem is
   # smoked inside the matching container (ruby:3.4 = glibc, ruby:3.4-alpine

@@ -38,5 +38,32 @@ engine, category, rustc = outcome
 raise "late-load smoke: engine is #{engine.inspect}, expected rust" unless engine == "rust"
 raise "late-load smoke: plural_category(1, en) is #{category.inspect}, expected one" unless category == "one"
 
+# The artifact property behind the abort: a PE DLL with a TLS directory
+# carries Windows STATIC TLS (Rust's has_thread_local on *-windows-gnu).
+# The x64-mingw-ucrt gem must have none — the toolchain pin is asserted
+# here on the built binary, not only in the Dockerfile.
+def pe_tls_directory(path)
+  data = File.binread(path)
+  pe = data[0x3C, 4].unpack1("V")
+  raise "#{path}: not a PE file" unless data[pe, 4] == "PE\0\0"
+
+  opt = pe + 24
+  magic = data[opt, 2].unpack1("v")
+  dirs = opt + (magic == 0x20B ? 112 : 96)
+  data[dirs + 9 * 8, 4].unpack1("V").positive?
+end
+
+if RUBY_PLATFORM.include?("mingw")
+  so = $LOADED_FEATURES.find { |f| f.end_with?("rhoella_native.so") }
+  raise "late-load smoke: rhoella_native.so not found in $LOADED_FEATURES" unless so
+
+  tls = pe_tls_directory(so)
+  puts "native extension: #{File.basename(so)} pe_tls_directory=#{tls} target=#{Rhoella::Native.build_info&.target}"
+  if Rhoella::Native.build_info&.target == "x86_64-pc-windows-gnu" && tls
+    raise "late-load smoke: the x64-mingw-ucrt extension carries a PE TLS directory " \
+          "(native static TLS — rhoella/rhoella#410); it must be built with a toolchain without has_thread_local"
+  end
+end
+
 puts "late-load smoke ok: #{RUBY_PLATFORM} ruby #{RUBY_VERSION} — a pre-existing thread loaded the engine " \
      "(#{engine}, rustc #{rustc}) and ran plural_category(1, en) => #{category}"
