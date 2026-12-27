@@ -1,0 +1,118 @@
+# frozen_string_literal: true
+
+# Upstream drift report — report-only, never gates (rhoella/rhoella#416):
+#
+#   1. The MessageFormat 2 conformance suite at
+#      unicode-org/message-format-wg main vs the vendored
+#      testsuite/mf2/manifest.json (the file set and each file's sha256);
+#      when they differ the Ruby reference is scored against the upstream
+#      files (the runner's RHOELLA_MF2_SUITE_DIR override) and the score is
+#      reported beside the pinned 462/462.
+#   2. The CLDR release: unicode-org/cldr-json main's cldr-core version vs
+#      tools/bake_cldr.rb's CLDR_RELEASE pin.
+#
+# Prints a markdown report (append it to $GITHUB_STEP_SUMMARY in CI). A new
+# suite commit is a new score: moving SUITE_COMMIT is a deliberate
+# `ruby tools/vendor_mf2_suite.rb` (and the manifest's commit) — this
+# watcher only reports.
+require "digest"
+require "fileutils"
+require "json"
+require "net/http"
+require "rbconfig"
+require "tmpdir"
+require "uri"
+
+SUITE_REPO = "unicode-org/message-format-wg"
+ROOT = File.expand_path("..", __dir__)
+
+def http_get(url)
+  uri = URI(url)
+  request = Net::HTTP::Get.new(uri)
+  request["User-Agent"] = "rhoella-upstream-watch"
+  request["Authorization"] = "Bearer #{ENV["GITHUB_TOKEN"]}" if ENV["GITHUB_TOKEN"] && !ENV["GITHUB_TOKEN"].empty?
+  response = Net::HTTP.start(uri.host, uri.port, use_ssl: uri.scheme == "https") { |http| http.request(request) }
+  raise "GET #{url}: HTTP #{response.code}" unless response.is_a?(Net::HTTPSuccess)
+
+  response.body
+end
+
+def list_dir(path)
+  entries = JSON.parse(http_get("https://api.github.com/repos/#{SUITE_REPO}/contents/test/tests#{path}?ref=main"))
+  entries.map { |entry| [entry["type"], entry["name"]] }
+end
+
+lines = []
+lines << "## Upstream drift report (report-only, rhoella/rhoella#416)"
+lines << ""
+
+# ---- 1. the MF2 conformance suite -------------------------------------------
+manifest = JSON.parse(File.read(File.join(ROOT, "testsuite/mf2/manifest.json")))
+pinned_commit = manifest["commit"]
+pinned = manifest["files"]
+
+upstream_names = []
+list_dir("").each do |type, name|
+  upstream_names << name if type == "file" && name.end_with?(".json")
+  list_dir("/functions").each { |ftype, fname| upstream_names << "functions/#{fname}" } if type == "dir" && name == "functions"
+end
+upstream_names.sort!
+
+added = upstream_names - pinned.keys
+removed = pinned.keys - upstream_names
+changed = []
+(upstream_names & pinned.keys).each do |file|
+  body = http_get("https://raw.githubusercontent.com/#{SUITE_REPO}/main/test/tests/#{file}")
+  changed << file if Digest::SHA256.hexdigest(body) != pinned[file]["sha256"]
+end
+
+if added.empty? && removed.empty? && changed.empty?
+  lines << "- **MF2 suite**: identical to the vendored snapshot (commit `#{pinned_commit[0, 12]}`, #{pinned.size} files)."
+else
+  lines << "- **MF2 suite**: DRIFT against the vendored snapshot (commit `#{pinned_commit[0, 12]}`): " \
+           "#{changed.size} changed (#{changed.join(', ')}), #{added.size} added (#{added.join(', ')}), " \
+           "#{removed.size} removed (#{removed.join(', ')})."
+  # Score the upstream files with the reference engine (the runner's
+  # override reads the directory as-is; the vendored manifest stays the
+  # pinned source of truth for CI).
+  Dir.mktmpdir("mf2-upstream") do |dir|
+    upstream_names.each do |file|
+      path = File.join(dir, file)
+      FileUtils.mkdir_p(File.dirname(path))
+      File.write(path, http_get("https://raw.githubusercontent.com/#{SUITE_REPO}/main/test/tests/#{file}"))
+    end
+    report = File.join(dir, "report.md")
+    score_path = File.join(dir, "score.json")
+    ok = system(
+      { "RHOELLA_MF2_SUITE_DIR" => dir },
+      RbConfig.ruby, File.join(ROOT, "tools/mf2_conformance.rb"), report, score_path,
+      out: File::NULL, err: File::NULL,
+    )
+    if ok && File.exist?(score_path)
+      score = JSON.parse(File.read(score_path))
+      lines << "  - score at upstream main (reference engine): **#{score.dig("totals", "pass")}/#{score.dig("totals", "total")}** " \
+               "(string #{score.dig("totals", "string pass")}/#{score.dig("totals", "string cases")}, " \
+               "parts #{score.dig("totals", "parts pass")}/#{score.dig("totals", "parts cases")}, " \
+               "error assertions passing #{score.dig("totals", "error pass")}/#{score.dig("totals", "total")})"
+    else
+      lines << "  - the upstream score could not be computed (the runner exited unsuccessfully)"
+    end
+  end
+end
+
+# ---- 2. the CLDR release -----------------------------------------------------
+bake_pin = File.read(File.join(ROOT, "tools/bake_cldr.rb"))[/CLDR_RELEASE\s*=\s*ENV\.fetch\("CLDR_RELEASE",\s*"([^"]+)"\)/, 1]
+begin
+  cldr_core = JSON.parse(http_get("https://raw.githubusercontent.com/unicode-org/cldr-json/main/cldr-json/cldr-core/package.json"))
+  latest = cldr_core["version"]
+  if latest == bake_pin
+    lines << "- **CLDR**: cldr-json main is #{latest} — the gem's pin (tools/bake_cldr.rb CLDR_RELEASE #{bake_pin})."
+  else
+    lines << "- **CLDR**: cldr-json main is **#{latest}** — the gem's pin is #{bake_pin} (bake at the new release: " \
+             "`ruby tools/bake_cldr.rb` in rhoella-cldr, then `bake_delta.rb` and `verify_cldr.rb`; the CLDR 50 checklist from rhoella#263)."
+  end
+rescue StandardError => error
+  lines << "- **CLDR**: the cldr-json version could not be read (#{error.message})."
+end
+
+puts lines.join("\n")

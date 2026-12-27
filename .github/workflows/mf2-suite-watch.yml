@@ -1,0 +1,32 @@
+name: upstream watch
+
+# Upstream drift report — report-only, never gates (rhoella/rhoella#416):
+# the MF2 conformance suite at unicode-org/message-format-wg main against
+# the vendored testsuite/mf2 snapshot, and the cldr-json release against
+# tools/bake_cldr.rb's CLDR_RELEASE pin. A new suite commit is a new score
+# and moving SUITE_COMMIT stays a deliberate `ruby tools/vendor_mf2_suite.rb`.
+
+on:
+  schedule:
+    - cron: "23 6 * * 1"
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  watch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: "4.1"
+      - name: The upstream drift report
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: ruby tools/mf2_upstream_watch.rb | tee -a "$GITHUB_STEP_SUMMARY"
