@@ -120,4 +120,10 @@ error surface. Every leg replays the oracle: `spec/mf2_spec.rb` (gem),
 
 The official `unicode-org/message-format-wg` test suite covers the whole
 MF2 language (`.match`, the ICU function registry, error lists); v1 does
-not vendor it — the oracle is the contract for the subset above.
+not vendor it — the oracle is the contract for the subset above — but it
+is run and scored (`tools/mf2_conformance.rb`, pinned suite commit): the
+report is [messageformat2-conformance.md](messageformat2-conformance.md).
+At suite commit `f7de92a0593b`: 54 of 84 in-scope cases pass (64.3%), 153
+of 174 error-behaviour cases pass, and the 378 cases using features
+outside the subset (bidi isolation, unquoted literals, the unmapped
+functions, `.match`, attributes, markup, u-options) pass 159 anyway.
