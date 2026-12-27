@@ -177,7 +177,14 @@ directionality matters.
   functions `:test:function`/`:test:select`/`:test:format` are provided
   by the runner): **462 / 462 cases** (259 string assertions, 20 parts
   assertions, 462 error assertions). The report is
-  `docs/messageformat2-conformance.md`.
+  `docs/messageformat2-conformance.md`. The suite is vendored at
+  `testsuite/mf2/` (the 16 files byte for byte with a commit+sha256
+  manifest, `tools/vendor_mf2_suite.rb` re-vendors and `--check`
+  verifies; the rhoella-testsuite snapshot v0.1.18 carries the same copy
+  for the three runtime legs), and `tools/mf2_upstream_watch.rb` (the
+  `upstream watch` workflow) reports drift against
+  `message-format-wg` main and the next `cldr-json` release without
+  gating.
 - **The oracle** — `tools/mf2_oracle.rb` →
   `testsuite/fuzz/mf2-oracle.json` (`version: 2`, 182 cases) is the
   fleet's shared expectation: every leg replays it with identical results
