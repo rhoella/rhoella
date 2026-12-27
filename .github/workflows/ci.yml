@@ -344,7 +344,8 @@ jobs:
         run: |
           GEM_HOME="$(mktemp -d)"
           export GEM_HOME
-          export GEM_PATH="$GEM_HOME:$(gem env gempath)"
+          SEP="$(ruby -e 'print File::PATH_SEPARATOR')"
+          export GEM_PATH="$GEM_HOME$SEP$(gem env gempath)"
           gem install rhoella -v 0.3.91 --no-document
           ruby .github/scripts/platform_smoke_late_load.rb
           echo "REPRO: the 0.3.91 build did NOT abort"
