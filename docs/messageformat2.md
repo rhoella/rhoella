@@ -1,129 +1,184 @@
-# MessageFormat 2 — the v1 core subset (`Rhoella::MF2`)
+# MessageFormat 2 (`Rhoella::MF2`)
 
-`rhoella/rhoella#269`. Unicode MessageFormat 2 (MF2) sits **beside** the
-Fluent engine: separate entry points, its own parse/evaluate path, no
-change to the Fluent parser, formatter or function registry. This page is
-the scope decision (what v1 covers and what it does not), the grammar, the
-function-registry mapping, the fallback law, and the conformance vectors.
-
-## The scope decision
-
-MF2 is a message-format standard with a pattern grammar, `.input` /
-`.local` declarations, placeholders and a function registry. Rhoella's v1
-implementation covers **the issue's scope** — the pattern grammar with the
-declarations, the placeholders and the function registry — as a strict
-subset of the MF2 syntax:
-
-| covered in v1 | out of scope in v1 |
-|---|---|
-| simple messages: pattern of text, escapes, placeholders | `.match` selection and plural arms |
-| expressions: `{ $var }`, `{ \|quoted literal\| }`, `{ 42 }`, `{ $var :fn opt=val }`, `ns:name` functions | `:currency` / `:date` / `:time` and the other ICU functions |
-| complex messages: `.input {$var}` / `.input {$var :fn}` / `.local $x = {expr}` and the `{{ pattern }}` body | bidi isolation (`bidiIsolation`) |
-| the mapped function registry (`:number`, `:string`, `:spellout`, `:ordinal`) | host-callable MF2 functions |
-| named syntax errors (`SyntaxError` / `Mf2SyntaxError`) | MF2 error lists (`expErrors`) and fallback part annotations |
+`rhoella/rhoella#269`, `rhoella/rhoella#405`. Unicode MessageFormat 2
+(MF2) sits **beside** the Fluent engine: separate entry points, its own
+parse/evaluate path, no change to the Fluent parser, formatter or
+function registry. This page is the implementation's contract — the
+grammar, the data model, the default functions and their options,
+pattern selection, the Default Bidi Strategy, the fallback shapes, the
+errors — and its score on the official Unicode conformance suite: the
+specification at `unicode-org/message-format-wg` commit
+`f7de92a0593b`, **462 of 462 cases** (`docs/messageformat2-conformance.md`).
 
 The boundary is the same shape as the Fluent engine's: rhoella owns the
-resolver, the number config and the vocabulary; number **rendering**
-belongs to plurimath (the number-boundary ruling), so the `:number`
-function reuses the engine's existing NUMBER semantics (decimal-string
-math over the sealed CLDR number symbols) and the locale's grouping —
-never ICU.
+resolver, the number and date config and the vocabulary; number
+**rendering** belongs to plurimath (the number-boundary ruling), so the
+`{0}` vocabulary rule stands — the MF2 number functions render the
+number themselves from the sealed CLDR number symbols, patterns and
+currency data (intl-NumberFormat semantics over decimal-string math,
+never ICU), the date functions from the sealed calendar symbols and date
+patterns.
 
 ## Entry points (the four legs)
 
-| leg | entry point | syntax error |
+| leg | format | parts | syntax / data-model error |
+|---|---|---|---|
+| Ruby reference | `Rhoella.mf2_format(source, params = {}, locale: "en-US", functions: nil, errors: nil, bidi_isolation: :default)` | `Rhoella.mf2_format_parts(...)` | `Rhoella::MF2::SyntaxError` / `Rhoella::MF2::DataModelError` |
+| Rust core | `rhoella::mf2_format(source, &params, locale)` | `rhoella::mf2_format_parts(...)` | the leg's MF2 error type (`error` / `error_type`) |
+| TypeScript | `mf2Format(source, params = {}, locale = "en-US", ...)` | `mf2FormatParts(...)` | `Mf2SyntaxError` (extends `FluentError`) |
+| Python | `rhoella.mf2_format(source, params=None, locale="en-US", ...)` | `rhoella.mf2_format_parts(...)` | `rhoella.Mf2SyntaxError` |
+
+Every leg replays the same oracle — `testsuite/fuzz/mf2-oracle.json`
+(`tools/mf2_oracle.rb`, 182 cases, `version: 2`): the formatted string
+(`want`), the emitted error types in order (`errors`), the structured
+parts where the oracle asks for them (`parts`), the raised syntax error
+(`error: "syntax"`) and the data-model error with its type
+(`error: "data-model"`, `error_type`).
+
+## Syntax
+
+The grammar is the specification's ABNF (`message.abnf`): messages are a
+simple pattern or a complex message (declarations, then a quoted pattern
+`{{ … }}` or a matcher); placeholders are expressions (`{ $var }`,
+`{ |quoted literal| }`, `{ unquoted-literal }`, `{ $var :fn opt=val }`,
+`{:fn opt=val }`) or markup (`{#tag}`, `{#tag/}`, `{/tag}`); expressions
+and markup take `@attributes`, `:namespace:` identifiers and options;
+names are the full Unicode name-start/name-char ranges with optional
+edge bidi marks, compared canonically (NFC).
+
+- **Literals**: quoted `|…|` (escapes `\\ \{ \| \}` only) and unquoted
+  `1*name-char` (`{world}`, `{+}`, `{🥔}`, `{0e1}`). A literal with no
+  function is always a string; a number is a literal matching
+  `number-literal` passed to a number function.
+- **Whitespace**: `s` (required) and `o` (optional) per the ABNF — SP,
+  HTAB, CR, LF, U+3000, with the bidi marks/isolates allowed around them.
+  A simple message's whitespace is content; a complex message's leading
+  and trailing whitespace is not.
+- **Declarations**: `.input {$x}`, `.input {$x :fn opt=val}` (variable
+  expressions only), `.local $x = {expr}` (whitespace required after
+  `.local`). A placeholder may reference a param that has no `.input`
+  declaration (an implicit input).
+- **Matcher**: `.match $sel …` with one or more variable selectors and
+  variants `key … {{pattern}}` (`*` is the catch-all; literal keys,
+  quoted or unquoted, compare by NFC string value).
+
+## The data model (validation)
+
+A message that is not well-formed raises the leg's **syntax error**. A
+well-formed message that violates the specification's data model raises
+the **data-model error**, whose `type` names the specification's error:
+
+- `duplicate-declaration` — a variable declared twice, a declaration
+  binding a variable that appeared in a previous declaration, or a
+  declaration referring to its own variable (in the function of an
+  `.input` expression, or anywhere in a `.local` expression);
+- `duplicate-option-name` — the same option identifier twice in one
+  expression's or markup's options;
+- `duplicate-variant` — two variants with canonically equal key lists;
+- `missing-fallback-variant` — no variant with only catch-all keys;
+- `missing-selector-annotation` — a selector not annotated (directly or
+  through its declaration's operand) by a function;
+- `variant-key-mismatch` — a variant whose key count differs from the
+  selector count.
+
+## Expression resolution, options, fallbacks
+
+Resolution is call-by-need (each declaration and expression evaluates at
+most once); the scope is the params plus the message's declarations. An
+option value resolves to a literal or a variable's unwrapped value;
+several functions require literal option values (`select`, the date
+options). `u:` options (`u:dir`, `u:id`) are processed before a function
+handler sees the options and are not passed to it.
+
+The **fallback shapes** (a recoverable failure's formatted text):
+
+| failure | fallback | example |
 |---|---|---|
-| Ruby reference | `Rhoella.mf2_format(source, params = {}, locale: "en-US")` (`Rhoella::MF2.format`) | `Rhoella::MF2::SyntaxError` |
-| Rust core | `rhoella::mf2_format(source, &params, locale)` (`rhoella::mf2::parse` for the AST) | `FluentError::Parse` |
-| TypeScript | `mf2Format(source, params = {}, locale = "en-US")` | `Mf2SyntaxError` (extends `FluentError`) |
-| Python | `rhoella.mf2_format(source, params=None, locale="en-US")` | `rhoella.Mf2SyntaxError` |
+| unresolved variable | `{$name}` | `{$x}` |
+| expression, literal operand | `{|literal|}` (with `\` and `\|` escaped) | `{|42|}` |
+| expression, variable operand | `{$name}` | `{$x :number}` |
+| expression, no operand | `{:fn}` | `{:number}` |
 
-Both take the message source, a params map (variable name → string) and
-the locale, and return the formatted string. A malformed message raises the
-leg's named syntax error. The Fluent surfaces are untouched.
+Errors emitted while selecting or formatting are **recoverable**: they
+are collected as `Rhoella::MF2::Issue` values (`type`, `message`) in the
+`errors:` array a caller passes (the legs expose the same list), and the
+formatting continues with the fallback value. The emitted types are the
+specification's: `unresolved-variable`, `unknown-function`,
+`bad-operand`, `bad-option`, `bad-selector`, `bad-variant-key`.
 
-## Grammar (v1)
+## Default functions
 
-```
-message          := simple-message | complex-message
-simple-message   := pattern
-complex-message  := (declaration s)* ( "{{" pattern "}}" )
-declaration      := ".input" s "{" variable-expression "}"
-                  | ".local" s "$" ident s "=" s "{" expression "}"
-expression       := "{" s operand s [ ":" name (s option)* ] s "}"
-operand          := "$" ident | "|" quoted-literal "|" | number
-option           := ident s "=" s option-value
-option-value     := operand-like literal | "$" ident
-name             := ident [ ":" ident ]
-pattern          := text | escape | placeholder        (quoted: until "}}")
-escape           := "\\" ("\\" | "{" | "|" | "}")
-ident            := [A-Za-z_][A-Za-z0-9_-]*
-number           := "-"? digit+ ("." digit+)?
-```
-
-Semantics:
-
-- **Whitespace**: the whitespace of a simple message's pattern is content
-  (leading/trailing included); whitespace inside expressions, between
-  tokens and after a quoted body is insignificant. Whitespace may precede
-  the declarations.
-- **Declarations**: `.input {$x}` declares an input (a param); the
-  annotated form `.input {$x :number}` binds the annotated value.
-  `.local $y = {expr}` binds a local from an expression (an earlier local
-  or input may be referenced). Locals shadow params; declarations
-  evaluate in order.
-- **Implicit inputs**: a placeholder may reference a param that has no
-  `.input` declaration (`hello {$name}`), like the MF2 draft.
-- **Placeholders**: `{ $var }` evaluates to the variable's value;
-  `{ |text| }` and `{ 42 }` are literals; `{ $var :fn opt=val }` calls
-  the function with the operand value and the options (option values may
-  be literals or `$variables`).
-- **Escapes**: `\\ \{ \| \}` are the four escapes in pattern text and
-  quoted literals; any other `\x` is a syntax error.
-
-## Function registry (mapped)
-
-The default registry shares the engine's functions — the MF2 names are
-the lower-case forms of the Fluent builtins:
-
-| MF2 function | engine function | notes |
+| function | operand | summary |
 |---|---|---|
-| `:number` | `NUMBER` | locale-aware via the CLDR number symbols (`locale` option supplied); options `minimumFractionDigits`, `maximumFractionDigits`, `minimumIntegerDigits`, `useGrouping` |
-| `:string` | identity | the operand's text |
-| `:spellout` | `SPELLOUT` | RBNF spellout over the sealed CLDR package |
-| `:ordinal` | `ORDINAL` | RBNF ordinal |
+| `:number` | numeric | intl-NumberFormat semantics over the sealed CLDR number symbols/patterns of the locale; options `select`, `signDisplay`, `useGrouping`, `minimumIntegerDigits`, `minimumFractionDigits`, `maximumFractionDigits`, `minimumSignificantDigits`, `maximumSignificantDigits`, `trailingZeroDisplay`, `roundingPriority`, `roundingIncrement`, `roundingMode` |
+| `:integer` | numeric | `:number` rounded to an integer (its resolved value *is* the integer); discards the operand's fraction options |
+| `:percent` | numeric | value × 100 for formatting and selection, the locale percent pattern; selection is always `plural` |
+| `:offset` | numeric | `add=…` or `subtract=…` (exactly one digit-size option); inherits the operand's formatting options |
+| `:currency` | numeric + `currency=XXX` (or a currency operand) | the locale currency pattern; `currencyDisplay` symbol/narrowSymbol/code/name/never, `currencySign`, `fractionDigits` (default: the currency's CLDR digits), the number options; not a selector |
+| `:date`, `:time`, `:datetime` | an ISO date/time literal (or a date operand) | `fields`/`length`, `precision`, `dateFields`/`dateLength`/`timePrecision`, `timeZoneStyle`, `hour12`; the locale's CLDR date skeletons and calendar symbols |
+| `:string` | any | the operand as a string; an unresolved operand is the empty string |
+| `:spellout`, `:ordinal` | integer | rhoella's RBNF functions over the sealed CLDR package |
 
-The `locale` option is always supplied to a function. A host may pass its
-own registry (`functions:` in Ruby/TS, `functions=` — the bundled default
-is the table above).
+A numeric operand is a number literal (`number-literal`), a numeric
+param, or the numeric resolved value of another number function; anything
+else is a **bad-operand**. Options are validated (enum values, digit-size
+options `0`–`99`, the rounding increments) — an invalid value is a
+**bad-option** and the option is ignored; `select` set by a variable, or
+carried by an operand, is a bad-option and the resolved value does not
+support selection.
 
-## The fallback law
+**Number selection** (`.match` on a `:number`/`:integer`/`:offset`/
+`:percent` selector): exact match against the serialized value first
+(`1` matches the key `1`, and the `one` keyword for `plural` — the
+default — or `ordinal` selection); a numeric key beats a keyword key,
+a keyword beats `*`; any other key is a **bad-variant-key**. `:string`
+selects by NFC string equality. A selector whose resolved value is not
+selectable (a fallback, `:currency`, a `select=$var` value, …) is a
+**bad-selector** and matches only `*`.
 
-- an **unresolved variable** renders the placeholder's canonical form
-  `{$name}` (annotations dropped);
-- an **unknown function** (including an unknown `ns:name`) renders the
-  placeholder source unchanged;
-- a **function argument error** (e.g. `{|abc| :number}` — NUMBER's
-  `FunctionError`) renders the placeholder source unchanged.
+## The Default Bidi Strategy
 
-These are the reference's fallback shapes; the oracle pins them.
+`bidi_isolation: :default` (the default for a string result) wraps the
+placeholder values that need isolation per the specification's Default
+Bidi Strategy: LRI/RLI around LTR/RTL values that differ from the message
+direction (or carry a `u:dir` other than `inherit`), FSI around values of
+unknown direction. The message direction is the locale's CLDR layout data
+(`character_order`; `und` maximizes to the likely subtags); values are
+LTR for numbers, unknown for strings and literals unless `u:dir` says
+otherwise (`ltr`, `rtl`, `auto`, `inherit` — `inherit` does not isolate).
+`bidi_isolation: :none` disables the marks. Markup formats as the empty
+string in a string result.
+
+## Parts
+
+`mf2_format_parts` returns the structured result: `text` parts, `markup`
+parts (`kind` `open`/`standalone`/`close`, `name`, `options`, `id`),
+`bidiIsolation` parts and one value part per expression — a `string`
+part (`value`, `locale`, `dir`, `id`), a `number` part (`locale`, `parts`
+— the intl formatToParts list), a `datetime` part, or a `fallback` part
+(`source`).
+
+## Custom functions
+
+A `functions:` registry extends the default registry (a host entry
+overrides a default of the same name). A host callable is
+`call(value, **options)` with the `locale` option always supplied — its
+String result formats the placeholder; or an object responding to
+`resolve(operand, options, ctx)` returning a `Rhoella::MF2::Value`
+(`StringValue`, `NumberValue`, `FallbackValue`, …) when selection or
+directionality matters.
 
 ## Conformance
 
-`tools/mf2_oracle.rb` generates `testsuite/fuzz/mf2-oracle.json` from the
-Ruby reference: 67 cases across simple patterns, escapes, placeholders,
-the function registry (incl. locale-aware `:number` and the RBNF
-functions), `.input` / `.local` declarations, the fallbacks and the syntax
-error surface. Every leg replays the oracle: `spec/mf2_spec.rb` (gem),
-`tests/mf2.rs` (Rust), `test_mf2.ts` (TypeScript), `test_mf2.py`
-(Python).
-
-The official `unicode-org/message-format-wg` test suite covers the whole
-MF2 language (`.match`, the ICU function registry, error lists); v1 does
-not vendor it — the oracle is the contract for the subset above — but it
-is run and scored (`tools/mf2_conformance.rb`, pinned suite commit): the
-report is `docs/messageformat2-conformance.md`.
-At suite commit `f7de92a0593b`: 54 of 84 in-scope cases pass (64.3%), 153
-of 174 error-behaviour cases pass, and the 378 cases using features
-outside the subset (bidi isolation, unquoted literals, the unmapped
-functions, `.match`, attributes, markup, u-options) pass 159 anyway.
+- **The official suite** — `tools/mf2_conformance.rb` runs every case of
+  `unicode-org/message-format-wg`'s `test/tests/*.json` at the pinned
+  commit with the suite's own assertions (`exp`, `expParts`, `expErrors`
+  in order — and none when the suite expects none; the test-only
+  functions `:test:function`/`:test:select`/`:test:format` are provided
+  by the runner): **462 / 462 cases** (259 string assertions, 20 parts
+  assertions, 462 error assertions). The report is
+  `docs/messageformat2-conformance.md`.
+- **The oracle** — `tools/mf2_oracle.rb` →
+  `testsuite/fuzz/mf2-oracle.json` (`version: 2`, 182 cases) is the
+  fleet's shared expectation: every leg replays it with identical results
+  (`spec/mf2_spec.rb`, `tests/mf2.rs`, `test_mf2.ts`, `test_mf2.py`).

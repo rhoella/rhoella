@@ -227,6 +227,40 @@ else, never silently wrong.
   message references, bare term references and string literals, per
   the fluent-rs rule
 
+## MessageFormat 2
+
+Unicode MessageFormat 2 sits **beside** the Fluent engine — its own
+parser, evaluator and default function registry, the full specification
+(`unicode-org/message-format-wg` at the conformance-suite commit
+`f7de92a0593b`): **462 of 462 cases of the official suite pass**
+(`docs/messageformat2-conformance.md`; `docs/messageformat2.md` is the
+contract).
+
+    Rhoella.mf2_format("hello {world}")
+    #=> "hello \u2068world\u2069"      (the Default Bidi Strategy)
+    Rhoella.mf2_format("hello {world}", bidi_isolation: :none)
+    #=> "hello world"
+    Rhoella.mf2_format(".input {$n :number} .match $n one {{one apple}} * {{{$n} apples}}",
+                       { "n" => 3 })
+    #=> "3 apples"
+    errors = []
+    Rhoella.mf2_format("hello {$missing :number}", {}, errors: errors, bidi_isolation: :none)
+    #=> "hello {$missing}"   errors.map(&:type) #=> ["unresolved-variable", "bad-operand"]
+    Rhoella.mf2_format_parts("{#b}bold{/b}", bidi_isolation: :none)
+    #=> [{"type"=>"markup", "kind"=>"open", "name"=>"b"}, {"type"=>"text", "value"=>"bold"},
+    #    {"type"=>"markup", "kind"=>"close", "name"=>"b"}]
+
+`.input`/`.local` declarations and `.match` selection (exact, CLDR plural
+and ordinal keys), unquoted and quoted literals, markup and attributes,
+the `u:dir`/`u:id` options, the default functions (`:string`, `:number`,
+`:integer`, `:percent`, `:offset`, `:currency`, `:date`, `:time`,
+`:datetime`, plus rhoella's RBNF `:spellout`/`:ordinal`) over the sealed
+CLDR number symbols, patterns, currency data and date patterns, the
+recoverable error list, and the parts result. A malformed message raises
+`Rhoella::MF2::SyntaxError`; a message that violates the data model
+raises `Rhoella::MF2::DataModelError` (`type` is the specification's
+error name).
+
 ## The number config (the one number surface the engine keeps)
 
 Numbers **render in plurimath** — the STEM algorithm (radix conversion,
@@ -397,7 +431,8 @@ the host configured its paths (or with the data package installed) runs
 the public API directly:
 
     worker = Ractor.new do
-      Rhoella.mf2_format("Hello { $name }", { "name" => "Tse" }, locale: "en")
+      Rhoella.mf2_format("Hello { $name }", { "name" => "Tse" }, locale: "en",
+                         bidi_isolation: :none)
     end
     worker.value #=> "Hello Tse"
 

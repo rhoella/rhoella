@@ -1140,13 +1140,24 @@ module Rhoella
     Punctuation.profile(locale, variant: variant, overrides: overrides)
   end
 
-  # MessageFormat 2 — the v1 core subset BESIDE the Fluent engine
-  # (rhoella/rhoella#269): separate entry point, no change to the Fluent
-  # path. `mf2_format(source, params = {}, locale: "en-US")`: patterns,
-  # placeholders, `.input`/`.local` declarations and the mapped function
-  # registry (:number/:string/:spellout/:ordinal). See Rhoella::MF2.
-  def self.mf2_format(source, params = {}, locale: "en-US", functions: nil)
-    MF2.format(source, params, locale: locale, functions: functions)
+  # MessageFormat 2 BESIDE the Fluent engine (rhoella/rhoella#269):
+  # separate entry points, no change to the Fluent path.
+  # `mf2_format(source, params = {}, locale: "en-US", functions: nil,
+  # errors: nil, bidi_isolation: :default)` formats a message and
+  # `mf2_format_parts(...)` returns its structured parts; `errors:`
+  # collects the recoverable errors emitted (Rhoella::MF2::Issue). See
+  # Rhoella::MF2 for the syntax, the default functions, the fallbacks
+  # and the Default Bidi Strategy.
+  def self.mf2_format(source, params = {}, locale: "en-US", functions: nil, errors: nil,
+                      bidi_isolation: :default)
+    MF2.format(source, params, locale: locale, functions: functions, errors: errors,
+                                bidi_isolation: bidi_isolation)
+  end
+
+  def self.mf2_format_parts(source, params = {}, locale: "en-US", functions: nil, errors: nil,
+                            bidi_isolation: :default)
+    MF2.format_parts(source, params, locale: locale, functions: functions, errors: errors,
+                                      bidi_isolation: bidi_isolation)
   end
 
   # Rhoella — a minimal Fluent (FTL) engine for Metanorma (Greek rhoia: the flow).
