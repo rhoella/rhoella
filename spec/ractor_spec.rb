@@ -71,9 +71,9 @@ RSpec.describe "Rhoella from a non-main Ractor" do
     end
     got = ractor_value(probe)
     expect(got[0]).to eq(:ok), got.inspect
-    expect(got[1]).to eq("Hello x")
+    expect(got[1]).to eq("Hello \u2068x\u2069")
     expect(got[2]).to eq("1,234.5")
-    expect(got[3]).to eq("x")
+    expect(got[3]).to eq("\u2068x\u2069")
   end
 
   it "serves the reference collation comparator in a worker Ractor (rhoella/rhoella#301)" do
