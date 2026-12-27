@@ -2,7 +2,7 @@
 
 The Unicode MessageFormat 2 conformance suite ([unicode-org/message-format-wg](https://github.com/unicode-org/message-format-wg)
 at commit `f7de92a0593b` — 16 files, 462 cases) run through
-`Rhoella.mf2_format` and `Rhoella.mf2_format_parts` on the Ruby reference engine, rhoella 0.3.91,
+`Rhoella.mf2_format` and `Rhoella.mf2_format_parts` on the Ruby reference engine, rhoella 0.3.92,
 2026-12-27. Every case runs with the suite's own assertions: the formatted
 string (`exp`), the structured parts (`expParts`), and the emitted errors in order (`expErrors` — and
 none when the suite expects none). The suite's test-only functions (`:test:function`, `:test:select`,
@@ -49,5 +49,5 @@ ruby tools/mf2_conformance.rb                      # rewrites docs/messageformat
 ruby tools/mf2_conformance.rb /tmp/report.md /tmp/score.json   # the machine-readable score beside it
 ```
 
-The suite is fetched at the pinned commit (override the cache with `RHOELLA_MF2_SUITE_DIR`);
-move `SUITE_COMMIT` forward deliberately and re-run — a new suite commit is a new score.
+The suite is vendored at `testsuite/mf2/` (every read seal-verified against its `manifest.json`);
+`ruby tools/vendor_mf2_suite.rb` re-vendors at `SUITE_COMMIT` — a new suite commit is a new score.

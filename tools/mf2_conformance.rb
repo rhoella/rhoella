@@ -20,6 +20,7 @@
 
 ENV["RHOELLA_ENGINE"] = "ruby"
 
+require "digest"
 require "fileutils"
 require "json"
 require "net/http"
@@ -187,21 +188,43 @@ TEST_FUNCTIONS = {
 
 # ---- running --------------------------------------------------------------
 
+# The suite is VENDORED (rhoella/rhoella#411): testsuite/mf2/ carries the 16
+# files at SUITE_COMMIT with a manifest.json recording the commit and each
+# file's sha256 — the single source of truth the four legs share. Every read
+# is seal-verified against that manifest. RHOELLA_MF2_SUITE_DIR overrides the
+# directory (moving SUITE_COMMIT forward is: re-vendor with
+# tools/vendor_mf2_suite.rb, then re-run).
+def vendored_dir
+  File.expand_path("../testsuite/mf2", __dir__)
+end
+
 def suite_dir
-  @suite_dir ||= ENV["RHOELLA_MF2_SUITE_DIR"] || File.join(Dir.tmpdir, "rhoella-mf2-suite", SUITE_COMMIT[0, 12])
+  @suite_dir ||= ENV["RHOELLA_MF2_SUITE_DIR"] || vendored_dir
+end
+
+def vendored_manifest
+  @vendored_manifest ||= begin
+    path = File.join(vendored_dir, "manifest.json")
+    File.exist?(path) ? JSON.parse(File.read(path)) : nil
+  end
 end
 
 def fetch(file)
   path = File.join(suite_dir, file)
-  return File.read(path) if File.exist?(path)
+  raise "the vendored MF2 suite is missing #{file} (#{suite_dir}) — run tools/vendor_mf2_suite.rb" unless File.exist?(path)
 
-  FileUtils.mkdir_p(File.dirname(path))
-  url = "https://raw.githubusercontent.com/#{SUITE_REPO}/#{SUITE_COMMIT}/test/tests/#{file}"
-  response = Net::HTTP.get_response(URI(url))
-  raise "cannot fetch #{url}: #{response.code}" unless response.is_a?(Net::HTTPSuccess)
-
-  File.write(path, response.body)
-  response.body
+  body = File.read(path)
+  manifest = vendored_manifest
+  if manifest && suite_dir == vendored_dir
+    if manifest["commit"] != SUITE_COMMIT
+      raise "testsuite/mf2/manifest.json is at #{manifest["commit"]}, expected #{SUITE_COMMIT} — re-vendor"
+    end
+    expected = manifest.dig("files", file, "sha256")
+    raise "testsuite/mf2/manifest.json carries no seal for #{file}" unless expected
+    actual = Digest::SHA256.hexdigest(body)
+    raise "testsuite/mf2/#{file} does not match its manifest seal (#{actual} != #{expected})" unless actual == expected
+  end
+  body
 end
 
 # The suite's part comparison is a subset match on objects (an extra
@@ -379,8 +402,8 @@ lines << "ruby tools/mf2_conformance.rb                      # rewrites docs/mes
 lines << "ruby tools/mf2_conformance.rb /tmp/report.md /tmp/score.json   # the machine-readable score beside it"
 lines << "```"
 lines << ""
-lines << "The suite is fetched at the pinned commit (override the cache with `RHOELLA_MF2_SUITE_DIR`);"
-lines << "move `SUITE_COMMIT` forward deliberately and re-run — a new suite commit is a new score."
+lines << "The suite is vendored at `testsuite/mf2/` (every read seal-verified against its `manifest.json`);"
+lines << "`ruby tools/vendor_mf2_suite.rb` re-vendors at `SUITE_COMMIT` — a new suite commit is a new score."
 lines << ""
 
 FileUtils.mkdir_p(File.dirname(report_path || "docs/messageformat2-conformance.md"))
