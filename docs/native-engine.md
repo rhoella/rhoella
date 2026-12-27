@@ -93,8 +93,18 @@ is unchanged.
   image ships binutils 2.45 — xpack mingw-w64-gcc 15.2.0-2, ld version
   asserted at image build — where the official image's binutils 2.42
   could not link Rust's native Windows TLS; 0.3.88–0.3.89 pinned 1.100.1
-  as the stopgap). Bump all three together, with the platform smokes as
-  the gate.
+  as the stopgap). One explicit exception: the x64-mingw-ucrt image stays
+  on 1.100.1 (rhoella/rhoella#410) — native windows-gnu TLS is a
+  load-order hazard (a DLL loaded after threads exist has no TLS block on
+  them, and the first std `thread_local!` access aborts the host; this is
+  the AccessError of metanorma/metanorma-pdfa#199). The image installs
+  1.100.1 as its default and forces `RUSTUP_TOOLCHAIN="1.100.1"` in
+  `/etc/rubybashrc` (overriding `rust-toolchain.toml`); the
+  release-invariant step requires the two to agree and not to exceed the
+  channel. The late-load platform smoke (`platform_smoke_late_load.rb`: a
+  thread spawns, then loads the gem, then runs the engine from that
+  thread) is the gate. Bump the exception only with a load-order-safe
+  cdylib.
 - The source gem compiles the extension on install (`ext/rhoella_native/extconf.rb`,
   mkmf + `rb_sys/mkmf`). Dev builds: `(cd ext/rhoella_native && cargo build --release)`
   or `rake compile`. `RHOELLA_PURE_RUBY=1` / `RHOELLA_NATIVE=0` or a non-CRuby

@@ -119,11 +119,25 @@ jobs:
             # of the native job. A
             # floating stable rebuilt a platform binary on every image build
             # (the 1.101.0 native TLS broke x64-mingw-ucrt, rhoella#390).
+            # rhoella/rhoella#410: a windows-gnu image may carry an explicit
+            # exception — the last toolchain without native windows-gnu TLS
+            # (has_thread_local: a DLL loaded after threads exist aborts the
+            # host). The exception is forced (RUSTUP_TOOLCHAIN in
+            # /etc/rubybashrc, overriding rust-toolchain.toml), must equal the
+            # image default, and must not exceed the channel.
             channel = File.read("rust-toolchain.toml")[/^channel = "([^"]+)"/, 1] or abort("rust-toolchain.toml: no channel")
             abort("rust-toolchain.toml: the channel must be a release version, not #{channel} (rhoella#395)") unless channel.match?(/\A\d+\.\d+\.\d+\z/)
+            ver = ->(s) { s.split(".").map(&:to_i) }
             Dir["docker/Dockerfile.*"].sort.each do |path|
-              pin = File.read(path)[/RUSTUP_DEFAULT_TOOLCHAIN="([^"]+)"/, 1]
-              abort("#{path}: RUSTUP_DEFAULT_TOOLCHAIN #{pin.inspect} is not the rust-toolchain.toml channel #{channel} (rhoella#395)") unless pin == channel
+              body = File.read(path)
+              pin = body[/RUSTUP_DEFAULT_TOOLCHAIN="([^"]+)"/, 1]
+              forced = body[/export RUSTUP_TOOLCHAIN="([^"]+)"/, 1]
+              if forced
+                abort("#{path}: the forced RUSTUP_TOOLCHAIN #{forced.inspect} must equal RUSTUP_DEFAULT_TOOLCHAIN #{pin.inspect} (rhoella#410)") unless pin == forced
+                abort("#{path}: the forced RUSTUP_TOOLCHAIN #{forced} must not exceed the channel #{channel} (rhoella#410)") if (ver.call(forced) <=> ver.call(channel)) > 0
+              else
+                abort("#{path}: RUSTUP_DEFAULT_TOOLCHAIN #{pin.inspect} is not the rust-toolchain.toml channel #{channel} (rhoella#395)") unless pin == channel
+              end
             end
             abort("ci.yml: the native job must install the rust-toolchain.toml channel #{channel} (rhoella#395)") unless File.read(".github/workflows/ci.yml").include?("toolchain: #{channel}")
             abort("release.yml: cross-gem must not pass a ruby-versions input (rhoella#319)") if text =~ /^\s+ruby-versions:/
@@ -318,6 +332,22 @@ jobs:
           gem install gem/rhoella-*.gem --no-document
       - name: The gem loads and runs the native engine on this platform
         run: ruby .github/scripts/platform_smoke.rb
+      - name: A pre-existing thread can load the gem and run the engine (rhoella#410)
+        shell: bash
+        run: ruby .github/scripts/platform_smoke_late_load.rb
+      # TEMP-410-REPRO: the published 0.3.91 x64-mingw-ucrt gem (native
+      # windows-gnu TLS) must abort the host from a pre-existing thread.
+      - name: TEMP repro against the published 0.3.91
+        if: matrix.platform == 'x64-mingw-ucrt' && matrix.ruby == '4.0'
+        continue-on-error: true
+        shell: bash
+        run: |
+          GEM_HOME="$(mktemp -d)"
+          export GEM_HOME
+          export GEM_PATH="$GEM_HOME"
+          gem install rhoella -v 0.3.91 --no-document
+          ruby .github/scripts/platform_smoke_late_load.rb
+          echo "REPRO: the 0.3.91 build did NOT abort"
 
   # No hosted runner executes armv7 or musl binaries natively: the gem is
   # smoked inside the matching container (ruby:3.4 = glibc, ruby:3.4-alpine

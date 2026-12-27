@@ -5,6 +5,8 @@
 # three in step: the release-invariant step and the fleet release audit
 # compare them. 1.101.0 enables native TLS on *-windows-gnu, which the
 # x64-mingw-ucrt image's binutils 2.45 links correctly (binutils 2.42 did
-# not — rhoella/rhoella#390).
+# not — rhoella/rhoella#390) — but native windows-gnu TLS is a load-order
+# hazard (rhoella/rhoella#410), so the x64-mingw-ucrt image alone stays on
+# 1.100.1 via its forced RUSTUP_TOOLCHAIN (a release-invariant exception).
 [toolchain]
 channel = "1.101.0"
