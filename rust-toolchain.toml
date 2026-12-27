@@ -1,0 +1,10 @@
+# One Rust for every build of the native extension (rhoella/rhoella#395):
+# the cross images pin the same channel in docker/Dockerfile.*
+# (RUSTUP_DEFAULT_TOOLCHAIN — read by rb-sys's setup/rustup.sh, which is
+# what installs it there), and ci.yml's native job installs it. Keep the
+# three in step: the release-invariant step and the fleet release audit
+# compare them. The channel stays on the patch release older than the
+# native-TLS change until the x64-mingw-ucrt image's binutils is >= 2.44
+# (rhoella/rhoella#390).
+[toolchain]
+channel = "1.100.1"

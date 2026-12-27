@@ -112,8 +112,13 @@ RSpec.describe "Rhoella::CLI" do
     expect(out).to include("seal: verified")
     if Rhoella::Native.available?
       expect(Rhoella::Native.load_error).to be_nil
+      # rhoella/rhoella#395: the provenance of the loaded extension.
+      build = Rhoella::Native.build_info
+      expect(out).to include("native build: rustc #{build.rustc} (commit #{build.rustc_commit}, #{build.rustc_date})")
+      expect(out).to include("target #{build.target}; profile #{build.profile}; core rhoella #{build.core}; magnus #{build.magnus}")
     else
       expect(Rhoella::Native.load_error).to be_a(String)
+      expect(out).not_to include("native build:")
     end
   end
 
