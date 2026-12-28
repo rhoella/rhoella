@@ -4,6 +4,10 @@ Every notable change is documented here, newest first. The GitHub
 Release objects are the canonical record — this file mirrors them
 (rhoella/rhoella).
 
+## [v0.3.95](https://github.com/rhoella/rhoella/releases/tag/v0.3.95) — 2026-12-28
+
+The native core moves from rhoella 0.3.67 to 0.3.68 (rhoella/rhoella#398): the collation comparator reads the package's baked UCA root (`collation/root.bin`) by reference through an mmap — the JSON stays the fallback for packages without the baked entry — and the dev fixture (`vendor/cldr`) and `CLDR_PACKAGE_REF` move to rhoella-cldr v0.2.46 (the baked root sealed beside `root.json`). No Ruby change.
+
 ## [v0.3.94](https://github.com/rhoella/rhoella/releases/tag/v0.3.94) — 2026-12-28
 
 The native core moves from rhoella 0.3.66 to 0.3.67 (rhoella-rs#103, rhoella-ts#97): the cold path — `Bundle::format_with_args` / `format_into_with_args` (a borrowed `(name, value)` slice beside the map entry points), the first format on an unindexed bundle scanning the spans without building the id index and materializing only the reference closure it touches, `has_message` reading spans directly, no 64-slot message preallocation — and the NFD tables replacing the `unicode-normalization` dependency (the core's own `src/nfd.rs` over the Ruby reference's baked `Collation::NFD_DECOMPOSITIONS` / `CANONICAL_COMBINING_CLASSES`; the gem's lock drops `unicode-normalization` and `tinyvec`). No Ruby change.
