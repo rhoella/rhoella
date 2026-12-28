@@ -1,0 +1,41 @@
+name: windows tls repro
+
+# The Windows native-TLS repro harness (rhoella/rhoella#417): runs the
+# thread/Ractor/load-order candidates against the published x64-mingw-ucrt
+# gems — 0.3.91 (built with Rust 1.101.0, has_thread_local: the late-load
+# hazard of #410) and 0.3.92 (on 1.100.1) — on RubyInstaller
+# x64-mingw-ucrt, one process per candidate. Report-only: the artifact gate
+# is platform_smoke_late_load.rb in ci.yml.
+
+on:
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  repro:
+    name: ruby ${{ matrix.ruby }} — rhoella ${{ matrix.version }}
+    runs-on: windows-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        ruby: ["4.0", "3.4"]
+        version: ["0.3.91", "0.3.92"]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: ${{ matrix.ruby }}
+      - name: Install the sealed data and the published gem
+        shell: bash
+        run: |
+          gem install rhoella-cldr --no-document
+          gem install rhoella -v ${{ matrix.version }} --no-document
+      - name: Run the thread/load-order candidates
+        shell: bash
+        run: ruby .github/scripts/windows_tls_repro.rb
