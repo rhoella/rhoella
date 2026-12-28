@@ -4,6 +4,10 @@ Every notable change is documented here, newest first. The GitHub
 Release objects are the canonical record — this file mirrors them
 (rhoella/rhoella).
 
+## [v0.3.94](https://github.com/rhoella/rhoella/releases/tag/v0.3.94) — 2026-12-28
+
+The native core moves from rhoella 0.3.66 to 0.3.67 (rhoella-rs#103, rhoella-ts#97): the cold path — `Bundle::format_with_args` / `format_into_with_args` (a borrowed `(name, value)` slice beside the map entry points), the first format on an unindexed bundle scanning the spans without building the id index and materializing only the reference closure it touches, `has_message` reading spans directly, no 64-slot message preallocation — and the NFD tables replacing the `unicode-normalization` dependency (the core's own `src/nfd.rs` over the Ruby reference's baked `Collation::NFD_DECOMPOSITIONS` / `CANONICAL_COMBINING_CLASSES`; the gem's lock drops `unicode-normalization` and `tinyvec`). No Ruby change.
+
 ## [v0.3.93](https://github.com/rhoella/rhoella/releases/tag/v0.3.93) — 2026-12-28
 
 The official Unicode MessageFormat 2 conformance suite is vendored (rhoella/rhoella#411): `testsuite/mf2/` carries the 16 `unicode-org/message-format-wg` `test/tests/*.json` files at `f7de92a0593b` (462 cases) byte for byte with a commit + sha256 manifest — the rhoella-testsuite snapshot v0.1.18 carries the same copy and the three runtime legs now run it themselves (rhoella-rs 0.3.66, rhoella-ts 0.3.65, rhoella-py 0.3.63: 462/462 each). `tools/mf2_conformance.rb` reads the vendored copy and seal-verifies every file (462/462, the report regenerated), `tools/vendor_mf2_suite.rb` re-vendors at `SUITE_COMMIT` (`--check` verifies the copy), and `tools/mf2_upstream_watch.rb` (the `upstream watch` workflow, weekly + dispatch) reports drift against `message-format-wg` main and the next `cldr-json` release without gating (rhoella/rhoella#416). The native core lock moves to rhoella 0.3.65 (the compiled CLDR plural rules — the lock PR merged after the 0.3.92 tag). No library change.
