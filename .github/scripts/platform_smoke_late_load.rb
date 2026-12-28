@@ -38,6 +38,12 @@ engine, category, rustc = outcome
 raise "late-load smoke: engine is #{engine.inspect}, expected rust" unless engine == "rust"
 raise "late-load smoke: plural_category(1, en) is #{category.inspect}, expected one" unless category == "one"
 
+# The wider ordering (rhoella/rhoella#417): a thread that existed before
+# the load and never loaded the extension itself calls the engine after
+# the loader thread is gone — the main thread here.
+main_category = Rhoella.plural_category(1, "en")
+raise "late-load smoke: the main thread got #{main_category.inspect} after the worker loaded" unless main_category == "one"
+
 # The artifact property behind the abort: a windows-gnu DLL built with
 # native TLS (Rust's has_thread_local, 1.101.0) reads its PE TLS block
 # through the thread's TEB (`mov reg, qword ptr gs:[0x58]` — the
