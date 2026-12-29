@@ -327,6 +327,36 @@ module Rhoella
     Cldr.code_pattern(kind, locale)
   end
 
+  # The locale display pattern (rhoella/rhoella#437): the three CLDR
+  # patterns that compose localized display names — locale_pattern
+  # ("{0} ({1})"), locale_separator ("{0}, {1}") and
+  # locale_key_type_pattern ("{0}: {1}"). nil for a locale the package
+  # lacks.
+  def self.locale_display_pattern(locale = "en-US")
+    return Native.locale_display_pattern(locale) if Native.active?
+
+    Cldr.locale_display_pattern(locale)
+  end
+
+  # The subdivision display names (rhoella/rhoella#435): the locale's
+  # CLDR cldr-subdivisions-full record — names (code → display name:
+  # "gbeng" → "England"), locale, inherited_from. English carries the
+  # full table; the other locales the localized entries they define.
+  # nil for a locale the package carries none for.
+  def self.subdivision_names(locale = "en-US")
+    return Native.subdivision_names(locale) if Native.active?
+
+    Cldr.subdivision_names(locale)
+  end
+
+  # One subdivision display name (rhoella/rhoella#435): nil for an
+  # unknown code or locale.
+  def self.subdivision_name(code, locale = "en-US")
+    return Native.subdivision_name(code, locale) if Native.active?
+
+    Cldr.subdivision_name(code, locale)
+  end
+
   # The per-locale CLDR delimiters (rhoella#93): the four quotation marks
   # the sealed package bakes from cldr-misc-full — quotation_start/end,
   # alternate_quotation_start/end. nil for a locale the package lacks
@@ -1127,6 +1157,17 @@ module Rhoella
     return Native.number_format(locale) if Native.active?
 
     Cldr.number_format(locale)
+  end
+
+  # The remaining number config for a locale (rhoella/rhoella#436): the
+  # scientific format pattern, the rational (fraction) patterns and the
+  # misc patterns (approximately / atLeast / atMost / range) — beside
+  # the decimal/percent/currency patterns of number_format. nil for a
+  # locale the package lacks.
+  def self.number_patterns(locale = "en-US")
+    return Native.number_patterns(locale) if Native.active?
+
+    Cldr.number_patterns(locale)
   end
 
   # The punctuation profile for a locale (rhoella#90): the construct-typed

@@ -32,7 +32,7 @@ RSpec.describe "the Rhoella::Cldr loader seam" do
   it "serves the locale functions through an explicit data_path" do
     Rhoella::Cldr.data_path = FIXTURE
     expect(Rhoella.spellout(42, locale: "en")).to eq("forty-two")
-    expect(Rhoella::Cldr.release).to eq("49.0.0")
+    expect(Rhoella::Cldr.release).to eq("49.1.0")
   end
 
   it "serves the locale functions through RHOELLA_CLDR_DATA" do

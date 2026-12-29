@@ -32,6 +32,7 @@ SURFACES = %w[
   person_names person_name_order segmentations sentence_suppressions
   calendar_symbols time_zone_formats collation_parent person_list_gender
   grammatical_derivations
+  number_patterns subdivision_names locale_display_pattern
 ].freeze
 
 locales = Rhoella::Cldr.locales
