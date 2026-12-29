@@ -38,9 +38,9 @@ jobs:
           Get-ChildItem rhoella-*.gem
       - name: Install the source gem (builds the Rust extension on mswin)
         env:
-          BINDGEN_EXTRA_CLANG_ARGS: "-include nonexistent_xyz.h"
           RB_SYS_CARGO_PROFILE: release
         run: |
+          $env:BINDGEN_EXTRA_CLANG_ARGS = "-I" + ((Get-Location).Path -replace "\", "/") + "/ext/rhoella_native/bindgen_shims"
           $gem = (Get-Item ./rhoella-*.gem).FullName
           gem install $gem --no-document
       - name: The gem loads and runs the native engine on mswin
