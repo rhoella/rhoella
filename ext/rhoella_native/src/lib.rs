@@ -594,6 +594,13 @@ fn number_format_inner(locale: String) -> Result<Option<String>, Error> {
         .map_err(|e| core_error(&ruby, e))
 }
 
+fn number_patterns_inner(locale: String) -> Result<Option<String>, Error> {
+    let ruby = Ruby::get().expect("ruby initialized");
+    rhoella::cldr_data::number_patterns(&locale)
+        .map(|value| value.map(|v| v.to_string()))
+        .map_err(|e| core_error(&ruby, e))
+}
+
 fn rbnf_inner(locale: String) -> Result<Option<String>, Error> {
     let ruby = Ruby::get().expect("ruby initialized");
     rhoella::cldr_data::rbnf(&locale)
@@ -604,6 +611,25 @@ fn rbnf_inner(locale: String) -> Result<Option<String>, Error> {
 fn code_pattern_inner(kind: String, locale: String) -> Result<Option<String>, Error> {
     let ruby = Ruby::get().expect("ruby initialized");
     rhoella::cldr_data::code_pattern(&kind, &locale).map_err(|e| core_error(&ruby, e))
+}
+
+fn locale_display_pattern_inner(locale: String) -> Result<Option<String>, Error> {
+    let ruby = Ruby::get().expect("ruby initialized");
+    rhoella::cldr_data::locale_display_pattern(&locale)
+        .map(|value| value.map(|v| v.to_string()))
+        .map_err(|e| core_error(&ruby, e))
+}
+
+fn subdivision_names_inner(locale: String) -> Result<Option<String>, Error> {
+    let ruby = Ruby::get().expect("ruby initialized");
+    rhoella::cldr_data::subdivision_names(&locale)
+        .map(|value| value.map(|v| v.to_string()))
+        .map_err(|e| core_error(&ruby, e))
+}
+
+fn subdivision_name_inner(code: String, locale: String) -> Result<Option<String>, Error> {
+    let ruby = Ruby::get().expect("ruby initialized");
+    rhoella::cldr_data::subdivision_name(&code, &locale).map_err(|e| core_error(&ruby, e))
 }
 
 fn unit_sequence_inner(items: String, locale: String, form: String) -> Result<String, Error> {
@@ -1014,9 +1040,13 @@ fn init(ruby: &Ruby) -> Result<(), Error> {
     cldr.define_module_function("list", function!(list_inner, 4))?;
     cldr.define_module_function("number_symbols", function!(number_symbols_inner, 1))?;
     cldr.define_module_function("number_format", function!(number_format_inner, 1))?;
+    cldr.define_module_function("number_patterns", function!(number_patterns_inner, 1))?;
     cldr.define_module_function("rbnf", function!(rbnf_inner, 1))?;
     cldr.define_module_function("display_name", function!(display_name_inner, 3))?;
     cldr.define_module_function("code_pattern", function!(code_pattern_inner, 2))?;
+    cldr.define_module_function("locale_display_pattern", function!(locale_display_pattern_inner, 1))?;
+    cldr.define_module_function("subdivision_names", function!(subdivision_names_inner, 1))?;
+    cldr.define_module_function("subdivision_name", function!(subdivision_name_inner, 2))?;
     cldr.define_module_function("unit_name", function!(unit_name_inner, 3))?;
     cldr.define_module_function("unit_pattern", function!(unit_pattern_inner, 4))?;
     cldr.define_module_function("unit_compound_pattern", function!(unit_compound_pattern_inner, 4))?;

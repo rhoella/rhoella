@@ -85,6 +85,10 @@ module RactorSurfaceProbes
     safe.call("plural_range") { Rhoella.plural_range(1, 2, "de") }
     safe.call("week_data") { Rhoella.week_data("en") }
     safe.call("measurement_data") { Rhoella.measurement_data("en") }
+    safe.call("subdivision_names") { Rhoella.subdivision_names("en") }
+    safe.call("subdivision_name") { Rhoella.subdivision_name("gbeng", "en") }
+    safe.call("number_patterns") { Rhoella.number_patterns("en") }
+    safe.call("locale_display_pattern") { Rhoella.locale_display_pattern("en") }
     safe.call("currency_fraction") { Rhoella.currency_fraction("JPY") }
     safe.call("calendar_preference") { Rhoella.calendar_preference("en") }
     safe.call("time_data") { Rhoella.time_data("en") }

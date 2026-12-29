@@ -1182,6 +1182,16 @@ module Rhoella
         { "primary" => runs.last, "secondary" => secondary }
       end
 
+      # The remaining number config for a locale (rhoella/rhoella#436):
+      # the scientific format pattern, the rational (fraction) patterns
+      # and the misc patterns (approximately / atLeast / atMost / range)
+      # — beside the decimal/percent/currency patterns of number_symbols.
+      # nil for a locale the package lacks.
+      def number_patterns(locale = "en-US")
+        table = load_artifact("number-patterns.json")["locales"]
+        table[resolve(locale, table.keys)]
+      end
+
       # The display name for a code (language, script or territory) in a
       # locale (rhoella#39): the CLDR localenames tables baked into the
       # package. `kind` is :language / :script / :territory (or the
@@ -1230,6 +1240,39 @@ module Rhoella
         return unless key
 
         load_artifact("display-names/#{key}.json").dig("code_patterns", name)
+      end
+
+      # The locale display pattern (rhoella/rhoella#437): the three CLDR
+      # patterns a host composes localized names with —
+      # locale_pattern ("{0} ({1})" → "English (United States)"),
+      # locale_separator ("{0}, {1}") and locale_key_type_pattern
+      # ("{0}: {1}" → "calendar: Buddhist Calendar") — the {0}/{1}
+      # placeholders stay the host's to fill. nil for a locale the
+      # package lacks.
+      def locale_display_pattern(locale = "en-US")
+        key = resolve(locale, display_name_locales)
+        return unless key
+
+        load_artifact("display-names/#{key}.json")["locale_display_pattern"]
+      end
+
+      # The subdivision display names (rhoella/rhoella#435): the CLDR
+      # cldr-subdivisions-full table for a locale — the record carries
+      # names (code → display name: "gbeng" → "England", "ad02" →
+      # "Canillo"), locale and inherited_from. English carries the full
+      # table; the other locales the localized entries they define. nil
+      # for a locale the package carries none for (the subtag ladder
+      # walked first).
+      def subdivision_names(locale = "en-US")
+        table = load_artifact("subdivision-names.json")["locales"]
+        table[resolve(locale, table.keys)]
+      end
+
+      # One subdivision display name (rhoella/rhoella#435): nil for an
+      # unknown code or locale.
+      def subdivision_name(code, locale = "en-US")
+        record = subdivision_names(locale)
+        record && record["names"][code.to_s]
       end
 
       # The per-locale CLDR delimiters (rhoella#93): the four quotation

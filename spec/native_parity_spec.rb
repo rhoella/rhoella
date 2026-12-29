@@ -114,6 +114,23 @@ RSpec.describe "the Rust engine binding", if: Rhoella::Native.available? do
       .to eq(with_ruby_engine { Rhoella::Cldr.week_data("fr") })
   end
 
+  it "matches the reference subdivision names, number patterns and locale display pattern surfaces" do
+    %w[en en-GB fr ja zh zh-Hant ar de bo xx].each do |locale|
+      expect(Rhoella::Native.subdivision_names(locale))
+        .to eq(with_ruby_engine { Rhoella::Cldr.subdivision_names(locale) })
+      expect(Rhoella::Native.number_patterns(locale))
+        .to eq(with_ruby_engine { Rhoella::Cldr.number_patterns(locale) })
+      expect(Rhoella::Native.locale_display_pattern(locale))
+        .to eq(with_ruby_engine { Rhoella::Cldr.locale_display_pattern(locale) })
+    end
+    %w[ad02 gbeng usca zzzz].each do |code|
+      expect(Rhoella::Native.subdivision_name(code, "en"))
+        .to eq(with_ruby_engine { Rhoella::Cldr.subdivision_name(code, "en") })
+    end
+    expect(Rhoella::Native.subdivision_name("gbeng", "fr"))
+      .to eq(with_ruby_engine { Rhoella::Cldr.subdivision_name("gbeng", "fr") })
+  end
+
   it "matches the reference currency fraction surface" do
     %w[JPY BHD CLF CAD DKK MRU HUF AMD USD EUR ZZZ].each do |code|
       expect(Rhoella::Native.currency_fraction(code))

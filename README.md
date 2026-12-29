@@ -169,6 +169,7 @@ locale:, type:)`, `Rhoella.plural_range(start, stop, locale)`,
 `Rhoella.subdivision_contains(code)`,
 `Rhoella.subdivision_container(code)`,
 `Rhoella.subdivision_containment`,
+`Rhoella.subdivision_names(locale)`, `Rhoella.subdivision_name(code, locale)`,
 `Rhoella.character_fallback(code)`, `Rhoella.character_fallbacks`,
 `Rhoella.language_match_distance(desired, supported)`,
 `Rhoella.language_matching`,
@@ -196,6 +197,7 @@ locale:, type:)`, `Rhoella.plural_range(start, stop, locale)`,
 `Rhoella.compact_decimal_formats(locale)`,
 `Rhoella.compact_decimal_pattern(locale, magnitude, count:, style:)`,
 `Rhoella.currency_spacing(locale)`, `Rhoella.number_symbols_for(locale, numbering_system)`,
+`Rhoella.number_patterns(locale)`, `Rhoella.locale_display_pattern(locale)`,
 `Rhoella.rg_scope`
 and `Rhoella.list(items, locale:, conj:, style:)`.
 
@@ -271,7 +273,7 @@ what CLDR says about a locale, handed to the renderer.
 
 ```ruby
 Rhoella.number_format("hi")
-#=> { "cldr_release" => "49.0.0", "locale" => "hi",
+#=> { "cldr_release" => "49.1.0", "locale" => "hi",
 #     "default_numbering_system" => "latn",
 #     "symbols" => { "decimal" => ".", "group" => ",", "plusSign" => "+",
 #                    "minusSign" => "-", "percentSign" => "%" },

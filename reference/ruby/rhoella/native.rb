@@ -406,6 +406,10 @@ module Rhoella
         parse(invoke(cldr, :number_format, locale.to_s))
       end
 
+      def number_patterns(locale)
+        parse(invoke(cldr, :number_patterns, locale.to_s))
+      end
+
       def rbnf(locale)
         parse(invoke(cldr, :rbnf, locale.to_s))
       end
@@ -416,6 +420,18 @@ module Rhoella
 
       def code_pattern(kind, locale = "en-US")
         invoke(cldr, :code_pattern, kind.to_s, locale.to_s)
+      end
+
+      def locale_display_pattern(locale)
+        parse(invoke(cldr, :locale_display_pattern, locale.to_s))
+      end
+
+      def subdivision_names(locale)
+        parse(invoke(cldr, :subdivision_names, locale.to_s))
+      end
+
+      def subdivision_name(code, locale = "en-US")
+        invoke(cldr, :subdivision_name, code.to_s, locale.to_s)
       end
 
       def unit_name(unit, locale = "en-US", form: "long")

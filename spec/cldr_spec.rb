@@ -9,7 +9,7 @@ require "rhoella"
 # --twitter is the full sweep; the evidence lives on rhoella#22).
 RSpec.describe Rhoella::Cldr do
   it "reports the pinned release and the baked locale set" do
-    expect(described_class.release).to eq("49.0.0")
+    expect(described_class.release).to eq("49.1.0")
     expect(described_class.locales).to include("en", "ja", "zh", "zh-Hant")
     expect(described_class.locales.length).to eq(96)
   end
@@ -327,7 +327,7 @@ RSpec.describe Rhoella::Cldr do
   describe "number_format (rhoella#35)" do
     it "serves the config with the grouping read off the pattern" do
       expect(Rhoella.number_format("en")).to eq(
-        "cldr_release" => "49.0.0",
+        "cldr_release" => "49.1.0",
         "locale" => "en",
         "default_numbering_system" => "latn",
         "symbols" => {
