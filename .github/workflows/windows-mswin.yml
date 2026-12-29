@@ -40,7 +40,8 @@ jobs:
         env:
           RB_SYS_CARGO_PROFILE: release
         run: |
-          $env:BINDGEN_EXTRA_CLANG_ARGS = "-I" + ((Get-Location).Path -replace "\", "/") + "/ext/rhoella_native/bindgen_shims"
+          $repo = (Get-Location).Path.Replace('\', '/')
+          $env:BINDGEN_EXTRA_CLANG_ARGS = "-I$repo/ext/rhoella_native/bindgen_shims"
           $gem = (Get-Item ./rhoella-*.gem).FullName
           gem install $gem --no-document
       - name: The gem loads and runs the native engine on mswin
