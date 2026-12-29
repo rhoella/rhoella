@@ -4,6 +4,10 @@ Every notable change is documented here, newest first. The GitHub
 Release objects are the canonical record — this file mirrors them
 (rhoella/rhoella).
 
+## [v0.3.97](https://github.com/rhoella/rhoella/releases/tag/v0.3.97) — 2026-12-29
+
+Moves the native core lock from rhoella 0.3.68 to 0.3.69 — the SOTA round (rhoella/rhoella-rs#111, #112, #113, #114): tailored collation comparators keep only their weight deltas and share the root comparator's mmap (the tailored `ja` first call +25 → +4 MB RSS), `verify()` parses-and-drops (never fills the parsed cache — 966 → 86 MB), the parser allocation diet (the 8-message bundle 31 → 22 allocations; `tests/alloc_profile.rs`), and `tools/bench_refresh.rb` for the site's head-to-head numbers. No Ruby change.
+
 ## [v0.3.96](https://github.com/rhoella/rhoella/releases/tag/v0.3.96) — 2026-12-29
 
 The source-gem build on Ruby 4.1 **mswin** is fixed (rhoella/rhoella#428): the Windows MSVC Ruby (`x64-mswin64_140`, ruby-lang binaries) has no platform gem, so `gem install rhoella` builds the Rust extension from source — where rb-sys's bindgen parse of the installed Ruby headers failed on clang 20+'s intrinsics headers (`invalid conversion between vector type '__m512i' … and integer type 'int'` in `avx512fintrin.h`, pulled in through `<intrin.h>`), and the link failed because rustc 1.101 hands the linker raw MSVC `link.exe` flags that the mswin Ruby's `clang-cl` CC rejects. `ext/rhoella_native/extconf.rb` now: shadows `<intrin.h>` with an empty parse-only shim (`ext/rhoella_native/bindgen_shims/`, passed via bindgen's `BINDGEN_EXTRA_CLANG_ARGS`) so the parse never enters the intrinsics headers; and steers an mswin `clang-cl` CC onto rb-sys's `cl` route (rustc's own MSVC linker + the `-l` libruby flags). A new `windows mswin smoke` workflow (windows-latest, `ruby/setup-ruby@v1` `mswin-4.1`) builds the source gem, installs it, and runs the platform smoke and the late-load probe on every PR. No Ruby API change.
