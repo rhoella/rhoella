@@ -4,6 +4,10 @@ Every notable change is documented here, newest first. The GitHub
 Release objects are the canonical record — this file mirrors them
 (rhoella/rhoella).
 
+## [v0.3.98](https://github.com/rhoella/rhoella/releases/tag/v0.3.98) — 2026-12-29
+
+magnus moves to **0.9.5** (crates.io), the release that carries the Ruby 4.1 Windows fix (rhoella/rhoella#379, #388): Ruby 4.1 moved the index/length APIs (`rb_str_*`, `rb_ary_*`, the debug inspector, …) to `rb_len_t`, which is `int64_t` on 64-bit Windows where `c_long` is `int32`, so magnus 0.9.4's `as c_long` argument casts failed the mingw-ucrt cross builds and the gem carried a vendored 0.9.4 copy (`ext/rhoella_native/vendor/magnus`, a `[patch.crates-io]` entry). magnus 0.9.5 types those arguments as `rb_len_t` upstream (`rb_sys::rb_len_t` on Ruby ≥ 4.1, `c_long` before); the `[patch.crates-io]` entry is gone, and `Rhoella::Native.build_info` reports `magnus "0.9.5"` with `magnus_vendored: false`. The native core lock moves from rhoella 0.3.69 to 0.3.70 — the catalog listing API (rhoella/rhoella-rs#117: `Bundle::message_ids` / `Bundle::message_attributes`). No Ruby API change.
+
 ## [v0.3.97](https://github.com/rhoella/rhoella/releases/tag/v0.3.97) — 2026-12-29
 
 Moves the native core lock from rhoella 0.3.68 to 0.3.69 — the SOTA round (rhoella/rhoella-rs#111, #112, #113, #114): tailored collation comparators keep only their weight deltas and share the root comparator's mmap (the tailored `ja` first call +25 → +4 MB RSS), `verify()` parses-and-drops (never fills the parsed cache — 966 → 86 MB), the parser allocation diet (the 8-message bundle 31 → 22 allocations; `tests/alloc_profile.rs`), and `tools/bench_refresh.rb` for the site's head-to-head numbers. No Ruby change.
