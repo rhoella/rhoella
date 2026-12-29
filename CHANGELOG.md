@@ -4,6 +4,10 @@ Every notable change is documented here, newest first. The GitHub
 Release objects are the canonical record — this file mirrors them
 (rhoella/rhoella).
 
+## [v0.3.96](https://github.com/rhoella/rhoella/releases/tag/v0.3.96) — 2026-12-29
+
+The source-gem build on Ruby 4.1 **mswin** is fixed (rhoella/rhoella#428): the Windows MSVC Ruby (`x64-mswin64_140`, ruby-lang binaries) has no platform gem, so `gem install rhoella` builds the Rust extension from source — where rb-sys's bindgen parse of the installed Ruby headers failed on clang 20+'s intrinsics headers (`invalid conversion between vector type '__m512i' … and integer type 'int'` in `avx512fintrin.h`, pulled in through `<intrin.h>`), and the link failed because rustc 1.101 hands the linker raw MSVC `link.exe` flags that the mswin Ruby's `clang-cl` CC rejects. `ext/rhoella_native/extconf.rb` now: shadows `<intrin.h>` with an empty parse-only shim (`ext/rhoella_native/bindgen_shims/`, passed via bindgen's `BINDGEN_EXTRA_CLANG_ARGS`) so the parse never enters the intrinsics headers; and steers an mswin `clang-cl` CC onto rb-sys's `cl` route (rustc's own MSVC linker + the `-l` libruby flags). A new `windows mswin smoke` workflow (windows-latest, `ruby/setup-ruby@v1` `mswin-4.1`) builds the source gem, installs it, and runs the platform smoke and the late-load probe on every PR. No Ruby API change.
+
 ## [v0.3.95](https://github.com/rhoella/rhoella/releases/tag/v0.3.95) — 2026-12-28
 
 The native core moves from rhoella 0.3.67 to 0.3.68 (rhoella/rhoella#398): the collation comparator reads the package's baked UCA root (`collation/root.bin`) by reference through an mmap — the JSON stays the fallback for packages without the baked entry — and the dev fixture (`vendor/cldr`) and `CLDR_PACKAGE_REF` move to rhoella-cldr v0.2.46 (the baked root sealed beside `root.json`). No Ruby change.
