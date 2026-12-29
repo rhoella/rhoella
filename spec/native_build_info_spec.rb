@@ -46,9 +46,10 @@ RSpec.describe "Rhoella::Native.build_info" do
     expect(info.profile).to match(/\A(release|debug)\z/)
     expect(info.core).to eq(locked("rhoella"))
     expect(info.magnus).to eq(locked("magnus"))
-    # The gem ships the vendored magnus patch (rhoella/rhoella#388) until a
-    # magnus release carries the rb_len_t casts.
-    expect(info.magnus_vendored).to be(true)
+    # magnus 0.9.5 carries the rb_len_t casts (Ruby 4.1 on Windows): the
+    # vendored 0.9.4 [patch.crates-io] copy is no longer patched in
+    # (rhoella/rhoella#388, rhoella/rhoella#379).
+    expect(info.magnus_vendored).to be(false)
   end
 
   it "describes the build, not the engine selection" do
