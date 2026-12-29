@@ -1,5 +1,5 @@
 # frozen_string_literal: true
 
 module Rhoella
-  VERSION = "0.3.98"
+  VERSION = "0.3.99"
 end
