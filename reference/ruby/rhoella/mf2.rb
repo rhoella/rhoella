@@ -221,6 +221,15 @@ module Rhoella
     # number-literal production ("00", "1.", "+1" are literals, not
     # numbers, and are a Bad Operand for the number functions); nil
     # when it does not.
+    # The number functions' supported range (rhoella/rhoella#444): the
+    # plain expansion is bounded — at most 1,000 integer digits and a
+    # scale of 1,000. Beyond it the operand is not a numeric value (the
+    # bad-operand fallback path) instead of an unbounded expansion: a
+    # literal like |22200846463E11031248| would otherwise materialise
+    # 11 million digits and hang the formatter.
+    MAX_PLAIN_DIGITS = 1000
+    MAX_SCALE = 1000
+
     def parse_decimal(str)
       text = str.to_s
       return nil unless NUMBER_LITERAL_RE.match?(text)
@@ -232,8 +241,14 @@ module Rhoella
       int = m[2]
       frac = m[3] || ""
       exp = m[4] ? m[4].to_i : 0
-      digits = (int + frac).to_i
-      scale = exp - frac.length
+      raw_digits = (int + frac).sub(/\A0+/, "")
+      return Rational(0) if raw_digits.empty?
+
+      core = raw_digits.sub(/0+\z/, "")
+      scale = exp - frac.length + (raw_digits.length - core.length)
+      return nil if scale < -MAX_SCALE || core.length + scale > MAX_PLAIN_DIGITS
+
+      digits = core.to_i
       value = scale >= 0 ? Rational(digits) * (10**scale) : Rational(digits, 10**-scale)
       sign.negative? ? -value : value
     end

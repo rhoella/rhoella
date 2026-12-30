@@ -29,7 +29,7 @@ patterns.
 | Python | `rhoella.mf2_format(source, params=None, locale="en-US", ...)` | `rhoella.mf2_format_parts(...)` | `rhoella.Mf2SyntaxError` |
 
 Every leg replays the same oracle — `testsuite/fuzz/mf2-oracle.json`
-(`tools/mf2_oracle.rb`, 182 cases, `version: 2`): the formatted string
+(`tools/mf2_oracle.rb`, 185 cases, `version: 2`): the formatted string
 (`want`), the emitted error types in order (`errors`), the structured
 parts where the oracle asks for them (`parts`), the raised syntax error
 (`error: "syntax"`) and the data-model error with its type
@@ -186,6 +186,6 @@ directionality matters.
   `message-format-wg` main and the next `cldr-json` release without
   gating.
 - **The oracle** — `tools/mf2_oracle.rb` →
-  `testsuite/fuzz/mf2-oracle.json` (`version: 2`, 182 cases) is the
+  `testsuite/fuzz/mf2-oracle.json` (`version: 2`, 185 cases) is the
   fleet's shared expectation: every leg replays it with identical results
   (`spec/mf2_spec.rb`, `tests/mf2.rs`, `test_mf2.ts`, `test_mf2.py`).

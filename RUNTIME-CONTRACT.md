@@ -20,6 +20,35 @@ reference does not export it. Positional and named call arguments are parsed
 internally by every runtime (the function registry receives them rendered);
 they are not a public accessor.
 
+## Behavior-suite skips
+
+The fluent-rs resolution fixtures (`testsuite/upstream/behavior/*.yaml`, pinned
+at `projectfluent/fluent-rs` `0f87afbbc3fe7d20c61a3fc75cb5d0e123aefdda` — the
+upstream HEAD as of 2026-12-30, no newer fixtures) run with **175 asserts
+passing and 4 skipped**; the pin lives in
+`testsuite/upstream/behavior/manifest.json` and every runner gates on it (a
+skip count above the pin, or a new skip class, fails the run; so does a pass
+count other than the pin).
+
+- **Overridden upstream flags** — the engine meets the canonical expectation, so
+  the case runs and must pass: `isolating.yaml`'s message-reference, date-typed
+  variable and complex interpolation cases (message references isolate in every
+  runtime: `bar = { foo } Bar` → `\u2068Foo\u2069 Bar`, nested references compose), and
+  the two `patterns.yaml` cyclic-selector suites (suite-level flags the walker
+  does not read; both pass).
+- **whole-suite `bomb`** — the billion-laughs fixture expects fluent-rs's
+  partial render plus a `TooManyPlaceables` error (different from fluent.js).
+  rhoella bounds the expansion by raising instead: the resource-bomb protection
+  policy.
+- **upstream `context` allowOverrides is true** — `add_resource` refuses
+  duplicate ids (`Overriding`, first definition wins), like fluent-rs's
+  `add_resource`; the overrides capability is a separate API the fixture's
+  bundle config cannot express.
+- **upstream `{???}` null-value fallback (`values_format`) and the
+  attribute-only "returns the null value" assert (`patterns`)** — rhoella's
+  null-value ruling: a direct format of a valueless message returns
+  `nil` / `None` / `null`.
+
 ## Locale layer
 
 `spellout`, `ordinal`, `calendar_symbols`, `display_name`, `number_symbols`,

@@ -41,14 +41,21 @@ RSpec.describe Rhoella do
       hi = Hi { $name }!
       ref = { $name } { intro }
       intro = brand
+      message = { intro } Bar
+      complex = { message } { hi }
       literal = Hi { "you" }!
       term = { -brand-short }
       -brand-short = Metanorma
     FTL
-    # Variables interpolate isolated; bare message references, bare
-    # term references and string literals do not (fluent-rs rule).
-    expect(bundle.format("hi", "name" => "TSE")).to eq("Hi ⁨TSE⁩!")
-    expect(bundle.format("ref", "name" => "TSE")).to eq("⁨TSE⁩ brand")
+    # Variables and message references interpolate isolated
+    # (rhoella/rhoella#444, the canonical upstream expectation); bare
+    # term references and string literals do not (the upstream Rust
+    # suites).
+    expect(bundle.format("hi", "name" => "TSE")).to eq("Hi \u2068TSE\u2069!")
+    expect(bundle.format("ref", "name" => "TSE")).to eq("\u2068TSE\u2069 \u2068brand\u2069")
+    expect(bundle.format("message")).to eq("\u2068brand\u2069 Bar")
+    expect(bundle.format("complex", "name" => "TSE"))
+      .to eq("\u2068\u2068brand\u2069 Bar\u2069 \u2068Hi \u2068TSE\u2069!\u2069")
     expect(bundle.format("literal")).to eq("Hi you!")
     expect(bundle.format("term")).to eq("Metanorma")
   end
