@@ -1996,11 +1996,13 @@ module Rhoella
   end
 
   class Formatter
-    # fluent-rs isolation (pattern.rs): a placeable is wrapped in
-    # U+2068/U+2069 when useIsolating is on and the pattern carries more
-    # than one element — except bare message references, bare term
-    # references and string literals, which are never isolated.
-    NOT_ISOLATED_ELEMENTS = %i[text units message_ref term_ref].freeze
+    # fluent.js isolation (upstream isolating.yaml): a placeable is
+    # wrapped in U+2068/U+2069 when useIsolating is on and the pattern
+    # carries more than one element — message references included
+    # (rhoella/rhoella#444) — except bare text (string literals ride
+    # the text elements) and bare term references, which the upstream
+    # Rust suites assert are never isolated.
+    NOT_ISOLATED_ELEMENTS = %i[text units term_ref].freeze
 
     attr_reader :budget
 

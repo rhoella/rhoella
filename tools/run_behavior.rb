@@ -31,10 +31,23 @@
 #                 ruling note below); the class stays in the report to
 #                 show the count at zero
 #   whole-suite — suites outside the minimal subset for named reasons
-#                 (bomb, context, transform)
+#                 (bomb)
 #   upstream    — cases the fixture itself marks `skip: true` (known
-#                 upstream divergences at the pinned commit); the
-#                 runner honors the upstream flag
+#                 upstream divergences at the pinned commit), minus the
+#                 overrides below; the runner honors the upstream flag
+#                 with a documented ruling for each remaining skip
+#                 (RUNTIME-CONTRACT.md, "Behavior-suite skips")
+#
+# Behavior-suite skips (rhoella/rhoella#444). Upstream marks six
+# `skip: true` tests (and two suite-level flags); rhoella overrides the
+# flags where the engine meets the canonical expectation — message
+# references now isolate (isolating.yaml's message-reference, date-typed
+# variable and complex interpolation cases) and the two cyclic-selector
+# suites already pass — leaving three upstream skips whose expectation
+# conflicts with a documented rhoella ruling (allowOverrides; the {???}
+# null-value fallback; the attribute-only "returns the null value"
+# assert) plus the whole-suite bomb fixture. The counts are gated below
+# against the pin in testsuite/upstream/behavior/manifest.json.
 #
 # Null-value ruling. Upstream conflict: a direct format of a message
 # with no value (an attributes-only entry) returns the null value in
@@ -83,6 +96,29 @@ SKIPPED_SUITES = {
   "bomb" => "partial render + TooManyPlaceables shape (rhoella raises)",
 }.freeze
 
+# Upstream `skip: true` flags rhoella overrides (rhoella/rhoella#444):
+# the fixture marks a case where fluent-rs diverges from the canonical
+# expectation; the rhoella engine implements the canonical expectation,
+# so the case runs and must pass. The two suite-level skip flags in
+# patterns.yaml (Cyclic reference in a selector, Cyclic self-reference
+# in a selector) are overridden the same way — the walker reads tests,
+# not suite flags.
+SKIP_OVERRIDES = [
+  "isolating/Isolating interpolations/isolates interpolated message references",
+  "isolating/Isolating interpolations/isolates interpolated date-typed variables",
+  "isolating/Isolating interpolations/isolates complex interpolations",
+].freeze
+
+# The skip gate (rhoella/rhoella#444): the pinned counts from
+# testsuite/upstream/behavior/manifest.json. A class above its pin, or a
+# new class, fails the run; a class below its pin asks for the pin to be
+# tightened.
+EXPECTED_SKIPPED = {
+  whole_suite: 1, # bomb
+  upstream: 3,    # allowOverrides true; values_format {???}; patterns null value
+}.freeze
+EXPECTED_PASSED = 175
+
 # The runtime-specific functions the fixtures declare in their bundle
 # config (`bundles: [functions: [...]]`); the harness registers them
 # per fixture, mirroring fluent-rs's test harness. NUMBER ships in the
@@ -122,7 +158,9 @@ def skip_class(path, test, assert)
   if (suite = SKIPPED_SUITES.each_key.find { |s| path.include?(s) })
     return :whole_suite, SKIPPED_SUITES[suite]
   end
-  return :upstream, "fixture skip flag" if test["skip"] || assert["skip"]
+  if (test["skip"] || assert["skip"]) && !SKIP_OVERRIDES.include?(path)
+    return :upstream, "fixture skip flag"
+  end
 
   nil
 end
@@ -190,8 +228,9 @@ Dir[File.join(BEHAVIOR_DIR, "*.yaml")].sort.each do |file|
         # The construction-error list (fluent-rs's bundle errors): the
         # resource- and bundle-level `errors:` expectations, compared as
         # a multiset of types. A checked construction is not an assert;
-        # an upstream-skipped test is not validated at all.
-        unless test["skip"]
+        # an upstream-skipped test is not validated at all unless the
+        # skip is overridden.
+        unless test["skip"] && !SKIP_OVERRIDES.include?("#{path}/#{test["name"]}")
           expected_errors = (resources.flat_map { |r| r["errors"] || [] } +
                              (test_config["errors"] || [])).map { |e| e["type"] }.sort
           actual_errors = bundle.errors.map(&:type).sort
@@ -265,3 +304,19 @@ details = SKIP_CLASSES.map do |klass|
   "#{klass.to_s.tr('_', '-')}: #{count}#{note}"
 end.join(", ")
 warn "upstream behavior: #{passed} asserts pass, #{total_skipped} skipped {#{details}}"
+
+# The skip gate (rhoella/rhoella#444): the pinned counts from
+# testsuite/upstream/behavior/manifest.json.
+grew = EXPECTED_SKIPPED.select { |klass, max| skipped[klass] > max }
+extra = skipped.keys - EXPECTED_SKIPPED.keys
+unless grew.empty? && extra.empty?
+  abort "behavior skip gate: skips grew — #{grew.inspect} #{extra.inspect} " \
+        "(pin in testsuite/upstream/behavior/manifest.json; a new skip needs " \
+        "a ruling in RUNTIME-CONTRACT.md)"
+end
+if passed != EXPECTED_PASSED
+  abort "behavior gate: #{passed} asserts pass, expected #{EXPECTED_PASSED} " \
+        "(update the pin with the testsuite manifest when the fixtures change)"
+end
+tightened = EXPECTED_SKIPPED.select { |klass, max| skipped[klass] < max }
+warn "behavior gate: skip pin can tighten — #{tightened.inspect}" unless tightened.empty?
