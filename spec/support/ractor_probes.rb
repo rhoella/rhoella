@@ -127,6 +127,13 @@ module RactorSurfaceProbes
     safe.call("sentence_boundaries") { Rhoella.sentence_boundaries("Hi. Bye! Yes?") }
     safe.call("line_break_opportunities") { Rhoella.line_break_opportunities("ab cd", locale: "ja") }
     safe.call("segment") { Rhoella.segment("héllo", :grapheme) }
+    safe.call("transliterate") { Rhoella.transliterate("Привет мир", "Cyrillic-Latin") }
+    safe.call("transform_lookup") { Rhoella.transform_lookup("Latin-Cyrillic") }
+    safe.call("transforms") { Rhoella.transforms.length }
+    safe.call("convert_unit") { Rhoella.convert_unit(1, from: "kilometer", to: "mile") }
+    safe.call("convert_unit_to_parts") { Rhoella.convert_unit_to_parts(1.88, from: "meter", to: "foot-and-inch") }
+    safe.call("convert_unit_to_preferred") { Rhoella.convert_unit_to_preferred(1.88, from: "meter", locale: "en-US", usage: "person-height") }
+    safe.call("unit_quantity") { Rhoella.unit_quantity("kilometer") }
     safe.call("unit_gender") { Rhoella.unit_gender("length-meter", "de") }
     safe.call("unit_grammatical_pattern") { Rhoella.unit_grammatical_pattern("length-meter", count: 1, locale: "de", grammatical_case: "dative") }
     safe.call("emoji_derived_annotations") { Rhoella.emoji_derived_annotations("en").keys.first(4) }

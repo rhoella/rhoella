@@ -9,17 +9,6 @@
 # except differences the rulings table explains — each ruling is an
 # observed, documented cause:
 #
-#   line-break-property-default   the baked Line_Break table fills the
-#                                 gaps of UCD \`extracted/DerivedLineBreak.txt\`
-#                                 with XX instead of applying that
-#                                 file's @missing defaults (e.g.
-#                                 U+1FC00..U+1FFFD default to
-#                                 Ideographic). Unassigned code points
-#                                 in those ranges (U+1FFFD in the test
-#                                 lines) are XX in the bake; the
-#                                 engine follows the baked table. Fix:
-#                                 rhoella-cldr's bake_unicode_properties
-#                                 honoring @missing, then re-run.
 #   line-break-lb12a-ba-gl        UAX #14 Table 4's test-rule mapping
 #                                 and CLDR 49.1 exclude BA from LB12a
 #                                 ([^SP BA HY HH] × GL); the UCD 18.0
@@ -132,33 +121,7 @@ def prop_value(prop, cp)
   nil
 end
 
-# UCD 18.0.0 derived/DerivedLineBreak.txt @missing defaults: unassigned
-# code points in these ranges default to the given Line_Break value.
-LINE_BREAK_MISSING_DEFAULTS = [
-  [0x20A0, 0x20CF, "PR"],
-  [0x3400, 0x4DBF, "ID"],
-  [0x4E00, 0x9FFF, "ID"],
-  [0xF900, 0xFAFF, "ID"],
-  [0x1F000, 0x1F7FF, "ID"],
-  [0x1F900, 0x1FAFF, "ID"],
-  [0x1FC00, 0x1FFFD, "ID"],
-  [0x20000, 0x2FFFD, "ID"],
-  [0x30000, 0x3FFFD, "ID"]
-].freeze
-
-def missing_default?(cp)
-  LINE_BREAK_MISSING_DEFAULTS.any? { |lo, hi, _| cp >= lo && cp <= hi }
-end
-
 RULINGS = [
-  {
-    id: "line-break-property-default",
-    description: "baked Line_Break table lacks the UCD DerivedLineBreak.txt @missing defaults for unassigned " \
-                 "code points (U+1FC00..U+1FFFD default to ID; the bake says XX)",
-    match: lambda do |kind, cps, _extra, _missing|
-      kind == "line" && cps.any? { |cp| missing_default?(cp) && prop_value("Line_Break", cp) == "XX" }
-    end
-  },
   {
     id: "line-break-lb12a-ba-gl",
     description: "UAX #14 Table 4 / CLDR 49.1 LB12a excludes BA ([^SP BA HY HH] × GL); the UCD 18.0 test " \

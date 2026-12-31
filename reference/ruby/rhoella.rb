@@ -482,6 +482,22 @@ module Rhoella
   # (rhoella-cldr segmentation-rules.json + unicode-properties.json).
   autoload :Segmentation, "rhoella/segmentation"
 
+  # The shared Unicode set and property machinery of the CLDR-driven
+  # engines: the UnicodeSet range algebra and the \p{...} property
+  # resolver over the sealed unicode-properties.json artifact.
+  autoload :UnicodeSet, "rhoella/unicode_set"
+  autoload :UnicodeProperties, "rhoella/unicode_set"
+
+  # CLDR transforms (transliteration) — rhoella/rhoella#445: the
+  # rule-driven transform engine over the sealed CLDR 49 transform
+  # rules (rhoella-cldr transforms.json + unicode-properties.json).
+  autoload :Transforms, "rhoella/transforms"
+
+  # CLDR unit conversion — rhoella/rhoella#445: the factor/offset
+  # conversion tables (rhoella-cldr unit-conversion.json) and the
+  # locale unit preferences applied to pick the preferred unit.
+  autoload :UnitConversion, "rhoella/unit_conversion"
+
   # The Rust-core binding (magnus, the owner ruling 2026-12-05): the
   # engine when the extension is installed; RHOELLA_ENGINE=ruby forces
   # the reference above (the conformance-vector generator does).
@@ -524,8 +540,10 @@ module Rhoella
   # CLI is left out: optparse stays lazy and the command line is a
   # process-entry surface, not a worker API.
   RACTOR_EAGER_CONSTANTS = %i[Cldr Rbnf PluralRules Collation Punctuation
-                              Segmentation Native VERSION Data Context MF2
-                              NumberFormat DateFormat CST Record].freeze
+                              Segmentation UnicodeSet UnicodeProperties
+                              Transforms UnitConversion Native VERSION Data
+                              Context MF2 NumberFormat DateFormat CST
+                              Record].freeze
 
   # Force every lazily loaded public-API constant in the main Ractor —
   # the "global read-only content" half of the Context architecture is
@@ -942,6 +960,78 @@ module Rhoella
     return Native.unit_preference(category, locale, usage) if Native.active?
 
     Cldr.unit_preference(category, locale, usage: usage)
+  end
+
+  # --- CLDR unit conversion (rhoella/rhoella#445) ------------------------
+
+  # Convert a value between two CLDR unit ids (rhoella/rhoella#445),
+  # e.g. Rhoella.convert_unit(1, from: "kilometer", to: "mile") — the
+  # conversion tables of the sealed unit-conversion.json artifact over
+  # the TR35 unit-id grammar (prefixes, powers, unit constants, per,
+  # the deprecated unit aliases resolved first). The result is a plain
+  # decimal string: exact when it terminates, else rounded half-up to
+  # 15 significant digits (12 for the floating-point beaufort scale).
+  # Unknown unit ids raise UnitConversion::UnknownUnitError,
+  # non-convertible ones UnitConversion::IncompatibleUnitsError.
+  def self.convert_unit(value, from:, to:)
+    UnitConversion.convert(value, from, to)
+  end
+
+  # Decompose a value into a chain of target units (a mixed unit id
+  # such as "foot-and-inch", or an Array of unit ids): every part but
+  # the last is the truncated integer count, the last carries the
+  # remaining exact value. Returns an Array of { "unit", "value" }.
+  def self.convert_unit_to_parts(value, from:, to:)
+    UnitConversion.convert_to_parts(value, from, to)
+  end
+
+  # Convert a value to the locale's preferred unit for the input
+  # unit's quantity and the usage (TR35 unit preferences): the ranked
+  # candidate list of the baked unit_preference, the geq thresholds
+  # compared in base units against the absolute value; a mixed
+  # candidate ("foot-and-inch") is returned decomposed. Returns
+  # { "unit" => chosen unit id, "parts" => [{ "unit", "value" }, ...] }.
+  # With no preference record for the locale or quantity the base unit
+  # of the input measure is returned.
+  def self.convert_unit_to_preferred(value, from:, locale: "en-US", usage: "default")
+    UnitConversion.convert_to_preferred(value, from, locale: locale, usage: usage)
+  end
+
+  # The quantity (CLDR unit category) of a unit id — "length" for
+  # "kilometer", "speed" for "mile-per-hour" — or nil for an unknown
+  # unit or a unit with no quantity.
+  def self.unit_quantity(unit)
+    UnitConversion.quantity(unit)
+  end
+
+  # --- CLDR transforms (rhoella/rhoella#445) -----------------------------
+
+  # The CLDR transform catalogue: one record per baked transform
+  # (rhoella-cldr transforms.json, all 380), sorted by id, carrying the
+  # metadata (aliases, backward_aliases, source, target, direction,
+  # visibility, variant, draft) and the `supported` flag — its rule
+  # text compiles and every transform it invokes is supported.
+  def self.transforms
+    Transforms.listing
+  end
+
+  # Resolve a transform id through the baked alias index — CLDR ids,
+  # the BCP 47-style aliases, the backward aliases, the predefined
+  # operations (NFC, NFD, Lower, ... and Fullwidth-Halfwidth /
+  # Halfwidth-Fullwidth) and the CLDR script-name aliases (Hira-Latin):
+  # { "transform" => canonical id, "direction" => "forward" or
+  # "backward", "supported" => bool }, or nil for an unknown id.
+  def self.transform_lookup(id)
+    Transforms.lookup(id)
+  end
+
+  # Apply a CLDR transform to text (rhoella/rhoella#445): the rule
+  # text evaluated over the sealed transforms.json rules and the
+  # unicode-properties.json tables. Unknown ids raise
+  # Transforms::UnknownTransformError; a known transform outside the
+  # engine's scope raises Transforms::UnsupportedTransformError.
+  def self.transliterate(text, id)
+    Transforms.transliterate(text, id)
   end
 
   # The CLDR parent of a locale (rhoella#206): the explicit parentLocale
