@@ -122,6 +122,11 @@ module RactorSurfaceProbes
     safe.call("locale_keywords") { Rhoella.locale_keywords("de") }
     safe.call("segmentations") { Rhoella.segmentations("en").keys.first(4) }
     safe.call("sentence_suppressions") { Rhoella.sentence_suppressions("en") }
+    safe.call("grapheme_boundaries") { Rhoella.grapheme_boundaries("a\u0301b👨‍👩‍👧‍👦") }
+    safe.call("word_boundaries") { Rhoella.word_boundaries("Hello, world! 3.14") }
+    safe.call("sentence_boundaries") { Rhoella.sentence_boundaries("Hi. Bye! Yes?") }
+    safe.call("line_break_opportunities") { Rhoella.line_break_opportunities("ab cd", locale: "ja") }
+    safe.call("segment") { Rhoella.segment("héllo", :grapheme) }
     safe.call("unit_gender") { Rhoella.unit_gender("length-meter", "de") }
     safe.call("unit_grammatical_pattern") { Rhoella.unit_grammatical_pattern("length-meter", count: 1, locale: "de", grammatical_case: "dative") }
     safe.call("emoji_derived_annotations") { Rhoella.emoji_derived_annotations("en").keys.first(4) }

@@ -201,6 +201,17 @@ locale:, type:)`, `Rhoella.plural_range(start, stop, locale)`,
 `Rhoella.rg_scope`
 and `Rhoella.list(items, locale:, conj:, style:)`.
 
+Unicode text segmentation (`docs/segmentation.md`, rhoella/rhoella#442):
+`Rhoella.grapheme_boundaries(text, locale: nil)`,
+`Rhoella.word_boundaries(text, locale: nil)`,
+`Rhoella.sentence_boundaries(text, locale: nil)`,
+`Rhoella.line_break_opportunities(text, locale: nil)` and
+`Rhoella.segment(text, kind, locale: nil)` — UAX #29 and UAX #14 boundaries as
+Unicode code point offsets over the sealed CLDR 49.1 rule chains
+(`segmentation-rules.json`) and UCD 18.0.0 property tables
+(`unicode-properties.json`); the gates are `tools/segmentation_gate.rb` (ICU
+`Intl.Segmenter`) and `tools/line_break_gate.rb` (UCD 18.0.0 break tests).
+
 Every structured locale-data value is a `Rhoella::Record` — a Hash-like
 record readable as attributes instead of hash key access
 (`Rhoella.week_data("en").first_day`,
