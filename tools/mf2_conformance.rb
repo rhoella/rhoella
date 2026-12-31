@@ -395,7 +395,17 @@ report = {
                  "own runners (tests/mf2_suite.rs, test_mf2_suite.ts, test_mf2_suite.py), each gating " \
                  "462/462 in its CI."
 }
-json_text = "#{JSON.pretty_generate(report)}\n"
+# Ruby's json gem before 2.7 pretty-prints an empty array/hash across three
+# lines (`[\n\n  ]`); newer versions print `[]` / `{}`. Canonicalise so the
+# report is byte-identical on every supported Ruby — the CI --check gate
+# runs on the whole version matrix.
+def canonical_pretty(obj)
+  JSON.pretty_generate(obj)
+      .gsub(/\[\n\s*\n\s*\]/, "[]")
+      .gsub(/\{\n\s*\n\s*\}/, "{}")
+end
+
+json_text = "#{canonical_pretty(report)}\n"
 
 pct = ->(num, den) { den.zero? ? "—" : format("%.1f%%", 100.0 * num / den) }
 today = Time.now.utc.iso8601[0, 10]
