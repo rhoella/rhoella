@@ -3,7 +3,8 @@
 The `rhoella` command line has one contract and two distributions:
 
 * the Ruby gem's executable (`exe/rhoella`, `Rhoella::CLI`) — `lint`,
-  `validate`, `cldr verify`, `cldr locales`, `doctor`;
+  `validate`, `migrate icu-mf1`, `cldr verify`, `cldr locales`,
+  `doctor`;
 * the standalone Rust binary (`rhoella-rs`, `src/bin/rhoella.rs`) — the
   same commands with identical output lines and exit codes, plus the
   canonical formatter `fmt` and the catalog stub `extract`. It needs no
@@ -36,6 +37,24 @@ duplicate ids, and — with `--locale` and the sealed package (or `--cldr PATH`
 to point at one) — select keys against the CLDR plural categories. Prints the
 findings, then `validate: N file(s), M message(s), K error(s)`. Exit 1 on
 errors.
+
+### `migrate icu-mf1 FILE... [--format mf2|ftl] [--id ID] [--locale LOCALE] [--out FILE] [--json]` *(gem executable)*
+
+Converts ICU MessageFormat 1 messages to MessageFormat 2 (default) or
+Fluent (FTL), one FILE per message, with a loss report for every
+construct that cannot be carried over exactly. The converted text goes to
+standard output (`--out FILE` writes it to a file instead); the loss
+records (`FILE: severity [category]: message`) and the summary
+`migrate: N file(s), M loss(es), K error(s)` go to standard error.
+`--format ftl` takes the message id from the file's basename unless
+`--id` is given; `--locale` adds the `locale:` option to the FTL
+`NUMBER`/`DATETIME` calls; `--json` prints one JSON document (`files`:
+path, format, id, text, arguments, losses; `summary`) instead of the
+text. Exit 0 when every file converted (losses are reported, not
+failures), 1 when a message could not be parsed or converted (the other
+files still convert), 2 on a usage error or a missing file. The
+converter contract (grammar, mapping tables, loss categories) is
+[icu-mf1-migration.md](icu-mf1-migration.md).
 
 ### `fmt [--check] [--stdin] FILE...` *(standalone binary)*
 

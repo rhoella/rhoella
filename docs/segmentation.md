@@ -131,6 +131,38 @@ line      [9]    (?<X>[^$BK $CR $LF $NL $SP $ZW]) ($CM | $ZWJ)* → ${X}
           [26.01] $JL × $JL | $JV | $H2 | $H3
 ```
 
+### The UnicodeSet subset and UTS #61 (rhoella/rhoella#468)
+
+The `[ ... ]` sets of the rule notation are a small **code-point** subset of
+UnicodeSet, pinned in `spec/unicode_set_spec.rb`. The proposed draft Unicode
+Technical Standard is
+[UTS #61, *Unicode Set Notation*, Version 1 draft 4 (2026-03-06, Proposed
+Draft UTS)](https://unicode.org/reports/tr61/tr61-1.html); its grammar is
+richer than what the baked CLDR rule chains need, so the interpreter
+implements the subset below and the deviations are deliberate and pinned.
+
+| UTS #61 construct | here | notes |
+|---|---|---|
+| union by juxtaposition (`[abc]`), white space ignored inside `[ ]` | **yes** | `[a b c]` = `[abc]` |
+| `&` intersection, `-` difference | **yes** | equal precedence, left-associative — UTS #61's rule (`[ab - a & b]` = `{b}`) |
+| `^` code-point complement (`[^ X ]`) | **yes** | over U+0000–U+10FFFF, applied to the whole set |
+| nested sets (`[[a]b]`) | **yes** | |
+| `\p{...}` / `\P{...}` property queries, `prop=value`, aliases | **yes** | over the 18 baked properties of `unicode-properties.json` (UCD 18.0.0) with the UCD alias tables; a bare name is a General_Category value first, then a Script value (`\p{Latin}`) |
+| `\uXXXX`, `\u{HEX}`, `\x{HEX}`, `\` + literal | **yes** | `\u{...}` requires ≥ 4 hex digits, `\x{...}` ≥ 2 (UTS #61's floors); no `\U` escape |
+| `$name` variables | **extension** | a TR35 rule-chain feature, not UTS #61 core: the resolver supplies the referenced set; an undefined variable is the empty set |
+| **ranges `a-z`** | **no** | `-` is the difference operator: `[a-z]` parses as `[a] - [z]` = `{a}`. The baked chains use no ranges; a literal hyphen is escaped (`[a\-z]` = `{a, -, z}`) |
+| string elements `{text}` | **no** | sets are code-point sets; `{` and `}` inside a set are literal characters |
+| POSIX-style property queries `[:alpha:]` | **no** | parses as the literal characters `:alpha:` (`[[:alpha:]]` = `{:, a, h, l, p}`) |
+| `\N{...}` named characters, `\U` escapes | **no** | `\N{...}` parses as an escaped literal `N` and the name's characters; `\U` as a literal `U` and the hex digits |
+| `\pL` shorthand (no braces) | **no** | a rule-syntax error (`expected "{"`) |
+| regex property queries (`\p{prop=/.../}`), property comparison | **no** | a syntax error / unknown property |
+
+A property outside the baked tables (`\p{NoSuch_Property=Yes}`) raises the
+loud `CldrError` (`unknown Unicode property`), never an empty set. The same
+subset serves the transform-rule `UnicodeSet` usage in
+[transforms.md](transforms.md) through the shared `Rhoella::UnicodeSet` /
+`Rhoella::UnicodeProperties` classes.
+
 ### Variable resolution (CLDR inheritance as textual substitution)
 
 A reference to `$X` resolves to the **final** definition of `$X` — the

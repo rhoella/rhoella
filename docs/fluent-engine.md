@@ -457,6 +457,33 @@ emit counts for 11 chunked runs.
 `tools/cst_oracle.rb` generates the fixture (`testsuite/fuzz/cst-oracle.json`);
 replayed by `spec/cst_spec.rb`, `tests/cst.rs`, `test_cst.ts`, `test_cst.py`.
 
+## Fluent 2.0 watch (rhoella/rhoella#467)
+
+The engine implements the Fluent 1.x syntax (FTL), and the 1.x grammar is
+frozen upstream: the specification's compatibility strategy
+([`spec/compatibility.md`](https://github.com/projectfluent/fluent/blob/3dbb402ed5af6b64f5c09faeb067acff127a0f34/spec/compatibility.md))
+states that no breaking change lands in 1.x, and that a future **Fluent 2.0**
+may break backwards compatibility with 1.x in order to remove the deprecations
+accrued during the 1.x lifetime ("## The 2.0 — a 2.0 version may be published
+in the future, breaking the backward compatibility with 1.x"; no date).
+
+This repository pins three upstream references, and the weekly `upstream watch`
+workflow (`.github/workflows/mf2-suite-watch.yml`, report-only) reports any
+movement against them:
+
+| repository | pinned commit | meaning of the pin |
+|---|---|---|
+| `projectfluent/fluent` | `3dbb402e` | the Fluent spec repository at the parser-fixture import commit — its `syntax/` fixtures are vendored under `testsuite/upstream/`, and its `spec/compatibility.md` carries the Fluent 2.0 statement |
+| `projectfluent/fluent-rs` | `0f87afbb` | the behavior-suite commit — `testsuite/upstream/behavior/` is the fluent-rs resolution fixture suite |
+| `projectfluent/python-fluent` | `724a6cf0` | the last reviewed main; the Python package (`fluent.runtime`) is at 0.4.0 |
+
+The watch prints each repository's main commit and latest release beside its
+pin, and whether `spec/compatibility.md` still declares the future 2.0. A
+movement is a report, not a failure: re-pinning the fixture import is a
+deliberate change (`testsuite/upstream/` re-import, the `manifest.json`
+records), and if upstream ever ships Fluent 2.0 syntax the engine's 1.x
+subset is re-scoped against the new specification first.
+
 ## Not in scope
 
 - Built-in `DATETIME` Fluent function (dates use the dedicated CLDR pattern and

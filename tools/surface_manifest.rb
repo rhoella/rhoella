@@ -54,6 +54,7 @@ RUBY_MODULE_SURFACES = {
   "cst_diagnostics" => "CST.diagnostics",
   "mf2_format" => "MF2.format",
   "mf2_format_parts" => "MF2.format_parts",
+  "migrate_icu_mf1" => "Migrate.icu_mf1",
   "punctuation_resolve" => "Punctuation.resolve",
   "punctuation_metadata" => "Punctuation.metadata",
   "punctuation_profile" => "Punctuation.profile",

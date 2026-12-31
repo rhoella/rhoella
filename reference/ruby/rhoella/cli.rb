@@ -1,5 +1,7 @@
 # frozen_string_literal: true
 
+require "json"
+
 module Rhoella
   # The `rhoella` command line (rhoella/rhoella#267): catalog lint and
   # cross-reference validation over FTL resources, and the sealed-package
@@ -15,6 +17,9 @@ module Rhoella
                                      cross-reference checks: undefined message / term / attribute
                                      references, duplicate ids, and select keys against the sealed
                                      CLDR plural categories (when a locale and the package are given)
+        migrate icu-mf1 FILE... [--format mf2|ftl] [--id ID] [--locale LOCALE] [--out FILE] [--json]
+                                     convert ICU MessageFormat 1 messages to MessageFormat 2 (default)
+                                     or Fluent; loss records and the summary go to standard error
         cldr verify [PATH]           verify the sealed CLDR data package (every artifact's seal)
         cldr locales [PATH]          list the sealed package's locales and its release
         doctor                       print the engine, native-extension and CLDR package diagnostics
@@ -32,6 +37,7 @@ module Rhoella
       case command
       when "lint" then lint(rest, out: out, err: err)
       when "validate" then validate(rest, out: out, err: err)
+      when "migrate" then migrate(rest, out: out, err: err)
       when "cldr" then cldr(rest, out: out, err: err)
       when "doctor" then doctor(out: out)
       when "version", "--version", "-v" then out.puts "rhoella #{Rhoella::VERSION}"; 0
@@ -206,6 +212,115 @@ module Rhoella
       elsif value.is_a?(Array)
         walk_elements(value, context, where)
       end
+    end
+
+
+    # migrate icu-mf1 FILE... [--format mf2|ftl] [--id ID] [--locale LOCALE]
+    # [--out FILE] [--json] — convert ICU MessageFormat 1 messages to
+    # MessageFormat 2 (default) or Fluent (FTL). The converted text goes
+    # to standard output (or --out FILE); loss records and the summary go
+    # to standard error. Exit 0 when every file converted (losses are
+    # reported, not failures), 1 when a file could not be parsed or
+    # converted, 2 on a usage error or a missing file.
+    def migrate(args, out:, err:)
+      unless args.first == "icu-mf1"
+        return usage_error(err, "migrate needs a subcommand: icu-mf1")
+      end
+
+      format = "mf2"
+      id = nil
+      locale = nil
+      out_file = nil
+      json = false
+      files = []
+      i = 1
+      while i < args.length
+        case args[i]
+        when "--format"
+          format = args[i + 1].to_s
+          return usage_error(err, "--format must be mf2 or ftl") unless %w[mf2 ftl].include?(format)
+
+          i += 2
+        when "--id"
+          id = args[i + 1]
+          i += 2
+        when "--locale"
+          locale = args[i + 1]
+          i += 2
+        when "--out"
+          out_file = args[i + 1]
+          i += 2
+        when "--json"
+          json = true
+          i += 1
+        else
+          return usage_error(err, "unknown option #{args[i]}") if args[i].start_with?("--")
+
+          files << args[i]
+          i += 1
+        end
+      end
+      return usage_error(err, "migrate icu-mf1 needs at least one FILE") if files.empty?
+
+      records = []
+      errors = 0
+      total_losses = 0
+      files.each do |file|
+        source = read_file(file, err)
+        return 2 if source.nil?
+
+        msg_id = id || (format == "ftl" ? ftl_id_for(file) : "m")
+        begin
+          result = Rhoella::Migrate.icu_mf1(source, format: format, id: msg_id, locale: locale)
+        rescue Rhoella::Migrate::Error, ArgumentError => e
+          errors += 1
+          err.puts "#{file}: #{e.message}"
+          next
+        end
+        total_losses += result.losses.length
+        result.losses.each do |loss|
+          err.puts "#{file}: #{loss.severity} [#{loss.category}]: #{loss.message}"
+        end
+        records << [file, result]
+      end
+
+      if json
+        doc = {
+          "files" => records.map do |file, result|
+            {
+              "path" => file,
+              "format" => result.format.to_s,
+              "id" => result.id,
+              "text" => result.text,
+              "arguments" => result.arguments,
+              "losses" => result.losses.map do |loss|
+                { "severity" => loss.severity.to_s, "category" => loss.category, "message" => loss.message }
+              end
+            }
+          end,
+          "summary" => { "files" => files.length, "errors" => errors, "losses" => total_losses }
+        }
+        out.puts JSON.pretty_generate(doc)
+      else
+        text = records.map do |file, result|
+          body = result.text.end_with?("\n") ? result.text : "#{result.text}\n"
+          files.length > 1 ? "# #{file}\n#{body}" : body
+        end.join
+        if out_file
+          File.write(out_file, text)
+          err.puts "migrate: wrote #{out_file}"
+        else
+          out.print(text)
+        end
+      end
+      err.puts "migrate: #{files.length} file(s), #{total_losses} loss(es), #{errors} error(s)"
+      errors.zero? ? 0 : 1
+    end
+
+    def ftl_id_for(file)
+      base = File.basename(file).sub(/\.[^.]*\z/, "")
+      base = base.gsub(/[^A-Za-z0-9_-]+/, "_").sub(/\A[^A-Za-z]+/, "")
+      base.empty? ? "message" : base
     end
 
     def cldr(args, out:, err:)
