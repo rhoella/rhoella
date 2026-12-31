@@ -241,6 +241,51 @@ RSpec.describe Rhoella do
     expect(bundle.format("deep8")).to eq("1")
   end
 
+  it "falls back to the source form when a select selector references the message being formatted" do
+    # Fuzz find (rhoella-rs PR #152): a message used as a select
+    # selector that reaches the message being formatted is cyclic — it
+    # renders its source form `{id}` like any cyclic reference and
+    # resolution continues (the default arm wins); it must not recurse
+    # without bound. The indirect case renders `{b}` for the selector
+    # (b is on the stack), which matches no key.
+    bundle = Rhoella::Bundle.new.add_resource(<<~FTL)
+      n = { n ->
+         *[key] Value
+      }
+      a = { b ->
+          [x] X
+         *[y] Y
+      }
+      b = { a }
+      -t = { $x }
+      k = { -t(x: k) }
+    FTL
+    expect(bundle.format("n")).to eq("Value")
+    expect(bundle.format("a")).to eq("Y")
+    expect(bundle.format("b")).to eq("Y")
+    # A cyclic reference in a call argument falls back the same way
+    # (before the guard it spent the placeable budget and raised).
+    expect(bundle.format("k")).to eq("{k}")
+  end
+
+  it "renders the fuzz-found self-referential selector without unbounded recursion" do
+    # The `fluent_bundle` fuzz input of 2027-01-01: a self-referential
+    # selector followed by other entries, one with an unterminated
+    # string literal.
+    source = "n = {n\n ->\n   *[key] Value\n}\n\nkey01 = { -term }\n" \
+             "key02 = { -term () }\nkey03 = { -term(arg: 1) }\nkey04 = { -term(\"positional"
+    bundle = Rhoella::Bundle.new
+    expect { bundle.add_resource(source) }.not_to raise_error
+    expect(bundle.format("n")).to eq("Value")
+    bundle.messages.each_key do |id|
+      begin
+        bundle.format(id)
+      rescue Rhoella::Error
+        nil
+      end
+    end
+  end
+
   it "does not leak outer variables into term resolution" do
     bundle = Rhoella::Bundle.new.add_resource(<<~FTL)
       -named = { $name } Metanorma
