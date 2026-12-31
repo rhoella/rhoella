@@ -363,9 +363,9 @@ RSpec.describe Rhoella::Cldr do
   end
 
   describe "the registered functions" do
-    it "ships SPELLOUT, ORDINAL and LIST in the default registry" do
+    it "ships NUMBER, DATETIME, SPELLOUT, ORDINAL and LIST in the default registry" do
       expect(Rhoella::Functions::DEFAULT.keys).to contain_exactly(
-        "NUMBER", "SPELLOUT", "ORDINAL", "LIST"
+        "NUMBER", "DATETIME", "SPELLOUT", "ORDINAL", "LIST"
       )
     end
 

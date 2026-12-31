@@ -205,6 +205,14 @@ module RactorSurfaceProbes
     safe.call("NUMBER options") do
       Rhoella.format("N { NUMBER($n, maximumFractionDigits: 1) }", { "n" => "3.14159" }, {}, { use_isolating: false })
     end
+    safe.call("NUMBER extended options") do
+      Rhoella.format("N { NUMBER($n, style: \"currency\", currency: \"USD\") } { NUMBER($c, notation: \"compact\") }",
+                     { "n" => "1234.5", "c" => 1234 }, {}, { use_isolating: false })
+    end
+    safe.call("DATETIME") do
+      Rhoella.format("D { DATETIME($d, dateStyle: \"medium\") }", { "d" => "2026-12-30" }, {},
+                     { use_isolating: false })
+    end
     safe.call("Rhoella.format options") do
       Rhoella.format("Hi { $name }!", { "name" => "x" }, {}, { use_isolating: false })
     end

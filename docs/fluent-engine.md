@@ -15,8 +15,9 @@ lane dispatch, and the single-source conformance pipeline (`rhoella-testsuite`).
   (messages, attributes, terms, variables, string/number literals, exact-key
   selectors, custom registered functions) never touch `rhoella-cldr`. Only
   numeric plural selector arms (`{ $n -> [one] ... *[other] ... }`) and the
-  locale-aware builtins (`NUMBER` with `locale:`, `SPELLOUT`, `ORDINAL`,
-  `LIST`) trigger lazy package loading.
+  locale-aware builtins (`NUMBER` with `locale:` or a data-driven option,
+  every `DATETIME` call, `SPELLOUT`, `ORDINAL`, `LIST`) trigger lazy package
+  loading.
 - **Normative publication default (`use_isolating: false`).** Upstream
   `fluent.js` and `fluent-rs` default `useIsolating` to `true` because they
   target interactive UI surfaces. Rhoella feeds normative standards publication
