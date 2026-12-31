@@ -114,20 +114,23 @@ finding) and the evidence for each are the tables in
 [docs/intl-differential.md](intl-differential.md) and
 `tools/intl_differential_rulings.json`.
 
-## ICU4X comparison — pending the ICU4X harness
+## ICU4X comparison — the differential harness (`rhoella-rs#126`)
 
-Placeholders for the ICU4X board rows; to be filled from the
-ICU4X harness's run output (tracked by `rhoella/rhoella-rs#126`; the
-harness compares rhoella against ICU4X on a fixed corpus and documents
-the expected-difference taxonomy).
+The ICU4X comparison harness (`rhoella-rs/benches/icu4x/`, the `icu4x` job
+of `bench.yml`) runs rhoella against ICU4X 2.4 (`icu` 2.4.0, compiled data
+CLDR 49.0.0, Unicode 18.0.0) over fixed corpora on the four overlapping
+CLDR surfaces. Run date 2026-12-31; rhoella's sealed package is CLDR
+49.1.0 (UCA 16.0.0 root). Every difference must match a documented cause
+in the harness taxonomy — an undocumented difference fails `--check`.
+Method, corpora and per-cause detail: [docs/icu4x-differential.md](icu4x-differential.md).
 
-| comparison | status | corpus (as planned) | result |
+| comparison | corpus | result | evidence |
 |---|---|---|---|
-| plural category — rhoella vs ICU4X | pending — ICU4X harness (rhoella-rs) | the 304-number corpus × 96 locales, cardinal + ordinal (`tools/intl_differential_gate.rb` corpora) | — |
-| collation order — rhoella vs ICU4X | pending — ICU4X harness (rhoella-rs) | the collation gate corpus; order compared (byte sort keys differ by design) | — |
-| date skeleton output shape — rhoella vs ICU4X | pending — ICU4X harness (rhoella-rs) | the 12 skeletons × 2 instants × 96 locales (`tools/intl_differential_gate.rb` corpora) | — |
-| display names — rhoella vs ICU4X | pending — ICU4X harness (rhoella-rs) | languages / scripts / territories / currencies over the baked locales | — |
-| expected-difference taxonomy | pending — ICU4X harness (rhoella-rs) | — | — |
+| plural category — rhoella vs ICU4X | the 304-number corpus × 96 locales × cardinal + ordinal | 58,368 cases: 58,034 agree, 334 differ — 334 ruled (0 undocumented): 145 `plural-signed-n`, 107 `icu4x-sr-latn-lookup`, 45 `plural-rational-range`, 37 `plural-locale-collapse` | `rhoella-rs/benches/icu4x/src/plural.rs`; the `icu4x-differential` CI artifact |
+| collation order — rhoella vs ICU4X | root + 63 baked tailorings × 417-string corpus; order compared (byte sort keys differ by design) | 64 cases: 63 agree, 1 differ — ruled: 1 `fr-ca-backwards-secondary` (fr-CA, the đ/ð pair) | `rhoella-rs/benches/icu4x/src/collation.rs` |
+| date skeleton output shape — rhoella vs ICU4X | the 7 date + 2 time skeletons of the 12 that ICU4X semantic fieldsets can express (Eh/EH hour-only and GyMMM era are surface gaps) × 96 locales × 2 instants, field order and styles | 1,343 cases: 1,035 agree, 308 differ — all ruled (288 `icu4x-surface-gap`, 18 `semantic-skeleton-length`, 2 `semantic-skeleton-order`) | `rhoella-rs/benches/icu4x/src/date_shape.rs` |
+| display names — rhoella vs ICU4X | 80 language + 36 script + 78 territory codes × 95 locales (ICU4X `DisplayNames` is unavailable for bo); ICU4X 2.4 carries no currency display names | 18,430 cases: 18,418 agree, 12 differ — ruled: 12 `icu4x-data-gap` (English script "Thai" returns none in ICU4X) | `rhoella-rs/benches/icu4x/src/names.rs` |
+| expected-difference taxonomy | — | 9 causes documented (`plural-signed-n`, `plural-rational-range`, `plural-locale-collapse`, `icu4x-sr-latn-lookup`, `fr-ca-backwards-secondary`, `semantic-skeleton-length`, `semantic-skeleton-order`, `icu4x-surface-gap`, `icu4x-data-gap`); total 78,205 cases, 77,550 agree, 655 differ, **0 undocumented** | [docs/icu4x-differential.md](icu4x-differential.md); `rhoella-rs/benches/icu4x/` |
 
 ## Evidence links
 
@@ -139,5 +142,6 @@ the expected-difference taxonomy).
 - Issue: <https://github.com/rhoella/rhoella-rs/issues/126>
 - Related gates: [docs/collation.md](collation.md),
   [docs/intl-differential.md](intl-differential.md),
+  [docs/icu4x-differential.md](icu4x-differential.md),
   [docs/messageformat2-conformance.md](messageformat2-conformance.md),
-  `RUNTIME-CONTRACT.md`.
+  `RUNTIME-CONTRACT.md`; the harness in `rhoella-rs/benches/icu4x/`.
