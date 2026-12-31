@@ -296,6 +296,19 @@ recoverable error list, and the parts result. A malformed message raises
 raises `Rhoella::MF2::DataModelError` (`type` is the specification's
 error name).
 
+`Rhoella::Migrate.icu_mf1` is the one-shot ICU MessageFormat 1 converter
+(`rhoella/rhoella#465`): it parses an ICU MF1 message and emits
+MessageFormat 2 (`format: :mf2`, default) or Fluent (`format: :ftl`),
+with a loss report for every construct that cannot be carried over
+exactly (`docs/icu-mf1-migration.md` is the contract and the mapping
+tables; `testsuite/fuzz/icu-mf1-corpus.json` is the 59-case corpus,
+replayed in CI and cross-checked against FormatJS `intl-messageformat`).
+The `rhoella migrate icu-mf1 FILE... [--format mf2|ftl]` CLI subcommand
+wraps it.
+
+    Rhoella::Migrate.icu_mf1("{count, plural, one {# item} other {# items}}").text
+    #=> ".input {$count :number}\n.match $count\none {{{$count} item}}\n* {{{$count} items}}"
+
 ## The number config (the one number surface the engine keeps)
 
 Numbers **render in plurimath** — the STEM algorithm (radix conversion,
@@ -419,6 +432,14 @@ reference, `tools/gen_vectors.rb`, at the engine defaults — isolation
 on, en plurals, the default function registry). Every runtime must
 reproduce the parse classification and every resolution vector
 exactly. Each runtime runs both layers in CI.
+
+The weekly `upstream watch` workflow (`.github/workflows/mf2-suite-watch.yml`,
+report-only) reports upstream drift: the MF2 conformance suite at
+`unicode-org/message-format-wg` main against the vendored snapshot, the
+cldr-json release against the CLDR pin, and the Fluent upstream watch
+(`projectfluent/fluent`, `fluent-rs`, `python-fluent` against the pinned
+commits, plus whether the spec still declares the future Fluent 2.0 — see
+`docs/fluent-engine.md`, "Fluent 2.0 watch").
 
 Regenerating the vectors after an intentional semantic change:
 

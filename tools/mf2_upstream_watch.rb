@@ -10,6 +10,12 @@
 #      reported beside the pinned 462/462.
 #   2. The CLDR release: unicode-org/cldr-json main's cldr-core version vs
 #      tools/bake_cldr.rb's CLDR_RELEASE pin.
+#   3. The Fluent upstream watch (rhoella/rhoella#467): projectfluent/fluent,
+#      projectfluent/fluent-rs and projectfluent/python-fluent main vs the
+#      commits this repository pins (the parser-fixture import commit, the
+#      behavior-suite commit and python-fluent's reviewed main), and whether
+#      the spec's spec/compatibility.md still declares the future Fluent 2.0
+#      (a breaking removal of 1.x deprecations; no date).
 #
 # Prints a markdown report (append it to $GITHUB_STEP_SUMMARY in CI). A new
 # suite commit is a new score: moving SUITE_COMMIT is a deliberate
@@ -113,6 +119,52 @@ begin
   end
 rescue StandardError => error
   lines << "- **CLDR**: the cldr-json version could not be read (#{error.message})."
+end
+
+
+# ---- 3. the Fluent upstream watch (rhoella/rhoella#467) ----------------------
+# 1.x is the Fluent syntax this engine implements; the spec's
+# spec/compatibility.md states that a future 2.0 may break backwards
+# compatibility with 1.x to remove deprecations. Watch the three upstream
+# repositories against the commits this repository pins and report movement
+# (report-only: nothing is re-pinned automatically).
+FLUENT_PINS = {
+  "projectfluent/fluent" => "3dbb402ed5af6b64f5c09faeb067acff127a0f34",
+  "projectfluent/fluent-rs" => "0f87afbbc3fe7d20c61a3fc75cb5d0e123aefdda",
+  "projectfluent/python-fluent" => "724a6cf0cba068df12cb43dd9d0071eaec14f18e"
+}.freeze
+
+fluent_notes = []
+fluent_drift = []
+FLUENT_PINS.each do |repo, pin|
+  begin
+    commit = JSON.parse(http_get("https://api.github.com/repos/#{repo}/commits/main"))["sha"]
+    release = begin
+      JSON.parse(http_get("https://api.github.com/repos/#{repo}/releases/latest"))["tag_name"]
+    rescue StandardError
+      nil
+    end
+    state = commit == pin ? "main unchanged at #{pin[0, 8]}" : "DRIFT — main is #{commit[0, 12]}, pinned #{pin[0, 12]}"
+    fluent_notes << "#{repo} #{state}#{release ? " (latest release #{release})" : ''}"
+    fluent_drift << repo if commit != pin
+  rescue StandardError => error
+    fluent_notes << "#{repo} unreadable (#{error.message})"
+  end
+end
+compat = begin
+  text = http_get("https://raw.githubusercontent.com/projectfluent/fluent/main/spec/compatibility.md")
+  if text.include?("## The 2.0")
+    "spec/compatibility.md still declares the future Fluent 2.0 (a breaking removal of 1.x deprecations, no date)"
+  else
+    "spec/compatibility.md no longer carries the 2.0 section — review the compatibility strategy"
+  end
+rescue StandardError => error
+  "spec/compatibility.md unreadable (#{error.message})"
+end
+lines << "- **Fluent upstream (rhoella/rhoella#467)**: #{fluent_notes.join('; ')}. #{compat}."
+unless fluent_drift.empty?
+  lines << "  - Fluent upstream moved (#{fluent_drift.join(', ')}): review the grammar and fixtures before re-pinning — a " \
+           "Fluent 2.0 would break this engine's 1.x syntax (docs/fluent-engine.md, \"Fluent 2.0 watch\")."
 end
 
 puts lines.join("\n")

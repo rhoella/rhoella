@@ -228,6 +228,10 @@ module RactorSurfaceProbes
     safe.call("Rhoella.format options") do
       Rhoella.format("Hi { $name }!", { "name" => "x" }, {}, { use_isolating: false })
     end
+    safe.call("migrate.icu_mf1") do
+      r = Rhoella::Migrate.icu_mf1("{n, plural, one {# item} other {# items}}")
+      [r.text, r.arguments, r.losses.length]
+    end
 
     out
   end

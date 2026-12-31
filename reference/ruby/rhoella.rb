@@ -536,6 +536,11 @@ module Rhoella
   autoload :CST, "rhoella/cst"
   autoload :Record, "rhoella/record"
 
+  # ICU MessageFormat 1 → MessageFormat 2 / Fluent migration
+  # (rhoella/rhoella#465): the MF1 parser and the two converters, with
+  # the loss report. A pure function of the source — Ractor-safe.
+  autoload :Migrate, "rhoella/migrate"
+
   # The constants a worker Ractor may reach through the public API.
   # CLI is left out: optparse stays lazy and the command line is a
   # process-entry surface, not a worker API.
@@ -543,7 +548,7 @@ module Rhoella
                               Segmentation UnicodeSet UnicodeProperties
                               Transforms UnitConversion Native VERSION Data
                               Context MF2 NumberFormat DateFormat CST
-                              Record].freeze
+                              Record Migrate].freeze
 
   # Force every lazily loaded public-API constant in the main Ractor —
   # the "global read-only content" half of the Context architecture is

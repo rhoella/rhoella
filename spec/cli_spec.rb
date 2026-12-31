@@ -135,4 +135,97 @@ RSpec.describe "Rhoella::CLI" do
     expect(status).to eq(2)
     expect(err).to include('unknown command "nope"')
   end
+
+  describe "migrate icu-mf1" do
+    it "converts an ICU MF1 message to MessageFormat 2 by default" do
+      path = write("count.txt", "{count, plural, one {# item} other {# items}}")
+      status, out, err = run_cli("migrate", "icu-mf1", path)
+      expect(status).to eq(0)
+      expect(out).to eq(".input {$count :number}\n.match $count\none {{{$count} item}}\n* {{{$count} items}}\n")
+      expect(err).to include("migrate: 1 file(s), 0 loss(es), 0 error(s)")
+    end
+
+    it "converts to Fluent with an id from the file name, --id and --locale" do
+      path = write("welcome.txt", "Hello, {name}!")
+      status, out, = run_cli("migrate", "icu-mf1", path, "--format", "ftl")
+      expect(status).to eq(0)
+      expect(out).to eq("welcome = Hello, {$name}!\n")
+
+      status, out, = run_cli("migrate", "icu-mf1", path, "--format", "ftl", "--id", "greeting")
+      expect(status).to eq(0)
+      expect(out).to eq("greeting = Hello, {$name}!\n")
+
+      count = write("n.txt", "{n, number}")
+      status, out, = run_cli("migrate", "icu-mf1", count, "--format", "ftl", "--locale", "de")
+      expect(status).to eq(0)
+      expect(out).to eq("n = { NUMBER($n, locale: \"de\") }\n")
+    end
+
+    it "reports losses on standard error while converting" do
+      path = write("full.txt", "{d, date, full}")
+      status, out, err = run_cli("migrate", "icu-mf1", path)
+      expect(status).to eq(0)
+      expect(out).to eq("{$d :date fields=year-month-day-weekday length=long}\n")
+      expect(err).to include("#{path}: fuzzy [date-full-weekday]:")
+      expect(err).to include("migrate: 1 file(s), 1 loss(es), 0 error(s)")
+    end
+
+    it "prints a JSON document with --json" do
+      path = write("hello.txt", "Hello, {name}!")
+      status, out, = run_cli("migrate", "icu-mf1", path, "--json")
+      expect(status).to eq(0)
+      doc = JSON.parse(out)
+      expect(doc["files"].length).to eq(1)
+      expect(doc["files"][0]).to include("path" => path, "format" => "mf2", "text" => "Hello, {$name}!",
+                                         "arguments" => { "name" => "name" }, "losses" => [])
+      expect(doc["summary"]).to eq("files" => 1, "errors" => 0, "losses" => 0)
+    end
+
+    it "separates multiple files with headers and writes --out" do
+      a = write("a.txt", "Hello, {name}!")
+      b = write("b.txt", "{n, number}")
+      status, out, = run_cli("migrate", "icu-mf1", a, b)
+      expect(status).to eq(0)
+      expect(out).to include("# #{a}\nHello, {$name}!\n# #{b}\n{$n :number}\n")
+
+      dest = File.join(@dir, "out.mf2")
+      status, out2, = run_cli("migrate", "icu-mf1", a, "--out", dest)
+      expect(status).to eq(0)
+      expect(out2).to eq("")
+      expect(File.read(dest)).to eq("Hello, {$name}!\n")
+    end
+
+    it "reports a malformed message as an error (exit 1) and continues with the rest" do
+      bad = write("bad.txt", "{n, plural, one {broken")
+      good = write("good.txt", "Hi {name}")
+      status, out, err = run_cli("migrate", "icu-mf1", bad, good)
+      expect(status).to eq(1)
+      expect(out).to include("# #{good}\nHi {$name}\n")
+      expect(out).not_to include("# #{bad}")
+      expect(err).to include("#{bad}: ")
+      expect(err).to include("migrate: 2 file(s), 0 loss(es), 1 error(s)")
+    end
+
+    it "fails loudly on usage errors and missing files" do
+      status, _, err = run_cli("migrate")
+      expect(status).to eq(2)
+      expect(err).to include("migrate needs a subcommand: icu-mf1")
+
+      status, _, err = run_cli("migrate", "icu-mf1")
+      expect(status).to eq(2)
+      expect(err).to include("migrate icu-mf1 needs at least one FILE")
+
+      status, _, err = run_cli("migrate", "icu-mf1", "x.txt", "--format", "xml")
+      expect(status).to eq(2)
+      expect(err).to include("--format must be mf2 or ftl")
+
+      status, _, err = run_cli("migrate", "icu-mf1", "x.txt", "--bogus")
+      expect(status).to eq(2)
+      expect(err).to include("unknown option --bogus")
+
+      status, _, err = run_cli("migrate", "icu-mf1", File.join(@dir, "missing.txt"))
+      expect(status).to eq(2)
+      expect(err).to include("no such file")
+    end
+  end
 end

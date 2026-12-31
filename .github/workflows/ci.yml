@@ -60,6 +60,8 @@ jobs:
           printf 'hello = Hi { $name }!\n' > /tmp/cli-smoke.ftl
           ruby -Ireference/ruby exe/rhoella lint /tmp/cli-smoke.ftl
           ruby -Ireference/ruby exe/rhoella validate /tmp/cli-smoke.ftl
+          printf '{count, plural, one {# item} other {# items}}' > /tmp/migrate-smoke.txt
+          ruby -Ireference/ruby exe/rhoella migrate icu-mf1 /tmp/migrate-smoke.txt --format ftl
       # rhoella/rhoella#362/#371/#373: the Ractor conformance lane — the
       # full public-surface sweep inside Ractor.new of a FRESH process whose
       # main Ractor never called a surface, the load-time eager loading,
@@ -85,6 +87,7 @@ jobs:
           diff /tmp/collation-options-oracle.json testsuite/fuzz/collation-options-oracle.json
           ruby tools/cst_oracle.rb /tmp/cst-oracle.json
           diff /tmp/cst-oracle.json testsuite/fuzz/cst-oracle.json
+          ruby tools/icu_mf1_oracle.rb --check
       - name: The MF2 conformance report regenerates byte-identically (rhoella/rhoella#463)
         run: ruby tools/mf2_conformance.rb --check
       - name: The release workflow keeps its local invariants
