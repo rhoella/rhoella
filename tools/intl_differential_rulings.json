@@ -1,0 +1,2053 @@
+{
+  "schema": "rhoella/intl-differential-rulings/1",
+  "observed_with": {
+    "date": "2026-12-31",
+    "node": "v24.24.0",
+    "icu": "78.3",
+    "cldr": "48.0",
+    "unicode": "17.0",
+    "pinned_cldr": "49.1.0",
+    "pinned_cldr_package": "rhoella-cldr 0.2.49 (vendor/cldr)"
+  },
+  "kinds": {
+    "drift": "the pinned CLDR bake (49.1.0) differs from the CLDR release the oracle's ICU bundles (CLDR 48.0 on Node 24.24.0 / ICU 78.3)",
+    "boundary": "rhoella's boundary: the package carries config, not a formatter (wide-only dayPeriods, format-context names, nil lookup misses, TR35 at-point selection)",
+    "finding": "a documented divergence of the Ruby reference engine from TR35/ICU; real and observed — INTL_GATE_STRICT=1 fails on these"
+  },
+  "rulings": [
+    {
+      "id": "plural-drift-es-ordinal",
+      "gate": "plural",
+      "kind": "drift",
+      "aspects": [
+        "categories",
+        "select"
+      ],
+      "locales": [
+        "es",
+        "es-419",
+        "es-AR",
+        "es-CO",
+        "es-MX",
+        "es-US"
+      ],
+      "subs": [
+        "ordinal"
+      ],
+      "summary": "CLDR 49.1 Spanish ordinal rules add the 'one' category (n % 10 = 1,3 and n % 100 != 11); ICU 78 bundles CLDR 48.0 (other only).",
+      "evidence": "cldr-json 49.1.0 cldr-core/supplemental/ordinals.json es: pluralRule-count-one \"n % 10 = 1,3 and n % 100 != 11\"; Intl.PluralRules('es',{type:'ordinal'}).resolvedOptions().pluralCategories is ['other'] and select(1) is 'other' on ICU 78.3.",
+      "example": {
+        "aspect": "select",
+        "locale": "es",
+        "key": "1",
+        "sub": "ordinal",
+        "ours": "one",
+        "theirs": "other"
+      }
+    },
+    {
+      "id": "plural-drift-af-ordinal",
+      "gate": "plural",
+      "kind": "drift",
+      "aspects": [
+        "categories",
+        "select"
+      ],
+      "locales": [
+        "af"
+      ],
+      "subs": [
+        "ordinal"
+      ],
+      "summary": "CLDR 49.1 Afrikaans ordinal rules add the 'few' category (i % 100 = 2..19); ICU 78 (CLDR 48.0) answers 'other' only.",
+      "evidence": "cldr-json 49.1.0 ordinals.json af: pluralRule-count-few \"i % 100 = 2..19\"; Intl.PluralRules('af',{type:'ordinal'}) reports ['other'].",
+      "example": {
+        "aspect": "select",
+        "locale": "af",
+        "key": "2",
+        "sub": "ordinal",
+        "ours": "few",
+        "theirs": "other"
+      }
+    },
+    {
+      "id": "plural-drift-bg-ordinal",
+      "gate": "plural",
+      "kind": "drift",
+      "aspects": [
+        "categories",
+        "select"
+      ],
+      "locales": [
+        "bg"
+      ],
+      "subs": [
+        "ordinal"
+      ],
+      "summary": "CLDR 49.1 Bulgarian ordinal rules add 'one'/'two'/'few' (i % 10 = 1/2/3,4 with the % 100 exceptions); ICU 78 (CLDR 48.0) answers 'other' only.",
+      "evidence": "cldr-json 49.1.0 ordinals.json bg: pluralRule-count-one/two/few; Intl.PluralRules('bg',{type:'ordinal'}) reports ['other'].",
+      "example": {
+        "aspect": "select",
+        "locale": "bg",
+        "key": "1",
+        "sub": "ordinal",
+        "ours": "one",
+        "theirs": "other"
+      }
+    },
+    {
+      "id": "plural-drift-gl-cardinal-many",
+      "gate": "plural",
+      "kind": "drift",
+      "aspects": [
+        "categories",
+        "select"
+      ],
+      "locales": [
+        "gl"
+      ],
+      "subs": [
+        "cardinal"
+      ],
+      "summary": "CLDR 49.1 Galician cardinal rules add the 'many' category (e = 0 and i != 0 and i % 1000000 = 0 and v = 0 or e != 0..5); ICU 78 (CLDR 48.0) has one/other.",
+      "evidence": "cldr-json 49.1.0 cldr-core/supplemental/plurals.json gl: pluralRule-count-many; Intl.PluralRules('gl').resolvedOptions().pluralCategories is ['one','other'].",
+      "example": {
+        "aspect": "select",
+        "locale": "gl",
+        "key": "1000000",
+        "sub": "cardinal",
+        "ours": "many",
+        "theirs": "other"
+      }
+    },
+    {
+      "id": "plural-drift-vi-cardinal-one",
+      "gate": "plural",
+      "kind": "drift",
+      "aspects": [
+        "categories",
+        "select"
+      ],
+      "locales": [
+        "vi"
+      ],
+      "subs": [
+        "cardinal"
+      ],
+      "summary": "CLDR 49.1 Vietnamese cardinal rules add the 'one' category (i = 0 or n = 1); ICU 78 (CLDR 48.0) answers 'other' for every number.",
+      "evidence": "cldr-json 49.1.0 plurals.json vi: pluralRule-count-one \"i = 0 or n = 1\"; Intl.PluralRules('vi').resolvedOptions().pluralCategories is ['other'].",
+      "example": {
+        "aspect": "select",
+        "locale": "vi",
+        "key": "0",
+        "sub": "cardinal",
+        "ours": "one",
+        "theirs": "other"
+      }
+    },
+    {
+      "id": "plural-finding-signed-n-operand",
+      "gate": "plural",
+      "kind": "finding",
+      "aspects": [
+        "select"
+      ],
+      "locales": "*",
+      "causes": [
+        "plural_abs_agrees"
+      ],
+      "summary": "FINDING: PluralRules.operands_for keeps the sign in the operand n (Rational(match[0]) with the leading '-'), so a rule on n (en ordinal, es/ar cardinal, ...) misclassifies negative numbers; TR35 defines n as the absolute value and ICU selects on |n|. The gate confirms every matched diff is exactly the sign: plural_category(abs(number)) equals ICU's category.",
+      "evidence": "reference/ruby/rhoella/plural_rules.rb operands_for: \"n\" => Rational(match[0]) (signed); docs/number-format.md operands table: 'n | absolute value'; Rhoella.plural_category('-1','en',:ordinal) = 'other' while Intl.PluralRules('en',{type:'ordinal'}).select(-1) = 'one' and Rhoella.plural_category('1','en',:ordinal) = 'one'.",
+      "example": {
+        "aspect": "select",
+        "locale": "en",
+        "key": "-1",
+        "sub": "ordinal",
+        "ours": "other",
+        "theirs": "one"
+      }
+    },
+    {
+      "id": "plural-finding-integer-ranges",
+      "gate": "plural",
+      "kind": "finding",
+      "aspects": [
+        "select"
+      ],
+      "locales": "*",
+      "causes": [
+        "plural_integer_ranges_agree"
+      ],
+      "summary": "FINDING: PluralRules.range_list/relation_match? compare a 'a..b' range continuously over Rationals, so n % 100 = 3..10 matches n = 3.5; TR35's value lists are integers / integer ranges and ICU treats 3.5 as outside 3..10 (be, lt, ar, mt, ga, lv decimal samples). The gate confirms every matched diff is explained by integer-only ranges.",
+      "evidence": "reference/ruby/rhoella/plural_rules.rb relation_match?: value >= bound.begin && value <= bound.end on Rational values; docs/number-format.md rule grammar 'value := range_list'; Intl.PluralRules('be').select(2.1) = 'other' while Rhoella.plural_category('2.1','be') = 'few' (few: n % 10 = 2..4).",
+      "example": {
+        "aspect": "select",
+        "locale": "ar",
+        "key": "3.5",
+        "sub": "cardinal",
+        "ours": "few",
+        "theirs": "other"
+      }
+    },
+    {
+      "id": "plural-finding-pt-pt-locale-collapse",
+      "gate": "plural",
+      "kind": "finding",
+      "aspects": [
+        "select"
+      ],
+      "locales": [
+        "pt-PT"
+      ],
+      "causes": [
+        "plural_locale_table_agrees"
+      ],
+      "summary": "FINDING: PluralRules.category collapses the locale to its language subtag (language(locale)) before the table lookup, so pt-PT evaluates the pt table ('one: i = 0..1') instead of the package's own pt-PT table ('one: i = 1 and v = 0'); the gate confirms ICU agrees with the full-locale table for every matched diff.",
+      "evidence": "reference/ruby/rhoella/plural_rules.rb category: Cldr.plural_rules(language(locale), type: type); vendor/cldr/plural-rules.json cardinal carries a distinct 'pt-PT' record; Rhoella::Cldr.plural_rules('pt-PT')['one'] = 'i = 1 and v = 0' while Rhoella.plural_category('0','pt-PT') = 'one' and Intl.PluralRules('pt-PT').select(0) = 'other'.",
+      "example": {
+        "aspect": "select",
+        "locale": "pt-PT",
+        "key": "0",
+        "sub": "cardinal",
+        "ours": "one",
+        "theirs": "other"
+      }
+    },
+    {
+      "id": "number-drift-cldr49-gl-group",
+      "gate": "number",
+      "kind": "drift",
+      "aspects": [
+        "currency",
+        "decimal",
+        "grouping",
+        "percent"
+      ],
+      "locales": [
+        "gl"
+      ],
+      "keys": null,
+      "summary": "CLDR 49.1 Galician grouping separator is U+00A0 (symbols-numberSystem-latn group NBSP); ICU 78 (CLDR 48.0) formats gl with '.'.",
+      "evidence": "cldr-json 49.1.0 cldr-numbers-full/main/gl/numbers.json symbols-numberSystem-latn group = U+00A0; Intl.NumberFormat('gl').format(1234567.891) = '1.234.567,891'.",
+      "example": {
+        "aspect": "decimal",
+        "locale": "gl",
+        "key": "1234567.891",
+        "sub": "",
+        "ours": "1 234 567,891",
+        "theirs": "1.234.567,891"
+      }
+    },
+    {
+      "id": "number-drift-cldr49-ur-percent-sign",
+      "gate": "number",
+      "kind": "drift",
+      "aspects": [
+        "percent"
+      ],
+      "locales": [
+        "ur"
+      ],
+      "keys": null,
+      "summary": "CLDR 49.1 Urdu percentSign is U+066A ARABIC PERCENT SIGN; ICU 78 (CLDR 48.0) emits ASCII '%'.",
+      "evidence": "cldr-json 49.1.0 ur/numbers.json symbols-numberSystem-latn percentSign = U+066A; Intl.NumberFormat('ur',{style:'percent'}).format(0.25) = '25%'.",
+      "example": {
+        "aspect": "percent",
+        "locale": "ur",
+        "key": "0.25",
+        "sub": "",
+        "ours": "25٪",
+        "theirs": "25%"
+      }
+    },
+    {
+      "id": "number-drift-icu-de-at-currency-group",
+      "gate": "number",
+      "kind": "drift",
+      "aspects": [
+        "currency"
+      ],
+      "locales": [
+        "de-AT"
+      ],
+      "keys": null,
+      "summary": "CLDR 49.1 de-AT group separator is U+00A0 (and ICU's de-AT decimal format agrees); ICU 78's de-AT currency format still groups with '.'.",
+      "evidence": "cldr-json 49.1.0 de-AT/numbers.json symbols-numberSystem-latn group = U+00A0; Intl.NumberFormat('de-AT').format(1234567.891) uses NBSP while Intl.NumberFormat('de-AT',{style:'currency',currency:'USD'}).format(1234.4) = '$ 1.234,40'.",
+      "example": {
+        "aspect": "currency",
+        "locale": "de-AT",
+        "key": "USD",
+        "sub": "1234.4",
+        "ours": "$ 1 234,40",
+        "theirs": "$ 1.234,40"
+      }
+    },
+    {
+      "id": "number-drift-icu-fr-ch-currency-decimal",
+      "gate": "number",
+      "kind": "drift",
+      "aspects": [
+        "currency"
+      ],
+      "locales": [
+        "fr-CH"
+      ],
+      "keys": null,
+      "summary": "CLDR 49.1 fr-CH symbols carry decimal ',' (its decimal and percent formats agree); ICU 78's fr-CH currency format formats the amount with '.'.",
+      "evidence": "cldr-json 49.1.0 fr-CH/numbers.json symbols-numberSystem-latn decimal = ','; Intl.NumberFormat('fr-CH').format(1234567.891) = \"1'234'567,891\" while Intl.NumberFormat('fr-CH',{style:'currency',currency:'USD'}).format(1234.4) = \"1'234.40\\u00A0$US\".",
+      "example": {
+        "aspect": "currency",
+        "locale": "fr-CH",
+        "key": "USD",
+        "sub": "1234.4",
+        "ours": "1'234,40 $US",
+        "theirs": "1'234.40 $US"
+      }
+    },
+    {
+      "id": "number-drift-icu-en-150-eur-position",
+      "gate": "number",
+      "kind": "drift",
+      "aspects": [
+        "currency"
+      ],
+      "locales": [
+        "en-150"
+      ],
+      "keys": [
+        "EUR"
+      ],
+      "summary": "CLDR 49.1 en-150 declares one standard currency pattern '#,##0.00 \\u00A4' (suffix); ICU 78 places EUR before the number in en-150 while every other code is a suffix.",
+      "evidence": "cldr-json 49.1.0 en-150/numbers.json currencyFormats-numberSystem-latn standard = '#,##0.00\\u00A0\\u00A4'; Intl.NumberFormat('en-150',{style:'currency',currency:'EUR'}).format(1234.4) = '€1,234.40' (USD: '1,234.40 US$').",
+      "example": {
+        "aspect": "currency",
+        "locale": "en-150",
+        "key": "EUR",
+        "sub": "1234.4",
+        "ours": "1,234.40 €",
+        "theirs": "€1,234.40"
+      }
+    },
+    {
+      "id": "number-drift-cldr49-ta-currency",
+      "gate": "number",
+      "kind": "drift",
+      "aspects": [
+        "currency"
+      ],
+      "locales": [
+        "ta"
+      ],
+      "keys": null,
+      "summary": "CLDR 49.1 Tamil currencyFormats standard is '\\u00A4 #,##0.00' (currency prefix with a space, 3-digit grouping); ICU 78 (CLDR 48.0) formats '$1,234.40' (no space, Indian grouping 1,23,45,678).",
+      "evidence": "cldr-json 49.1.0 ta/numbers.json currencyFormats-numberSystem-latn standard = '\\u00A4\\u00A0#,##0.00'; Intl.NumberFormat('ta',{style:'currency',currency:'USD'}).format(12345678.4) = '$1,23,45,678.40'.",
+      "example": {
+        "aspect": "currency",
+        "locale": "ta",
+        "key": "USD",
+        "sub": "1234.4",
+        "ours": "$ 1,234.40",
+        "theirs": "$1,234.40"
+      }
+    },
+    {
+      "id": "number-drift-cldr49-da-currency-symbols",
+      "gate": "number",
+      "kind": "drift",
+      "aspects": [
+        "currency",
+        "currency_symbol"
+      ],
+      "locales": [
+        "da"
+      ],
+      "keys": [
+        "USD",
+        "CAD"
+      ],
+      "summary": "CLDR 49.1 Danish currency symbols for USD and CAD are the ISO codes 'USD'/'CAD'; ICU 78 (CLDR 48.0) emits 'US$'/'CA$'.",
+      "evidence": "cldr-json 49.1.0 da/currencies.json USD symbol = 'USD', CAD symbol = 'CAD'; Intl.NumberFormat('da',{style:'currency',currency:'USD'}).formatToParts(1234.4) currency part = 'US$'.",
+      "example": {
+        "aspect": "currency_symbol",
+        "locale": "da",
+        "key": "USD",
+        "sub": "",
+        "ours": "USD",
+        "theirs": "US$"
+      }
+    },
+    {
+      "id": "number-drift-cldr49-chf-narrow",
+      "gate": "number",
+      "kind": "drift",
+      "aspects": [
+        "currency_narrow"
+      ],
+      "locales": "*",
+      "keys": [
+        "CHF"
+      ],
+      "summary": "CLDR 49.1 carries symbol-alt-narrow 'Fr.' for CHF in every locale; ICU 78 (CLDR 48.0) has no narrow CHF symbol and answers 'CHF' for currencyDisplay narrowSymbol (every other code's narrow symbol agrees).",
+      "evidence": "cldr-json 49.1.0 en/currencies.json CHF symbol-alt-narrow = 'Fr.'; Intl.NumberFormat('en',{style:'currency',currency:'CHF',currencyDisplay:'narrowSymbol'}).formatToParts(1234.4) currency part = 'CHF'.",
+      "example": {
+        "aspect": "currency_narrow",
+        "locale": "en",
+        "key": "CHF",
+        "sub": "",
+        "ours": "Fr.",
+        "theirs": "CHF"
+      }
+    },
+    {
+      "id": "number-drift-cldr49-bn-eo-currency-names",
+      "gate": "number",
+      "kind": "drift",
+      "aspects": [
+        "currency_name"
+      ],
+      "locales": [
+        "bn",
+        "eo"
+      ],
+      "keys": [
+        "CNY",
+        "AUD",
+        "XXX"
+      ],
+      "summary": "CLDR 49.1 display names differ for bn CNY/AUD and eo XXX (bn CNY 'চীনা ইউয়ান', eo XXX 'nekonata valuto'); ICU 78 (CLDR 48.0) emits the older names.",
+      "evidence": "cldr-json 49.1.0 bn/currencies.json CNY displayName = 'চীনা ইউয়ান'; eo/currencies.json XXX displayName = 'nekonata valuto'; Intl.DisplayNames(...,{type:'currency'}).of(...) differs.",
+      "example": {
+        "aspect": "currency_name",
+        "locale": "bn",
+        "key": "CNY",
+        "sub": "",
+        "ours": "চীনা ইউয়ান",
+        "theirs": "চীনা য়ুয়ান"
+      }
+    },
+    {
+      "id": "number-drift-icu-sr-cyrl-me-names",
+      "gate": "number",
+      "kind": "drift",
+      "aspects": [
+        "currency_name"
+      ],
+      "locales": [
+        "sr-Cyrl-ME"
+      ],
+      "keys": null,
+      "summary": "CLDR 49.1 sr-Cyrl-ME currency names are Cyrillic (the locale's own cldr-numbers-full file); ICU 78's DisplayNames answers the Latin sr-Latn-ME names for sr-Cyrl-ME while its own sr-Cyrl and sr locales are Cyrillic.",
+      "evidence": "cldr-json 49.1.0 sr-Cyrl-ME/currencies.json USD displayName = 'амерички долар'; Intl.DisplayNames('sr-Cyrl-ME',{type:'currency'}).of('USD') = 'američki dolar', Intl.DisplayNames('sr-Cyrl',...).of('USD') = 'амерички долар'.",
+      "example": {
+        "aspect": "currency_name",
+        "locale": "sr-Cyrl-ME",
+        "key": "USD",
+        "sub": "",
+        "ours": "амерички долар",
+        "theirs": "američki dolar"
+      }
+    },
+    {
+      "id": "number-drift-he-cny-bidi-symbol",
+      "gate": "number",
+      "kind": "drift",
+      "aspects": [
+        "currency_symbol"
+      ],
+      "locales": [
+        "he"
+      ],
+      "keys": [
+        "CNY"
+      ],
+      "summary": "CLDR 49.1 Hebrew CNY symbol is the byte string U+200E CN¥ U+200E (the LRM marks live inside the symbol); ICU 78's formatToParts reports the currency part as 'CN¥' with the marks as separate literal parts (the rendered amount agrees).",
+      "evidence": "cldr-json 49.1.0 he/currencies.json CNY symbol = '\\u200eCN¥\\u200e'; Intl.NumberFormat('he',{style:'currency',currency:'CNY'}).formatToParts(1234.4) currency part = 'CN¥'.",
+      "example": {
+        "aspect": "currency_symbol",
+        "locale": "he",
+        "key": "CNY",
+        "sub": "",
+        "ours": "‎CN¥‎",
+        "theirs": "CN¥"
+      }
+    },
+    {
+      "id": "date-drift-cldr49-whitespace",
+      "gate": "date",
+      "kind": "drift",
+      "aspects": [
+        "date",
+        "time",
+        "skeleton"
+      ],
+      "locales": "*",
+      "causes": [
+        "whitespace"
+      ],
+      "summary": "CLDR 49.1 whitespace: U+202F NARROW NO-BREAK SPACE before day periods/year markers (and U+00A0 inside names) where ICU 78's CLDR 48.0 emits ASCII spaces; ours is the pinned byte-exact pattern/symbol (docs/dates.md).",
+      "evidence": "docs/dates.md: 'CLDR 49 uses U+202F before the meridiem symbol in English time patterns (\"h:mm\\u202Fa\")'; en-US time/full pattern 'h:mm:ss\\u202Fa zzzz' vs Intl.DateTimeFormat('en-US',{timeStyle:'full'}) '3:45:30 PM Coordinated Universal Time'; ru date/full \"EEEE, d MMMM y\\u202F'г'.\" vs ICU's ASCII space.",
+      "examples": [
+        {
+          "aspect": "time",
+          "locale": "en",
+          "key": "full",
+          "sub": "1",
+          "ours": "3:45:30 PM Coordinated Universal Time",
+          "theirs": "3:45:30 PM Coordinated Universal Time",
+          "pattern": "h:mm:ss a zzzz"
+        },
+        {
+          "aspect": "time",
+          "locale": "en",
+          "key": "long",
+          "sub": "1",
+          "ours": "3:45:30 PM UTC",
+          "theirs": "3:45:30 PM UTC",
+          "pattern": "h:mm:ss a z"
+        }
+      ]
+    },
+    {
+      "id": "date-drift-cldr49-datetime-glue",
+      "gate": "date",
+      "kind": "drift",
+      "aspects": [
+        "datetime"
+      ],
+      "locales": "*",
+      "causes": [
+        "datetime_glue"
+      ],
+      "summary": "CLDR 49's dateTimeFormats standard patterns are the neutral '{1}, {0}' / '{1} {0}' (the new atTime/relative variants carry the worded forms); ICU 78 (CLDR 48.0) composes dateStyle+timeStyle with the older glue ('at', 'um', 'à', 'klo', 'को … बजे', …).",
+      "evidence": "cldr-json 49.1.0 en ca-gregorian.json dateTimeFormats full/long/medium/short = '{1}, {0}' (with dateTimeFormat type='atTime' \"{1} 'at' {0}\"); Intl.DateTimeFormat('en',{dateStyle:'full',timeStyle:'full'}).format = 'Sunday, June 14, 2026 at 3:45:30 PM Coordinated Universal Time'.",
+      "examples": [
+        {
+          "aspect": "datetime",
+          "locale": "en",
+          "key": "full",
+          "sub": "1",
+          "ours": "Sunday, June 14, 2026, 3:45:30 PM Coordinated Universal Time",
+          "theirs": "Sunday, June 14, 2026 at 3:45:30 PM Coordinated Universal Time",
+          "pattern": "{1}, {0}"
+        },
+        {
+          "aspect": "datetime",
+          "locale": "en",
+          "key": "long",
+          "sub": "1",
+          "ours": "June 14, 2026, 3:45:30 PM UTC",
+          "theirs": "June 14, 2026 at 3:45:30 PM UTC",
+          "pattern": "{1}, {0}"
+        }
+      ]
+    },
+    {
+      "id": "date-boundary-tr35-midnight-at-point",
+      "gate": "date",
+      "kind": "boundary",
+      "aspects": [
+        "day_period"
+      ],
+      "locales": "*",
+      "causes": [
+        "midnight"
+      ],
+      "summary": "day_period follows TR35 rule selection: the fixed 'at' points first, so day_period('00:00') is the 'midnight' rule; ECMA-402's dayPeriod:'long' option renders the flexible 'B' period and ICU selects it from the covering interval (never the midnight at-point; noon is honoured).",
+      "evidence": "en day-period-rules format: midnight at 00:00, morning1 from 00:00 before 12:00; Rhoella.day_period('00:00','en') = 'midnight' -> 'midnight'; Intl.DateTimeFormat('en',{hour:'numeric',minute:'numeric',hourCycle:'h12',dayPeriod:'long'}).formatToParts(...00:00) dayPeriod part = 'in the morning'.",
+      "examples": [
+        {
+          "aspect": "day_period",
+          "locale": "en",
+          "key": "00:00",
+          "sub": "1",
+          "ours": "midnight",
+          "theirs": "in the morning"
+        },
+        {
+          "aspect": "day_period",
+          "locale": "ja",
+          "key": "00:00",
+          "sub": "1",
+          "ours": "真夜中",
+          "theirs": "夜中"
+        }
+      ]
+    },
+    {
+      "id": "date-boundary-dayperiod-width",
+      "gate": "date",
+      "kind": "boundary",
+      "aspects": [
+        "time",
+        "skeleton"
+      ],
+      "locales": [
+        "bs",
+        "ca",
+        "cy",
+        "en-IE",
+        "es",
+        "es-AR",
+        "es-CO",
+        "fa",
+        "lv",
+        "pt-PT",
+        "sq",
+        "sr-Cyrl-ME",
+        "sr-Latn-ME",
+        "th"
+      ],
+      "causes": [
+        "dayperiod_width"
+      ],
+      "summary": "calendar_symbols.dayPeriods carries the CLDR format/wide width only (docs/dates.md structural invariant); the LDML 'a' token and ICU render the abbreviated am/pm. Where CLDR 49.1's abbreviated am/pm differs from wide (these locales) rendering 'a' from the wide table differs; elsewhere (en-IN: ICU 78 emits lowercase 'pm' while CLDR 49.1 has 'AM'/'PM') it is ledgered under date-drift-en-in-dayperiod.",
+      "evidence": "cldr-json 49.1.0 ca-gregorian dayPeriods format abbreviated vs wide differ for bs, ca, cy, en-IE, es, es-AR, es-CO, fa, lv, pt-PT, sq, sr-Cyrl-ME, sr-Latn-ME, th (e.g. sq abbreviated pm 'm.d.' vs wide 'e pasdites'; pt-PT 'p.m.' vs 'da tarde'; fa 'ب.ظ.' vs 'بعدازظهر'); rhoella calendar_symbols(locale) dayPeriods = format -> wide only.",
+      "examples": [
+        {
+          "aspect": "skeleton",
+          "locale": "en-IE",
+          "key": "Eh",
+          "sub": "1",
+          "ours": "Sun 3 p.m.",
+          "theirs": "Sun 3 pm",
+          "pattern": "E h a"
+        },
+        {
+          "aspect": "skeleton",
+          "locale": "en-IE",
+          "key": "Eh",
+          "sub": "2",
+          "ours": "Mon 9 a.m.",
+          "theirs": "Mon 9 am",
+          "pattern": "E h a"
+        },
+        {
+          "aspect": "skeleton",
+          "locale": "en-IE",
+          "key": "hms",
+          "sub": "1",
+          "ours": "3:45:30 p.m.",
+          "theirs": "3:45:30 pm",
+          "pattern": "h:mm:ss a"
+        }
+      ]
+    },
+    {
+      "id": "date-boundary-zone-name-missing",
+      "gate": "date",
+      "kind": "boundary",
+      "aspects": [
+        "time"
+      ],
+      "locales": "*",
+      "causes": [
+        "zone_missing"
+      ],
+      "summary": "The package carries no long specific name for Etc/UTC in bo and mt (time_zone_name -> nil, a documented lookup miss); the time/full pattern's zzzz renders the empty name while ICU falls back to the GMT offset 'GMT+00:00'.",
+      "evidence": "vendor/cldr/time-zones/bo.json zones Etc/UTC = {\"short\":{\"standard\":\"UTC\"}} (no long); Rhoella.time_zone_name('Etc/UTC','bo',width:'long',kind:'standard') = nil; Intl.DateTimeFormat('bo',{timeStyle:'full',timeZone:'UTC'}).format = '15:45:30 GMT+00:00'.",
+      "examples": [
+        {
+          "aspect": "time",
+          "locale": "bo",
+          "key": "full",
+          "sub": "1",
+          "ours": "15:45:30 ",
+          "theirs": "15:45:30 GMT+00:00",
+          "pattern": "HH:mm:ss zzzz"
+        },
+        {
+          "aspect": "time",
+          "locale": "mt",
+          "key": "full",
+          "sub": "1",
+          "ours": "15:45:30 ",
+          "theirs": "15:45:30 GMT+00:00",
+          "pattern": "HH:mm:ss zzzz"
+        }
+      ]
+    },
+    {
+      "id": "date-boundary-standalone-context",
+      "gate": "date",
+      "kind": "boundary",
+      "aspects": [
+        "date",
+        "skeleton"
+      ],
+      "locales": [
+        "az",
+        "bo",
+        "ca",
+        "cs",
+        "de",
+        "de-AT",
+        "de-CH",
+        "el",
+        "fi",
+        "lv",
+        "ru",
+        "sk"
+      ],
+      "ledger": [
+        {
+          "aspect": "skeleton",
+          "locale": "de",
+          "key": "E",
+          "sub": "1",
+          "ours": "So.",
+          "theirs": "So",
+          "pattern": "ccc"
+        },
+        {
+          "aspect": "skeleton",
+          "locale": "de",
+          "key": "E",
+          "sub": "2",
+          "ours": "Mo.",
+          "theirs": "Mo",
+          "pattern": "ccc"
+        },
+        {
+          "aspect": "skeleton",
+          "locale": "ru",
+          "key": "GyMMM",
+          "sub": "1",
+          "ours": "июн. 2026 г. н. э.",
+          "theirs": "июнь 2026 г. н. э.",
+          "pattern": "LLL y 'г'. G"
+        },
+        {
+          "aspect": "skeleton",
+          "locale": "de-AT",
+          "key": "E",
+          "sub": "1",
+          "ours": "So.",
+          "theirs": "So",
+          "pattern": "ccc"
+        },
+        {
+          "aspect": "skeleton",
+          "locale": "de-AT",
+          "key": "E",
+          "sub": "2",
+          "ours": "Mo.",
+          "theirs": "Mo",
+          "pattern": "ccc"
+        },
+        {
+          "aspect": "skeleton",
+          "locale": "de-CH",
+          "key": "E",
+          "sub": "1",
+          "ours": "So.",
+          "theirs": "So",
+          "pattern": "ccc"
+        },
+        {
+          "aspect": "skeleton",
+          "locale": "de-CH",
+          "key": "E",
+          "sub": "2",
+          "ours": "Mo.",
+          "theirs": "Mo",
+          "pattern": "ccc"
+        },
+        {
+          "aspect": "skeleton",
+          "locale": "az",
+          "key": "E",
+          "sub": "2",
+          "ours": "B.e.",
+          "theirs": "B.E.",
+          "pattern": "ccc"
+        },
+        {
+          "aspect": "skeleton",
+          "locale": "bo",
+          "key": "GyMMM",
+          "sub": "1",
+          "ours": "སྤྱི་ལོ་ 2026 ཟླ་བ་དྲུག་པ",
+          "theirs": "སྤྱི་ལོ་ 2026 ཟླ་བ་དྲུག་པ་",
+          "pattern": "G y LLLL"
+        },
+        {
+          "aspect": "skeleton",
+          "locale": "bo",
+          "key": "GyMMM",
+          "sub": "2",
+          "ours": "སྤྱི་ལོ་ 2026 ཟླ་བ་དང་པོ",
+          "theirs": "སྤྱི་ལོ་ 2026 ཟླ་བ་དང་པོ་",
+          "pattern": "G y LLLL"
+        },
+        {
+          "aspect": "skeleton",
+          "locale": "ca",
+          "key": "GyMMM",
+          "sub": "1",
+          "ours": "de juny 2026 dC",
+          "theirs": "juny 2026 dC",
+          "pattern": "LLL y G"
+        },
+        {
+          "aspect": "skeleton",
+          "locale": "ca",
+          "key": "GyMMM",
+          "sub": "2",
+          "ours": "de gen. 2026 dC",
+          "theirs": "gen. 2026 dC",
+          "pattern": "LLL y G"
+        },
+        {
+          "aspect": "skeleton",
+          "locale": "cs",
+          "key": "GyMMM",
+          "sub": "1",
+          "ours": "června 2026 n. l.",
+          "theirs": "červen 2026 n. l.",
+          "pattern": "LLLL y G"
+        },
+        {
+          "aspect": "skeleton",
+          "locale": "cs",
+          "key": "GyMMM",
+          "sub": "2",
+          "ours": "ledna 2026 n. l.",
+          "theirs": "leden 2026 n. l.",
+          "pattern": "LLLL y G"
+        },
+        {
+          "aspect": "skeleton",
+          "locale": "el",
+          "key": "GyMMM",
+          "sub": "1",
+          "ours": "Ιουν 2026 μ.Χ.",
+          "theirs": "Ιούν 2026 μ.Χ.",
+          "pattern": "LLL y G"
+        },
+        {
+          "aspect": "date",
+          "locale": "fi",
+          "key": "full",
+          "sub": "1",
+          "ours": "sunnuntaina 14. kesäkuuta 2026",
+          "theirs": "sunnuntai 14. kesäkuuta 2026",
+          "pattern": "cccc d. MMMM y"
+        },
+        {
+          "aspect": "date",
+          "locale": "fi",
+          "key": "full",
+          "sub": "2",
+          "ours": "maanantaina 5. tammikuuta 2026",
+          "theirs": "maanantai 5. tammikuuta 2026",
+          "pattern": "cccc d. MMMM y"
+        },
+        {
+          "aspect": "skeleton",
+          "locale": "lv",
+          "key": "E",
+          "sub": "1",
+          "ours": "svētd.",
+          "theirs": "Svētd.",
+          "pattern": "ccc"
+        },
+        {
+          "aspect": "skeleton",
+          "locale": "lv",
+          "key": "E",
+          "sub": "2",
+          "ours": "pirmd.",
+          "theirs": "Pirmd.",
+          "pattern": "ccc"
+        },
+        {
+          "aspect": "skeleton",
+          "locale": "sk",
+          "key": "GyMMM",
+          "sub": "1",
+          "ours": "júna 2026 po Kr.",
+          "theirs": "jún 2026 po Kr.",
+          "pattern": "LLLL y G"
+        },
+        {
+          "aspect": "skeleton",
+          "locale": "sk",
+          "key": "GyMMM",
+          "sub": "2",
+          "ours": "januára 2026 po Kr.",
+          "theirs": "január 2026 po Kr.",
+          "pattern": "LLLL y G"
+        }
+      ],
+      "summary": "Stand-alone context month/weekday names (LDML L* and c* tokens) are rendered from the format-context table, the only context calendar_symbols bakes; ICU renders the CLDR stand-alone form. The affected locales are the CLDR 49.1 stand-alone-differs-from-format set (de/de-AT/de-CH ccc, lv ccc, el/ru/ca/cs/sk/bo GyMMM LLL/LLLL, az ccc, fi cccc).",
+      "evidence": "cldr-json 49.1.0 ca-gregorian months/days stand-alone vs format: de days stand-alone abbreviated sun 'So' vs format 'So.'; ru months stand-alone abbreviated 6 'июнь' vs format 'июн.'; fi days stand-alone wide sun 'sunnuntai' vs format 'sunnuntaina'; cs/sk/bo stand-alone wide months. rhoella calendar_symbols retains months/days under the 'format' context only (docs/dates.md)."
+    },
+    {
+      "id": "date-drift-en-in-dayperiod",
+      "gate": "date",
+      "kind": "drift",
+      "aspects": [
+        "skeleton",
+        "time"
+      ],
+      "locales": [
+        "en-IN"
+      ],
+      "ledger": [
+        {
+          "aspect": "time",
+          "locale": "en-IN",
+          "key": "full",
+          "sub": "1",
+          "ours": "3:45:30 PM Coordinated Universal Time",
+          "theirs": "3:45:30 pm Coordinated Universal Time",
+          "pattern": "h:mm:ss a zzzz"
+        },
+        {
+          "aspect": "time",
+          "locale": "en-IN",
+          "key": "long",
+          "sub": "1",
+          "ours": "3:45:30 PM UTC",
+          "theirs": "3:45:30 pm UTC",
+          "pattern": "h:mm:ss a z"
+        },
+        {
+          "aspect": "time",
+          "locale": "en-IN",
+          "key": "medium",
+          "sub": "1",
+          "ours": "3:45:30 PM",
+          "theirs": "3:45:30 pm",
+          "pattern": "h:mm:ss a"
+        },
+        {
+          "aspect": "time",
+          "locale": "en-IN",
+          "key": "short",
+          "sub": "1",
+          "ours": "3:45 PM",
+          "theirs": "3:45 pm",
+          "pattern": "h:mm a"
+        },
+        {
+          "aspect": "skeleton",
+          "locale": "en-IN",
+          "key": "Eh",
+          "sub": "1",
+          "ours": "Sun 3 PM",
+          "theirs": "Sun 3 pm",
+          "pattern": "E h a"
+        },
+        {
+          "aspect": "skeleton",
+          "locale": "en-IN",
+          "key": "Eh",
+          "sub": "2",
+          "ours": "Mon 9 AM",
+          "theirs": "Mon 9 am",
+          "pattern": "E h a"
+        },
+        {
+          "aspect": "skeleton",
+          "locale": "en-IN",
+          "key": "hms",
+          "sub": "1",
+          "ours": "3:45:30 PM",
+          "theirs": "3:45:30 pm",
+          "pattern": "h:mm:ss a"
+        },
+        {
+          "aspect": "skeleton",
+          "locale": "en-IN",
+          "key": "hms",
+          "sub": "2",
+          "ours": "9:05:07 AM",
+          "theirs": "9:05:07 am",
+          "pattern": "h:mm:ss a"
+        }
+      ],
+      "summary": "CLDR 49.1 en-IN am/pm are 'AM'/'PM' (format abbreviated and wide agree in the pinned data); ICU 78 (CLDR 48.0) formats en-IN day periods lowercase 'am'/'pm'.",
+      "evidence": "cldr-json 49.1.0 en-IN ca-gregorian dayPeriods format abbreviated am/pm = 'AM'/'PM'; Intl.DateTimeFormat('en-IN',{timeStyle:'short'}).format = '3:45 pm'."
+    },
+    {
+      "id": "date-drift-names",
+      "gate": "date",
+      "kind": "drift",
+      "aspects": [
+        "date",
+        "skeleton"
+      ],
+      "locales": [
+        "en-AU",
+        "fa",
+        "sr",
+        "sr-Cyrl-ME",
+        "sr-Latn-ME"
+      ],
+      "ledger": [
+        {
+          "aspect": "skeleton",
+          "locale": "sr-Cyrl-ME",
+          "key": "yMMMMd",
+          "sub": "2",
+          "ours": "5. јан 2026.",
+          "theirs": "5. јануар 2026.",
+          "pattern": "d. MMM y."
+        },
+        {
+          "aspect": "skeleton",
+          "locale": "sr-Latn-ME",
+          "key": "yMMMMd",
+          "sub": "2",
+          "ours": "5. jan 2026.",
+          "theirs": "5. januar 2026.",
+          "pattern": "d. MMM y."
+        },
+        {
+          "aspect": "date",
+          "locale": "en-AU",
+          "key": "medium",
+          "sub": "1",
+          "ours": "14 Jun 2026",
+          "theirs": "14 June 2026",
+          "pattern": "d MMM y"
+        },
+        {
+          "aspect": "skeleton",
+          "locale": "en-AU",
+          "key": "yMMMd",
+          "sub": "1",
+          "ours": "14 Jun 2026",
+          "theirs": "14 June 2026",
+          "pattern": "d MMM y"
+        },
+        {
+          "aspect": "skeleton",
+          "locale": "en-AU",
+          "key": "GyMMM",
+          "sub": "1",
+          "ours": "Jun 2026 AD",
+          "theirs": "June 2026 AD",
+          "pattern": "MMM y G"
+        },
+        {
+          "aspect": "date",
+          "locale": "fa",
+          "key": "full",
+          "sub": "2",
+          "ours": "دوشنبه ۵ ژانویه ۲۰۲۶",
+          "theirs": "دوشنبه ۵ ژانویهٔ ۲۰۲۶",
+          "pattern": "EEEE d MMMM y"
+        },
+        {
+          "aspect": "date",
+          "locale": "fa",
+          "key": "long",
+          "sub": "2",
+          "ours": "۵ ژانویه ۲۰۲۶",
+          "theirs": "۵ ژانویهٔ ۲۰۲۶",
+          "pattern": "d MMMM y"
+        },
+        {
+          "aspect": "skeleton",
+          "locale": "fa",
+          "key": "yMMMMd",
+          "sub": "2",
+          "ours": "۵ ژانویه ۲۰۲۶",
+          "theirs": "۵ ژانویهٔ ۲۰۲۶",
+          "pattern": "d MMMM y"
+        },
+        {
+          "aspect": "skeleton",
+          "locale": "sr",
+          "key": "yMMMMd",
+          "sub": "2",
+          "ours": "5. јан 2026.",
+          "theirs": "5. јануар 2026.",
+          "pattern": "d. MMM y."
+        }
+      ],
+      "summary": "Name-table differences where our value is the CLDR 49.1 format-context name: fa January wide 'ژانویه' vs ICU 'ژانویهٔ'; en-AU month abbreviation 'Jun' vs ICU's wide 'June'; sr/sr-Cyrl-ME/sr-Latn-ME yMMMMd MMM vs ICU's wide month.",
+      "evidence": "cldr-json 49.1.0 fa ca-gregorian months format wide 1 = 'ژانویه'; en-AU availableFormats yMMMd = 'd MMM y'; sr availableFormats yMMMMd = 'd. MMM y.' — ICU 78.3 outputs the older CLDR 48.0 values."
+    },
+    {
+      "id": "date-drift-patterns",
+      "gate": "date",
+      "kind": "drift",
+      "aspects": [
+        "date",
+        "skeleton",
+        "time"
+      ],
+      "locales": [
+        "ar",
+        "az",
+        "bn",
+        "bs",
+        "en-AU",
+        "en-IN",
+        "eo",
+        "es-AR",
+        "et",
+        "fr",
+        "fr-BE",
+        "fr-CH",
+        "ga",
+        "hi",
+        "hy",
+        "id",
+        "is",
+        "ka",
+        "kn",
+        "ko",
+        "mk",
+        "my",
+        "sr-Cyrl-ME",
+        "ta",
+        "th",
+        "tr",
+        "vi",
+        "zu"
+      ],
+      "ledger": [
+        {
+          "aspect": "time",
+          "locale": "fr",
+          "key": "long",
+          "sub": "1",
+          "ours": "15:45:30 TU",
+          "theirs": "15:45:30 UTC",
+          "pattern": "HH:mm:ss z"
+        },
+        {
+          "aspect": "time",
+          "locale": "ar",
+          "key": "long",
+          "sub": "1",
+          "ours": "3:45:30 م التوقيت العالمي",
+          "theirs": "3:45:30 م UTC",
+          "pattern": "h:mm:ss a z"
+        },
+        {
+          "aspect": "skeleton",
+          "locale": "ko",
+          "key": "yMd",
+          "sub": "1",
+          "ours": "2026/6/14",
+          "theirs": "2026. 6. 14.",
+          "pattern": "y/M/d"
+        },
+        {
+          "aspect": "skeleton",
+          "locale": "ko",
+          "key": "yMd",
+          "sub": "2",
+          "ours": "2026/1/5",
+          "theirs": "2026. 1. 5.",
+          "pattern": "y/M/d"
+        },
+        {
+          "aspect": "skeleton",
+          "locale": "ko",
+          "key": "Eh",
+          "sub": "1",
+          "ours": "일 오후 3시",
+          "theirs": "(일) 오후 3",
+          "pattern": "E a h시"
+        },
+        {
+          "aspect": "skeleton",
+          "locale": "ko",
+          "key": "Eh",
+          "sub": "2",
+          "ours": "월 오전 9시",
+          "theirs": "(월) 오전 9",
+          "pattern": "E a h시"
+        },
+        {
+          "aspect": "skeleton",
+          "locale": "ko",
+          "key": "Hms",
+          "sub": "1",
+          "ours": "15:45:30",
+          "theirs": "15시 45분 30초",
+          "pattern": "HH:mm:ss"
+        },
+        {
+          "aspect": "skeleton",
+          "locale": "ko",
+          "key": "Hms",
+          "sub": "2",
+          "ours": "09:05:07",
+          "theirs": "9시 5분 7초",
+          "pattern": "HH:mm:ss"
+        },
+        {
+          "aspect": "skeleton",
+          "locale": "ko",
+          "key": "yM",
+          "sub": "1",
+          "ours": "2026/6",
+          "theirs": "2026. 6.",
+          "pattern": "y/M"
+        },
+        {
+          "aspect": "skeleton",
+          "locale": "ko",
+          "key": "yM",
+          "sub": "2",
+          "ours": "2026/1",
+          "theirs": "2026. 1.",
+          "pattern": "y/M"
+        },
+        {
+          "aspect": "time",
+          "locale": "sr-Cyrl-ME",
+          "key": "full",
+          "sub": "1",
+          "ours": "15:45:30 Координисано универзално време",
+          "theirs": "15:45:30 Koordinisano univerzalno vreme",
+          "pattern": "HH:mm:ss zzzz"
+        },
+        {
+          "aspect": "skeleton",
+          "locale": "en-AU",
+          "key": "yMMMEd",
+          "sub": "1",
+          "ours": "Sun 14 Jun 2026",
+          "theirs": "Sun, 14 June 2026",
+          "pattern": "E d MMM y"
+        },
+        {
+          "aspect": "skeleton",
+          "locale": "en-AU",
+          "key": "yMMMEd",
+          "sub": "2",
+          "ours": "Mon 5 Jan 2026",
+          "theirs": "Mon, 5 Jan 2026",
+          "pattern": "E d MMM y"
+        },
+        {
+          "aspect": "skeleton",
+          "locale": "en-IN",
+          "key": "yMMMEd",
+          "sub": "1",
+          "ours": "Sun, 14 Jun 2026",
+          "theirs": "Sun, 14 Jun, 2026",
+          "pattern": "E, d MMM y"
+        },
+        {
+          "aspect": "skeleton",
+          "locale": "en-IN",
+          "key": "yMMMEd",
+          "sub": "2",
+          "ours": "Mon, 5 Jan 2026",
+          "theirs": "Mon, 5 Jan, 2026",
+          "pattern": "E, d MMM y"
+        },
+        {
+          "aspect": "time",
+          "locale": "fr-BE",
+          "key": "long",
+          "sub": "1",
+          "ours": "15:45:30 TU",
+          "theirs": "15:45:30 UTC",
+          "pattern": "HH:mm:ss z"
+        },
+        {
+          "aspect": "time",
+          "locale": "fr-CH",
+          "key": "long",
+          "sub": "1",
+          "ours": "15:45:30 TU",
+          "theirs": "15:45:30 UTC",
+          "pattern": "HH:mm:ss z"
+        },
+        {
+          "aspect": "time",
+          "locale": "es-AR",
+          "key": "full",
+          "sub": "1",
+          "ours": "15:45:30 hora universal coordinada",
+          "theirs": "3:45:30 p. m. hora universal coordinada",
+          "pattern": "HH:mm:ss zzzz"
+        },
+        {
+          "aspect": "time",
+          "locale": "es-AR",
+          "key": "long",
+          "sub": "1",
+          "ours": "15:45:30 UTC",
+          "theirs": "3:45:30 p. m. UTC",
+          "pattern": "HH:mm:ss z"
+        },
+        {
+          "aspect": "time",
+          "locale": "es-AR",
+          "key": "medium",
+          "sub": "1",
+          "ours": "15:45:30",
+          "theirs": "3:45:30 p. m.",
+          "pattern": "HH:mm:ss"
+        },
+        {
+          "aspect": "time",
+          "locale": "es-AR",
+          "key": "short",
+          "sub": "1",
+          "ours": "15:45",
+          "theirs": "3:45 p. m.",
+          "pattern": "HH:mm"
+        },
+        {
+          "aspect": "date",
+          "locale": "az",
+          "key": "full",
+          "sub": "1",
+          "ours": "Bazar, 14 iyun 2026",
+          "theirs": "14 iyun 2026, bazar",
+          "pattern": "EEEE, d MMMM y"
+        },
+        {
+          "aspect": "date",
+          "locale": "az",
+          "key": "full",
+          "sub": "2",
+          "ours": "Bazar ertəsi, 5 yanvar 2026",
+          "theirs": "5 yanvar 2026, bazar ertəsi",
+          "pattern": "EEEE, d MMMM y"
+        },
+        {
+          "aspect": "skeleton",
+          "locale": "az",
+          "key": "yMMMEd",
+          "sub": "1",
+          "ours": "B., 14 iyn 2026",
+          "theirs": "14 iyn 2026, B.",
+          "pattern": "E, d MMM y"
+        },
+        {
+          "aspect": "skeleton",
+          "locale": "az",
+          "key": "yMMMEd",
+          "sub": "2",
+          "ours": "B.e., 5 yan 2026",
+          "theirs": "5 yan 2026, B.e.",
+          "pattern": "E, d MMM y"
+        },
+        {
+          "aspect": "skeleton",
+          "locale": "az",
+          "key": "GyMMM",
+          "sub": "1",
+          "ours": "b.e. iyn 2026",
+          "theirs": "y.e. iyn 2026",
+          "pattern": "G MMM y"
+        },
+        {
+          "aspect": "skeleton",
+          "locale": "az",
+          "key": "GyMMM",
+          "sub": "2",
+          "ours": "b.e. yan 2026",
+          "theirs": "y.e. yan 2026",
+          "pattern": "G MMM y"
+        },
+        {
+          "aspect": "time",
+          "locale": "bn",
+          "key": "long",
+          "sub": "1",
+          "ours": "৩:৪৫:৩০ PM ইউটিসি",
+          "theirs": "৩:৪৫:৩০ PM UTC",
+          "pattern": "h:mm:ss a z"
+        },
+        {
+          "aspect": "skeleton",
+          "locale": "bn",
+          "key": "GyMMM",
+          "sub": "1",
+          "ours": "জুন ২০২৬ খ্রি.",
+          "theirs": "জুন ২০২৬ খৃষ্টাব্দ",
+          "pattern": "MMM y G"
+        },
+        {
+          "aspect": "skeleton",
+          "locale": "bn",
+          "key": "GyMMM",
+          "sub": "2",
+          "ours": "জানু ২০২৬ খ্রি.",
+          "theirs": "জানু ২০২৬ খৃষ্টাব্দ",
+          "pattern": "MMM y G"
+        },
+        {
+          "aspect": "skeleton",
+          "locale": "bs",
+          "key": "hms",
+          "sub": "1",
+          "ours": "3:45:30 popodne",
+          "theirs": "03:45:30 p. m.",
+          "pattern": "h:mm:ss a"
+        },
+        {
+          "aspect": "skeleton",
+          "locale": "bs",
+          "key": "hms",
+          "sub": "2",
+          "ours": "9:05:07 prijepodne",
+          "theirs": "09:05:07 a. m.",
+          "pattern": "h:mm:ss a"
+        },
+        {
+          "aspect": "skeleton",
+          "locale": "bs",
+          "key": "yM",
+          "sub": "1",
+          "ours": "06. 2026.",
+          "theirs": "06/2026",
+          "pattern": "MM. y."
+        },
+        {
+          "aspect": "skeleton",
+          "locale": "bs",
+          "key": "yM",
+          "sub": "2",
+          "ours": "01. 2026.",
+          "theirs": "01/2026",
+          "pattern": "MM. y."
+        },
+        {
+          "aspect": "date",
+          "locale": "eo",
+          "key": "long",
+          "sub": "1",
+          "ours": "14 Junio 2026",
+          "theirs": "2026-Junio-14",
+          "pattern": "d MMMM y"
+        },
+        {
+          "aspect": "date",
+          "locale": "eo",
+          "key": "long",
+          "sub": "2",
+          "ours": "5 Januaro 2026",
+          "theirs": "2026-Januaro-05",
+          "pattern": "d MMMM y"
+        },
+        {
+          "aspect": "date",
+          "locale": "eo",
+          "key": "medium",
+          "sub": "1",
+          "ours": "14 Jun 2026",
+          "theirs": "2026-Jun-14",
+          "pattern": "d MMM y"
+        },
+        {
+          "aspect": "date",
+          "locale": "eo",
+          "key": "medium",
+          "sub": "2",
+          "ours": "5 Jan 2026",
+          "theirs": "2026-Jan-05",
+          "pattern": "d MMM y"
+        },
+        {
+          "aspect": "date",
+          "locale": "eo",
+          "key": "short",
+          "sub": "1",
+          "ours": "2026-06-14",
+          "theirs": "26-06-14",
+          "pattern": "y-MM-dd"
+        },
+        {
+          "aspect": "date",
+          "locale": "eo",
+          "key": "short",
+          "sub": "2",
+          "ours": "2026-01-05",
+          "theirs": "26-01-05",
+          "pattern": "y-MM-dd"
+        },
+        {
+          "aspect": "skeleton",
+          "locale": "eo",
+          "key": "yMMMMd",
+          "sub": "1",
+          "ours": "14 Junio 2026",
+          "theirs": "2026-Junio-14",
+          "pattern": "d MMMM y"
+        },
+        {
+          "aspect": "skeleton",
+          "locale": "eo",
+          "key": "yMMMMd",
+          "sub": "2",
+          "ours": "5 Januaro 2026",
+          "theirs": "2026-Januaro-5",
+          "pattern": "d MMMM y"
+        },
+        {
+          "aspect": "skeleton",
+          "locale": "et",
+          "key": "yMMMMd",
+          "sub": "1",
+          "ours": "14 juuni 2026",
+          "theirs": "14. juuni 2026",
+          "pattern": "d MMMM y"
+        },
+        {
+          "aspect": "skeleton",
+          "locale": "et",
+          "key": "yMMMMd",
+          "sub": "2",
+          "ours": "5 jaanuar 2026",
+          "theirs": "5. jaanuar 2026",
+          "pattern": "d MMMM y"
+        },
+        {
+          "aspect": "time",
+          "locale": "ga",
+          "key": "long",
+          "sub": "1",
+          "ours": "15:45:30 AUL",
+          "theirs": "15:45:30 UTC",
+          "pattern": "HH:mm:ss z"
+        },
+        {
+          "aspect": "skeleton",
+          "locale": "ga",
+          "key": "yMMMMd",
+          "sub": "1",
+          "ours": "Meitheamh 14, 2026",
+          "theirs": "14 Meitheamh 2026",
+          "pattern": "MMMM d, y"
+        },
+        {
+          "aspect": "skeleton",
+          "locale": "ga",
+          "key": "yMMMMd",
+          "sub": "2",
+          "ours": "Eanáir 5, 2026",
+          "theirs": "5 Eanáir 2026",
+          "pattern": "MMMM d, y"
+        },
+        {
+          "aspect": "skeleton",
+          "locale": "hi",
+          "key": "yMMMMd",
+          "sub": "1",
+          "ours": "14 जून, 2026",
+          "theirs": "14 जून 2026",
+          "pattern": "d MMMM, y"
+        },
+        {
+          "aspect": "skeleton",
+          "locale": "hi",
+          "key": "yMMMMd",
+          "sub": "2",
+          "ours": "5 जनवरी, 2026",
+          "theirs": "5 जनवरी 2026",
+          "pattern": "d MMMM, y"
+        },
+        {
+          "aspect": "date",
+          "locale": "hy",
+          "key": "long",
+          "sub": "1",
+          "ours": "2026 թ. հունիսի 14",
+          "theirs": "14 հունիսի, 2026 թ.",
+          "pattern": "y թ. MMMM d"
+        },
+        {
+          "aspect": "date",
+          "locale": "hy",
+          "key": "long",
+          "sub": "2",
+          "ours": "2026 թ. հունվարի 5",
+          "theirs": "05 հունվարի, 2026 թ.",
+          "pattern": "y թ. MMMM d"
+        },
+        {
+          "aspect": "date",
+          "locale": "hy",
+          "key": "medium",
+          "sub": "1",
+          "ours": "2026 թ. հնս 14",
+          "theirs": "14 հնս, 2026 թ.",
+          "pattern": "y թ. MMM d"
+        },
+        {
+          "aspect": "date",
+          "locale": "hy",
+          "key": "medium",
+          "sub": "2",
+          "ours": "2026 թ. հնվ 5",
+          "theirs": "05 հնվ, 2026 թ.",
+          "pattern": "y թ. MMM d"
+        },
+        {
+          "aspect": "skeleton",
+          "locale": "hy",
+          "key": "yMMMd",
+          "sub": "1",
+          "ours": "2026 թ. հնս 14",
+          "theirs": "14 հնս, 2026 թ.",
+          "pattern": "y թ. MMM d"
+        },
+        {
+          "aspect": "skeleton",
+          "locale": "hy",
+          "key": "yMMMd",
+          "sub": "2",
+          "ours": "2026 թ. հնվ 5",
+          "theirs": "5 հնվ, 2026 թ.",
+          "pattern": "y թ. MMM d"
+        },
+        {
+          "aspect": "skeleton",
+          "locale": "hy",
+          "key": "yMMMMd",
+          "sub": "1",
+          "ours": "2026 թ․ հունիսի 14",
+          "theirs": "14 հունիսի, 2026 թ.",
+          "pattern": "y թ․ MMMM d"
+        },
+        {
+          "aspect": "skeleton",
+          "locale": "hy",
+          "key": "yMMMMd",
+          "sub": "2",
+          "ours": "2026 թ․ հունվարի 5",
+          "theirs": "5 հունվարի, 2026 թ.",
+          "pattern": "y թ․ MMMM d"
+        },
+        {
+          "aspect": "date",
+          "locale": "id",
+          "key": "short",
+          "sub": "1",
+          "ours": "14/6/26",
+          "theirs": "14/06/26",
+          "pattern": "d/M/yy"
+        },
+        {
+          "aspect": "date",
+          "locale": "id",
+          "key": "short",
+          "sub": "2",
+          "ours": "5/1/26",
+          "theirs": "05/01/26",
+          "pattern": "d/M/yy"
+        },
+        {
+          "aspect": "skeleton",
+          "locale": "is",
+          "key": "yM",
+          "sub": "1",
+          "ours": "6.2026",
+          "theirs": "6. 2026",
+          "pattern": "M.y"
+        },
+        {
+          "aspect": "skeleton",
+          "locale": "is",
+          "key": "yM",
+          "sub": "2",
+          "ours": "1.2026",
+          "theirs": "1. 2026",
+          "pattern": "M.y"
+        },
+        {
+          "aspect": "skeleton",
+          "locale": "ka",
+          "key": "GyMMM",
+          "sub": "1",
+          "ours": "ახ. წ. ივნ. 2026",
+          "theirs": "ივნ. 2026 ახ. წ.",
+          "pattern": "G MMM. y"
+        },
+        {
+          "aspect": "skeleton",
+          "locale": "ka",
+          "key": "GyMMM",
+          "sub": "2",
+          "ours": "ახ. წ. იან. 2026",
+          "theirs": "იან. 2026 ახ. წ.",
+          "pattern": "G MMM. y"
+        },
+        {
+          "aspect": "skeleton",
+          "locale": "kn",
+          "key": "yMMMd",
+          "sub": "1",
+          "ours": "14 ಜೂನ್ 2026",
+          "theirs": "ಜೂನ್ 14,2026",
+          "pattern": "d MMM y"
+        },
+        {
+          "aspect": "skeleton",
+          "locale": "kn",
+          "key": "yMMMd",
+          "sub": "2",
+          "ours": "5 ಜನ 2026",
+          "theirs": "ಜನ 5,2026",
+          "pattern": "d MMM y"
+        },
+        {
+          "aspect": "skeleton",
+          "locale": "kn",
+          "key": "yMMMMd",
+          "sub": "1",
+          "ours": "14 ಜೂನ್ 2026",
+          "theirs": "ಜೂನ್ 14, 2026",
+          "pattern": "d MMMM y"
+        },
+        {
+          "aspect": "skeleton",
+          "locale": "kn",
+          "key": "yMMMMd",
+          "sub": "2",
+          "ours": "5 ಜನವರಿ 2026",
+          "theirs": "ಜನವರಿ 5, 2026",
+          "pattern": "d MMMM y"
+        },
+        {
+          "aspect": "skeleton",
+          "locale": "mk",
+          "key": "yMMMMd",
+          "sub": "1",
+          "ours": "14 јуни 2026 г",
+          "theirs": "14 јуни 2026 г.",
+          "pattern": "d MMMM y 'г'"
+        },
+        {
+          "aspect": "skeleton",
+          "locale": "mk",
+          "key": "yMMMMd",
+          "sub": "2",
+          "ours": "5 јануари 2026 г",
+          "theirs": "5 јануари 2026 г.",
+          "pattern": "d MMMM y 'г'"
+        },
+        {
+          "aspect": "date",
+          "locale": "my",
+          "key": "full",
+          "sub": "1",
+          "ours": "၂၀၂၆ ဇွန် ၁၄၊ တနင်္ဂနွေ",
+          "theirs": "၂၀၂၆ ဇွန် ၁၄ တနင်္ဂနွေ",
+          "pattern": "y MMMM d၊ EEEE"
+        },
+        {
+          "aspect": "date",
+          "locale": "my",
+          "key": "full",
+          "sub": "2",
+          "ours": "၂၀၂၆ ဇန်နဝါရီ ၅၊ တနင်္လာ",
+          "theirs": "၂၀၂၆ ဇန်နဝါရီ ၅ တနင်္လာ",
+          "pattern": "y MMMM d၊ EEEE"
+        },
+        {
+          "aspect": "skeleton",
+          "locale": "my",
+          "key": "yMMMEd",
+          "sub": "1",
+          "ours": "၂၀၂၆ ဇွန် ၁၄၊ တနင်္ဂနွေ",
+          "theirs": "၂၀၂၆ ဇွန် ၁၄ တနင်္ဂနွေ",
+          "pattern": "y MMM d၊ E"
+        },
+        {
+          "aspect": "skeleton",
+          "locale": "my",
+          "key": "yMMMEd",
+          "sub": "2",
+          "ours": "၂၀၂၆ ဇန် ၅၊ တနင်္လာ",
+          "theirs": "၂၀၂၆ ဇန် ၅ တနင်္လာ",
+          "pattern": "y MMM d၊ E"
+        },
+        {
+          "aspect": "skeleton",
+          "locale": "my",
+          "key": "GyMMM",
+          "sub": "1",
+          "ours": "အေဒီ ၂၀၂၆ ဇွန်",
+          "theirs": "အဒေီ ၂၀၂၆ ဇွန်",
+          "pattern": "G y MMM"
+        },
+        {
+          "aspect": "skeleton",
+          "locale": "my",
+          "key": "GyMMM",
+          "sub": "2",
+          "ours": "အေဒီ ၂၀၂၆ ဇန်",
+          "theirs": "အဒေီ ၂၀၂၆ ဇန်",
+          "pattern": "G y MMM"
+        },
+        {
+          "aspect": "skeleton",
+          "locale": "my",
+          "key": "yM",
+          "sub": "1",
+          "ours": "၂၀၂၆/၀၆",
+          "theirs": "၂၀၂၆-၀၆",
+          "pattern": "y/MM"
+        },
+        {
+          "aspect": "skeleton",
+          "locale": "my",
+          "key": "yM",
+          "sub": "2",
+          "ours": "၂၀၂၆/၀၁",
+          "theirs": "၂၀၂၆-၀၁",
+          "pattern": "y/MM"
+        },
+        {
+          "aspect": "skeleton",
+          "locale": "ta",
+          "key": "yMMMMd",
+          "sub": "1",
+          "ours": "14 ஜூன் 2026",
+          "theirs": "14 ஜூன், 2026",
+          "pattern": "d MMMM y"
+        },
+        {
+          "aspect": "skeleton",
+          "locale": "ta",
+          "key": "yMMMMd",
+          "sub": "2",
+          "ours": "5 ஜனவரி 2026",
+          "theirs": "5 ஜனவரி, 2026",
+          "pattern": "d MMMM y"
+        },
+        {
+          "aspect": "time",
+          "locale": "th",
+          "key": "short",
+          "sub": "1",
+          "ours": "15:45 น.",
+          "theirs": "15:45",
+          "pattern": "HH:mm น."
+        },
+        {
+          "aspect": "skeleton",
+          "locale": "tr",
+          "key": "yMd",
+          "sub": "1",
+          "ours": "14.6.2026",
+          "theirs": "14.06.2026",
+          "pattern": "d.M.y"
+        },
+        {
+          "aspect": "skeleton",
+          "locale": "tr",
+          "key": "yMd",
+          "sub": "2",
+          "ours": "5.1.2026",
+          "theirs": "05.01.2026",
+          "pattern": "d.M.y"
+        },
+        {
+          "aspect": "skeleton",
+          "locale": "vi",
+          "key": "yMMMMd",
+          "sub": "1",
+          "ours": "14 tháng 6 2026",
+          "theirs": "14 tháng 6, 2026",
+          "pattern": "d MMMM y"
+        },
+        {
+          "aspect": "skeleton",
+          "locale": "vi",
+          "key": "yMMMMd",
+          "sub": "2",
+          "ours": "5 tháng 1 2026",
+          "theirs": "5 tháng 1, 2026",
+          "pattern": "d MMMM y"
+        },
+        {
+          "aspect": "date",
+          "locale": "zu",
+          "key": "short",
+          "sub": "1",
+          "ours": "2026-06-14",
+          "theirs": "6/14/26",
+          "pattern": "y-MM-dd"
+        },
+        {
+          "aspect": "date",
+          "locale": "zu",
+          "key": "short",
+          "sub": "2",
+          "ours": "2026-01-05",
+          "theirs": "1/5/26",
+          "pattern": "y-MM-dd"
+        }
+      ],
+      "summary": "CLDR 49.1 pattern/token/name drift vs ICU 78's bundled CLDR 48.0: date patterns (az ordering, eo y-MMMM-d, hy, id dd/MM/yy, my separator, zu y-MM-dd), time patterns (es-AR 24-hour, th short, short specific zone names fr/fr-BE/fr-CH TU, ga AUL, ar, bn, sr-Cyrl-ME long name), and skeleton/availableFormats changes (az, bn, bs hms/yM, en-AU, en-IN, eo, et, ga, hi, hy, is, ka, kn, ko, mk, my, ta, tr, vi).",
+      "evidence": "Every ledger entry's ours is the byte-exact CLDR 49.1.0 value: an authoring-time check compared all 96 locales x (date/time/datetime x 4 widths + 13 skeletons) = 2,400 baked date_pattern/date_skeleton outputs with the raw cldr-json 49.1.0 ca-gregorian.json formats and availableFormats (0 mismatches); the ICU side is Intl.DateTimeFormat on ICU 78.3 (CLDR 48.0)."
+    },
+    {
+      "id": "date-drift-eras",
+      "gate": "date",
+      "kind": "drift",
+      "aspects": [
+        "era"
+      ],
+      "locales": [
+        "az",
+        "bn",
+        "my"
+      ],
+      "ledger": [
+        {
+          "aspect": "era",
+          "locale": "az",
+          "key": "long",
+          "sub": "1",
+          "ours": "bizim era",
+          "theirs": "yeni era"
+        },
+        {
+          "aspect": "era",
+          "locale": "az",
+          "key": "short",
+          "sub": "1",
+          "ours": "b.e.",
+          "theirs": "y.e."
+        },
+        {
+          "aspect": "era",
+          "locale": "az",
+          "key": "narrow",
+          "sub": "1",
+          "ours": "b.e.",
+          "theirs": "y.e."
+        },
+        {
+          "aspect": "era",
+          "locale": "bn",
+          "key": "short",
+          "sub": "1",
+          "ours": "খ্রি.",
+          "theirs": "খৃষ্টাব্দ"
+        },
+        {
+          "aspect": "era",
+          "locale": "bn",
+          "key": "narrow",
+          "sub": "1",
+          "ours": "খ্রি.",
+          "theirs": "খৃষ্টাব্দ"
+        },
+        {
+          "aspect": "era",
+          "locale": "my",
+          "key": "short",
+          "sub": "1",
+          "ours": "အေဒီ",
+          "theirs": "အဒေီ"
+        },
+        {
+          "aspect": "era",
+          "locale": "my",
+          "key": "narrow",
+          "sub": "1",
+          "ours": "အေဒီ",
+          "theirs": "အဒေီ"
+        }
+      ],
+      "summary": "CLDR 49.1 era names differ from ICU 78 (CLDR 48.0): az wide 'bizim era' / abbreviated 'b.e.' (ICU 'yeni era'/'y.e.'), bn abbreviated/narrow 'খ্রি.' (ICU 'খৃষ্টাব্দ'), my abbreviated/narrow 'အေဒီ' (ICU 'အဒေီ').",
+      "evidence": "cldr-json 49.1.0 ca-gregorian eras: az abbreviated 1 'b.e.', bn abbreviated 1 'খ্রি.', my abbreviated 1 'အေဒီ'; ICU 78.3 era parts differ."
+    },
+    {
+      "id": "date-drift-date-field-names",
+      "gate": "date",
+      "kind": "drift",
+      "aspects": [
+        "date_field_name"
+      ],
+      "locales": [
+        "az"
+      ],
+      "ledger": [
+        {
+          "aspect": "date_field_name",
+          "locale": "az",
+          "key": "year",
+          "sub": "1",
+          "ours": "il",
+          "theirs": "İl"
+        },
+        {
+          "aspect": "date_field_name",
+          "locale": "az",
+          "key": "quarter",
+          "sub": "1",
+          "ours": "rüb",
+          "theirs": "Rüb"
+        },
+        {
+          "aspect": "date_field_name",
+          "locale": "az",
+          "key": "month",
+          "sub": "1",
+          "ours": "ay",
+          "theirs": "Ay"
+        },
+        {
+          "aspect": "date_field_name",
+          "locale": "az",
+          "key": "week",
+          "sub": "1",
+          "ours": "həftə",
+          "theirs": "Həftə"
+        },
+        {
+          "aspect": "date_field_name",
+          "locale": "az",
+          "key": "day",
+          "sub": "1",
+          "ours": "gün",
+          "theirs": "Gün"
+        },
+        {
+          "aspect": "date_field_name",
+          "locale": "az",
+          "key": "weekday",
+          "sub": "1",
+          "ours": "həftənin günü",
+          "theirs": "Həftənin Günü"
+        },
+        {
+          "aspect": "date_field_name",
+          "locale": "az",
+          "key": "hour",
+          "sub": "1",
+          "ours": "saat",
+          "theirs": "Saat"
+        },
+        {
+          "aspect": "date_field_name",
+          "locale": "az",
+          "key": "minute",
+          "sub": "1",
+          "ours": "dəqiqə",
+          "theirs": "Dəqiqə"
+        },
+        {
+          "aspect": "date_field_name",
+          "locale": "az",
+          "key": "second",
+          "sub": "1",
+          "ours": "saniyə",
+          "theirs": "Saniyə"
+        }
+      ],
+      "summary": "CLDR 49.1 az date-field display names are lowercase ('il', 'rüb', 'ay', 'həftə', 'gün', 'həftənin günü', 'saat', 'dəqiqə', 'saniyə'); ICU 78's DisplayNames dateTimeField capitalises them ('İl', 'Rüb', 'Ay', …).",
+      "evidence": "cldr-json 49.1.0 az dateFields.json displayName values; Intl.DisplayNames('az',{type:'dateTimeField'}).of('year') = 'İl'."
+    }
+  ]
+}
