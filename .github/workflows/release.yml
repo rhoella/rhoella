@@ -31,6 +31,13 @@
 # guard is version-scoped, so once the platform gems of a version are up it
 # skips the source gem's push and reports success (0.3.4, first run of this
 # order). A cimas re-sync would restore the parent template; keep this.
+#
+# Trust signals (rhoella/rhoella#466): both publish jobs attest the exact
+# `.gem` files they push — the platform set (`pkg/*.gem`) and the source
+# gem (`rhoella-*.gem`) — with SLSA build provenance through
+# actions/attest-build-provenance (Sigstore OIDC; `attestations: write` +
+# `id-token: write`). Verify a downloaded gem with
+# `gh attestation verify rhoella-<version>.gem --repo rhoella/rhoella`.
 
 name: release
 
@@ -402,6 +409,13 @@ jobs:
     needs: [native-build, platform-smoke, container-smoke]
     if: github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && github.event.inputs.next_version == 'platforms')
     runs-on: ubuntu-22.04
+    # Job-level permissions replace the workflow defaults: keep the
+    # read-only tree and the RubyGems OIDC token, and add the
+    # attestation write the provenance step needs (rhoella#466).
+    permissions:
+      contents: read
+      id-token: write
+      attestations: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: ruby/setup-ruby@v1
@@ -412,6 +426,10 @@ jobs:
           path: pkg/
           pattern: cross-gem-*
           merge-multiple: true
+      - name: Attest the platform gems (SLSA build provenance)
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: pkg/*.gem
       - name: Configure RubyGems credentials (trusted publishing)
         uses: rubygems/configure-rubygems-credentials@c6ca7f4bac0e29c9bde8eeae0a0a986b27efa05f # main
       - name: Push platform gems
@@ -463,6 +481,13 @@ jobs:
     runs-on: ubuntu-22.04
     env:
       GEM_NAME: rhoella
+    # Job-level permissions replace the workflow defaults: keep the
+    # read-only tree and the RubyGems OIDC token, and add the
+    # attestation write the provenance step needs (rhoella#466).
+    permissions:
+      contents: read
+      id-token: write
+      attestations: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -524,10 +549,22 @@ jobs:
           ruby-version: "3.4"
       - name: Configure RubyGems credentials (trusted publishing)
         uses: rubygems/configure-rubygems-credentials@c6ca7f4bac0e29c9bde8eeae0a0a986b27efa05f # main
-      - name: Build and push the source gem
+      - name: Build the source gem
         run: |
           set -euo pipefail
           gem build "$GEM_NAME.gemspec"
+          shopt -s nullglob
+          gems=("$GEM_NAME"-*.gem)
+          if [ ${#gems[@]} -ne 1 ]; then
+            echo "::error::expected exactly one built gem, found ${#gems[@]}"; ls -l; exit 64
+          fi
+      - name: Attest the source gem (SLSA build provenance)
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: rhoella-*.gem
+      - name: Push the source gem
+        run: |
+          set -euo pipefail
           shopt -s nullglob
           gems=("$GEM_NAME"-*.gem)
           if [ ${#gems[@]} -ne 1 ]; then
