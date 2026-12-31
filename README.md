@@ -1,5 +1,7 @@
 # rhoella
 
+[![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/rhoella/rhoella/badge)](https://scorecard.dev/viewer/?uri=github.com/rhoella/rhoella)
+
 Rhoella — a minimal Fluent (FTL) engine for Metanorma.
 
 From the Greek ῥοία (*rhoia*, flow, stream): the ideal of fluency in its
@@ -218,9 +220,12 @@ CLDR transforms (`docs/transforms.md`, rhoella/rhoella#445):
 over the sealed CLDR 49 transform rules (`transforms.json`) and the
 unicode-properties tables: the common-script transliterations
 (Cyrillic/Greek/Georgian/Hiragana/Katakana/Han/Hangul/Indic/Arabic/Hebrew
-and the BGN language variants), the predefined Unicode operations and the
-ICU width builtins; the gate is `tools/transforms_gate.rb` (ICU `uconv`,
-108 cases, 3 documented rulings).
+and the BGN language variants, the FONIPA registers the package carries,
+the string-element transforms), the predefined Unicode operations (including
+`Title` / `Any-Title`) and the ICU width builtins; 285 of the 380 baked
+transforms are supported (the rest chain to transforms the package lacks);
+the gates are `tools/transforms_gate.rb` (ICU `uconv`, 108 cases, 3
+documented rulings) and the CLDR `common/testData/transforms` fixtures.
 
 CLDR unit conversion (`docs/unit-conversion.md`, rhoella/rhoella#445):
 `Rhoella.convert_unit(value, from:, to:)`,
@@ -582,3 +587,23 @@ regression stress (clean on 4.0.x since 0.3.70).
     #   rhoella-py: python3 test_parity.py
     #   rhoella-rs: cargo test
     #   rhoella-ts: npm test
+
+## Security and supply chain
+
+Report vulnerabilities privately through GitHub's private vulnerability
+reporting — see [SECURITY.md](SECURITY.md).
+
+The gems published by `.github/workflows/release.yml` — the platform
+gems and the source gem — are built in GitHub Actions and attested with
+SLSA build provenance (`actions/attest-build-provenance`) in the same
+run that pushes them; the attested file is the exact `.gem` uploaded to
+RubyGems. Verify a downloaded release with:
+
+    gh attestation verify rhoella-<version>.gem --repo rhoella/rhoella
+
+RubyGems uploads use Trusted Publishing (OIDC — no long-lived publish
+tokens). `.github/workflows/scorecard.yml` runs OpenSSF Scorecard weekly
+and publishes the result to the Scorecard API (badge above). The
+optional CLDR data package (`rhoella-cldr`) checksum-verifies every
+artifact against its sealed manifest; the engine needs no ICU at
+runtime.

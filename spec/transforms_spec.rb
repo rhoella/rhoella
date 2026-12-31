@@ -41,6 +41,36 @@ RSpec.describe "CLDR transforms" do
       expect(Rhoella.transliterate("straße", "Upper")).to eq("STRASSE")
     end
 
+    it "titlecases like ICU's Any-Title (first cased letter of each word, rest lowercase)" do
+      expect(Rhoella.transliterate("hello world. can't stop", "Any-Title"))
+        .to eq("Hello World. Can't Stop")
+      expect(Rhoella.transliterate("ǆungla", "Title")).to eq("ǅungla")
+      expect(Rhoella.transliterate("ijsselmeer en ijsland", "nl-t-d0-title"))
+        .to eq("IJsselmeer En IJsland")
+      expect(Rhoella.transliterate("het IJsselmeer", "nl-t-d0-title"))
+        .to eq("Het IJsselmeer")
+    end
+
+    it "evaluates UnicodeSet string elements ({abc}) in sets and keys" do
+      expect(Rhoella.transliterate("ԵՎ", "Armenian-Latin/BGN")).to eq("YEV")
+      expect(Rhoella.transliterate("Եվ", "Armenian-Latin/BGN")).to eq("Yev")
+      expect(Rhoella.transliterate("Հայաստան", "Armenian-Latin/BGN")).to eq("Hayastan")
+      expect(Rhoella.transliterate("ሁለቱም", "am-fonipa-t-am")).to eq("hu.lə.tu.mɨ")
+      expect(Rhoella.transliterate("i", "cy-fonipa-t-cy")).to eq("ˈiː")
+      expect(Rhoella.transliterate("zhōng guó", "und-pinyin-t-d0-npinyin"))
+        .to eq("zhong1 guo2")
+    end
+
+    it "parses the CLDR rule escapes: \\xHH, quoted backslashes, the width inverse, Title chains" do
+      expect(Rhoella.transliterate("ኢትዮጵያ", "Ethiopic-Latin/ES3842")).to eq("ityopya")
+      expect(Rhoella.transliterate("፨ ፠ ፧", "Ethiopic-Latin/ES3842")).to eq("# + ?")
+      expect(Rhoella.transliterate("ＴＥＳＴ ﹨ ﹩", "und-t-und-latn-d0-ascii"))
+        .to eq("TEST \\ $")
+      expect(Rhoella.transliterate("φ ꞎ", "IPA-XSampa")).to eq("p\\ K`")
+      expect(Rhoella.transliterate("zhong guo.", "Spacedhan-Han"))
+        .to eq("ｚｈｏｎｇ　ｇｕｏ．")
+    end
+
     it "leaves unrelated scripts untouched and resolves the inverse alias" do
       expect(Rhoella.transliterate("あア", "Hiragana-Latin")).to eq("aア")
       expect(Rhoella.transliterate("Elláda", "Latin-Greek")).to eq("Ἐλλάδα")
@@ -74,7 +104,9 @@ RSpec.describe "CLDR transforms" do
       expect(Rhoella.transform_lookup("NFD"))
         .to eq("transform" => "NFD", "direction" => "forward", "supported" => true)
       expect(Rhoella.transform_lookup("Any-Lower")["transform"]).to eq("Lower")
-      expect(Rhoella.transform_lookup("Title")["supported"]).to be(false)
+      expect(Rhoella.transform_lookup("Title")["supported"]).to be(true)
+      expect(Rhoella.transform_lookup("Any-Title"))
+        .to eq("transform" => "Title", "direction" => "forward", "supported" => true)
     end
 
     it "returns nil for an unknown id" do
@@ -93,7 +125,7 @@ RSpec.describe "CLDR transforms" do
       expect(rec["aliases"]).to include("Cyrillic-Latin")
       expect(rec["backward_aliases"]).to include("Latin-Cyrillic")
       expect(list.find { |r| r["id"] == "Thai-Latin" }["supported"]).to be(false)
-      expect(list.count { |r| r["supported"] }).to be >= 250
+      expect(list.count { |r| r["supported"] }).to eq(285)
     end
   end
 end

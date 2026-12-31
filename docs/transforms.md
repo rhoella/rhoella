@@ -72,11 +72,13 @@ Part 2, Transform Rules Syntax).
 
 **Sets** (`[ ... ]`): union by juxtaposition, `&` intersection, `-`
 difference, ranges, nested sets, a leading `^` complement, literal
-characters (a single quote is a literal in a set), `\uXXXX` / `\UXXXXXXXX` / `\x{...}` / `\cX` escapes,
+characters (a single quote is a literal in a set), `\uXXXX` / `\UXXXXXXXX` / `\x{...}` / `\xHH` / `\cX` escapes,
 `[:name:]` / `\p{...}` / `\P{...}` property sets (resolved against the
 sealed tables, including the bare General_Category and Script value
-names like `[:L:]` / `[:Latin:]`), `$` = U+FFFF, and `$var` variable
-sets. A `{abc}` UnicodeSet string element is not supported.
+names like `[:L:]` / `[:Latin:]`), `$` = U+FFFF, `$var` variable
+sets, and the UnicodeSet string elements `{abc}`: a sequence of code
+points matched as one alternative — the longest matching string
+element first, else one code point from the single-character ranges.
 
 **Matching and replacement** (ICU semantics): rules are tried in order
 at the current position; the before context is matched right to left,
@@ -98,36 +100,56 @@ A transform is **supported** when its rule text compiles in every
 direction the transform declares (`forward`; also the inverse for a
 `both` transform) and every transform it invokes is supported.
 
-- **Supported**: 265 of the 380 baked transforms — the common script
+- **Supported**: 285 of the 380 baked transforms — the common script
   transforms (`Cyrillic-Latin` / `Latin-Cyrillic`, `Greek-Latin` /
   `Latin-Greek` and `Greek-Latin/UNGEGN`, `Georgian-Latin`,
   `Hiragana-Latin` / `Latin-Hiragana`, `Katakana-Latin` /
   `Latin-Katakana`, `Han-Latin`, `Hangul-Latin`, `Devanagari-Latin`,
   `Arabic-Latin`, `Hebrew-Latin`, the BGN/PCGN Cyrillic language
   variants, the Indic and Ethiopic Latin transforms, the ICU width
-  transforms, …) and the 4 supported predefined operations among the
-  transliterate ids (`Title` is not implemented).
-- **Deferred** (`supported: false`, `UnsupportedTransformError`): the
-  transforms whose rules use a feature outside the engine — the
-  `&Any-Title` function (Unicode title-casing, one transform), the
-  UnicodeSet string elements (`{abc}`, e.g. some Armenian BGN rules) —
-  and the transforms that invoke a transform the package does not
-  carry: the FONIPA / `-t-` language transforms (`und-FONIPA-…`),
-  `Any-BreakInternal` (Thai-Latin), `Latin-ASCII` (de-t-de-d0-ascii),
-  `Latin-NumericPinyin` (Latin-Bopomofo). The listing's `supported`
-  flag and `transform_lookup` expose the exact scope.
+  transforms, `Armenian-Latin/BGN`, `Ethiopic-Latin/ES3842`,
+  `Han-Spacedhan`, `IPA-XSampa`, `und-t-und-latn-d0-ascii`, the
+  `*-fonipa-t-*` registers the package carries, the numeric pinyin
+  transform, …) and every predefined operation among the transliterate
+  ids: `NFC`, `NFD`, `NFKC`, `NFKD`, `Lower`, `Upper`, `Title`
+  (`Any-Title`), `Null`, `Remove`, `Fullwidth-Halfwidth`,
+  `Halfwidth-Fullwidth`.
+- **Rule features** (rhoella/rhoella#470): UnicodeSet string elements
+  (`{abc}` in a set — matched longest-first beside the single code
+  points, in keys and contexts), ICU's `Any-Title` (the
+  `TitlecaseTransliterator`: the first cased character of each word
+  titlecased, the rest of the word lowercased, case-ignorable
+  characters copied unchanged and keeping the mode, the preceding
+  `cased case-ignorable*` context starting in lowercase mode), `\xHH`
+  hex escapes, quoted backslashes (`'\'`), the
+  `Fullwidth-Halfwidth` ↔ `Halfwidth-Fullwidth` special inverse pair
+  and variable references inside parenthesised contexts.
+- **Deferred** (`supported: false`, `UnsupportedTransformError`, 95
+  transforms): only the transforms that invoke a transform the CLDR
+  package does not carry — the `-t-` language transforms that chain to
+  the FONIPA registers (`es-es_FONIPA`, `cs-cs_FONIPA`, `sk-sk_FONIPA`,
+  …: `am-t-*`, `ar-t-*`, `chr-t-*`, `fa-t-*`, `ja-t-*`, `ko-t-*`,
+  `zh-t-*`), `Any-BreakInternal` (`Thai-Latin`), `Latin-ASCII`
+  (`de-t-de-d0-ascii`) and `Latin-NumericPinyin` (`Latin-Bopomofo`).
+  The listing's `supported` flag and `transform_lookup` expose the
+  exact scope.
 
 ## Oracle and gates
 
 - **`tools/transforms_oracle.rb`** — the cross-leg oracle (writes JSON
   to a path argument; deterministic, `cldr_release` and
-  `unicode_version` embedded): **119 transliterate cases** (29
-  transforms, forward and inverse, over the flagship script texts),
-  **19 lookup cases** (CLDR ids, BCP 47 tokens, backward aliases,
-  script short names, case-insensitive ids, predefined names, unknown),
-  the sorted **265-id supported list** and 4 error cases (one unknown,
-  three unsupported). sha256
-  `6b40a9867fa794a2e3e90daf966e105989ee319d3860d34a8870a30833cd5682`.
+  `unicode_version` embedded): **137 transliterate cases** (38
+  transforms, forward and inverse, over the flagship script texts —
+  including the string-element transforms `Armenian-Latin/BGN`,
+  `am-fonipa-t-am`, `cy-fonipa-t-cy`, `und-pinyin-t-d0-npinyin`,
+  `Ethiopic-Latin/ES3842`, `Han-Spacedhan`, `IPA-XSampa`,
+  `und-t-und-latn-d0-ascii` and the `Any-Title` chain
+  `nl-t-d0-title`), **20 lookup cases** (CLDR ids, BCP 47 tokens,
+  backward aliases, script short names, case-insensitive ids,
+  predefined names including `Any-Title`, unknown), the sorted
+  **285-id supported list** and 4 error cases (one unknown, three
+  unsupported). sha256
+  `ae3d728ef1ed636015b4067da3a962a9eae8614ee50fabe2a58866b3f304df38`.
   The Rust, TypeScript and Python legs replay it byte-identically.
 **Ractor note**: the predefined `NFC`/`NFD`/`NFKC`/`NFKD` operations
 use `String#unicode_normalize` in the main Ractor; in a worker Ractor
@@ -135,7 +157,16 @@ use `String#unicode_normalize` in the main Ractor; in a worker Ractor
 is composed from the baked collation decomposition tables, `NFC` adds
 canonical composition from the same tables, and `NFKC`/`NFKD` raise
 `UnsupportedTransformError`. The half/full-width builtins do not need
-the normalizer.
+the normalizer. `NFKC`/`NFKD` in a worker would need the Unicode
+compatibility decomposition table — 5,914 code points whose NFKD form
+differs from themselves (excluding the algorithmic Hangul syllables),
+of which 3,833 are compatibility-only beyond the 2,081 canonical NFD
+entries — a new baked artifact (for example
+`unicode-normalization.json` generated from the UCD 18.0.0
+`UnicodeData.txt` decomposition fields); then NFKD is the recursive
+compatibility decomposition plus canonical reordering from the
+existing tables and NFKC adds the canonical composition. Deferred
+(rhoella/rhoella#470).
 
 - **`tools/transforms_gate.rb`** — the ICU differential gate
   (`uconv -x <id>`, `TRANSFORMS_GATE_UCONV` / PATH / Homebrew icu4c;

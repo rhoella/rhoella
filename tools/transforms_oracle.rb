@@ -81,7 +81,17 @@ TRANSFORMS = {
   "NFC" => ["e\u0301", "a\u0308\u0323b"],
   "NFD" => ["é", "ǆ"],
   "Lower" => ["Hello World", "ÄÖÜ"],
-  "Upper" => ["hello world", "straße"]
+  "Upper" => ["hello world", "straße"],
+  "nl-t-d0-title" => ["ijsselmeer en ijsland", "het IJsselmeer"],
+  # The UnicodeSet string-element transforms (rhoella/rhoella#470)
+  "Armenian-Latin/BGN" => ["ԵՎ", "Եվ", "և", "Հայաստան"],
+  "Ethiopic-Latin/ES3842" => ["ኢትዮጵያ", "፨ ፠ ፧"],
+  "Han-Spacedhan" => ["中国。"],
+  "IPA-XSampa" => ["φ ꞎ"],
+  "am-fonipa-t-am" => ["ሁለቱም", "ሁሉም"],
+  "cy-fonipa-t-cy" => ["i", "a", "yn"],
+  "und-pinyin-t-d0-npinyin" => ["zhōng guó"],
+  "und-t-und-latn-d0-ascii" => ["ＴＥＳＴ", "﹨ ﹩"]
 }.freeze
 
 LOOKUPS = [
@@ -89,7 +99,8 @@ LOOKUPS = [
   "und-Cyrl-t-und-latn", "Hiragana-Latin", "Hira-Latin", "Katakana-Latin",
   "Kana-Latin", "Latin-Katakana", "Han-Latin", "Hani-Latn",
   "Greek-Latin/UNGEGN", "und-Latn-t-und-hani", "cyrillic-latin",
-  "NFD", "Any-Lower", "Halfwidth-Fullwidth", "Title", "Nope-Unknown"
+  "NFD", "Any-Lower", "Any-Title", "Halfwidth-Fullwidth", "Title",
+  "Nope-Unknown"
 ].freeze
 
 errors = []

@@ -56,9 +56,10 @@ module Rhoella
   # Sets: `[ ... ]` (union by juxtaposition, `&` intersection, `-`
   # difference, ranges, nested sets, leading `^` complement),
   # `[:name:]` / `\p{...}` / `\P{...}` property sets resolved against
-  # unicode-properties.json, `\uXXXX` / `\UXXXXXXXX` / `\x{...}`
-  # escapes, `$` = U+FFFF, `$var` variable references. A `{...}` string
-  # element in a set is not supported (UnsupportedTransformError).
+  # unicode-properties.json, `\uXXXX` / `\UXXXXXXXX` / `\x{...}` /
+  # `\xHH` escapes, `$` = U+FFFF, `$var` variable references, and the
+  # `{abc}` string elements (a sequence matched as one alternative,
+  # longest first beside the single code points).
   #
   # The matcher follows ICU's semantics: rules are tried in order at
   # the current position; the before context is matched right to left,
@@ -76,10 +77,12 @@ module Rhoella
   # `supported` flag and transform_lookup exposes the compiled scope;
   # transliterate raises UnsupportedTransformError naming an
   # unsupported transform, and UnknownTransformError for an id no alias
-  # names. Known gaps: the `&Any-Title` function (Unicode title-casing),
-  # UnicodeSet string elements (`{abc}`), and chains to transforms the
-  # package does not carry (the FONIPA/`-t-` language transforms,
-  # Latin-ASCII, ...).
+  # names. 285 of the 380 baked transforms are supported; the 95
+  # unsupported ones are the chains to transforms the package does not
+  # carry (the FONIPA/`-t-` language transform targets, `Any-BreakInternal`,
+  # `Latin-ASCII`, `Latin-NumericPinyin`). `Any-Title` (`Title`), the
+  # UnicodeSet string elements, `\xHH` escapes, quoted backslashes and
+  # the width special-inverse pair are implemented (rhoella#470).
   module Transforms
     class Error < Rhoella::Error; end
     class UnknownTransformError < Error; end
@@ -110,7 +113,9 @@ module Rhoella
     # The special inverses (ICU's registered special inverse table).
     SPECIAL_INVERSE = {
       nfc: :nfd, nfd: :nfc, nfkc: :nfkd, nfkd: :nfkc,
-      lower: :upper, upper: :lower, null: :null, title: :lower
+      lower: :upper, upper: :lower, null: :null, title: :lower,
+      fullwidth_halfwidth: :halfwidth_fullwidth,
+      halfwidth_fullwidth: :fullwidth_halfwidth
     }.freeze
 
     # --- match-side AST ---------------------------------------------------
@@ -127,6 +132,78 @@ module Rhoella
     Half = Struct.new(:elements, :ante, :post, :cursor, :cursor_offset,
                       :anchor_start, :anchor_end)
     Match = Struct.new(:ante_start, :key_end, :post_end, :caps)
+
+    # A compiled UnicodeSet expression: the code-point ranges (a
+    # UnicodeSet) plus the string elements (ICU's UnicodeSet string
+    # elements — `{abc}` in a rule set, a multi-code-point alternative).
+    # A CharSet matches one of the string elements (longest first) or
+    # one code point from the ranges.
+    class SetExpr
+      attr_reader :ranges, :strings
+
+      def initialize(ranges, strings = [])
+        @ranges = ranges
+        @strings = strings.uniq.sort_by { |s| -s.length }.map(&:freeze).freeze
+        freeze
+      end
+
+      def self.of(set)
+        new(set, [])
+      end
+
+      def self.point(cp)
+        new(UnicodeSet.new([[cp, cp]]), [])
+      end
+
+      def self.empty
+        new(UnicodeSet.empty, [])
+      end
+
+      def union(other)
+        SetExpr.new(@ranges.union(other.ranges), @strings + other.strings)
+      end
+
+      def intersect(other)
+        SetExpr.new(@ranges.intersect(other.ranges), @strings & other.strings)
+      end
+
+      def difference(other)
+        SetExpr.new(@ranges.difference(other.ranges), @strings - other.strings)
+      end
+
+      def complement
+        SetExpr.new(@ranges.complement, @strings)
+      end
+
+      def member?(cp)
+        @ranges.member?(cp)
+      end
+
+      # Match at pos, forward: the longest string element, else one
+      # code point from the ranges. Returns the new position or nil.
+      def match_forward(cps, pos)
+        n = cps.length
+        @strings.each do |s|
+          len = s.length
+          return pos + len if pos + len <= n && cps[pos, len] == s
+        end
+        return pos + 1 if pos < n && @ranges.member?(cps[pos])
+
+        nil
+      end
+
+      # Match before pos, backward (the string's last code point is at
+      # pos - 1): the longest string element, else one code point.
+      def match_backward(cps, pos)
+        @strings.each do |s|
+          len = s.length
+          return pos - len if pos >= len && cps[pos - len, len] == s
+        end
+        return pos - 1 if pos.positive? && @ranges.member?(cps[pos - 1])
+
+        nil
+      end
+    end
 
     # --- result units -----------------------------------------------------
 
@@ -275,9 +352,10 @@ module Rhoella
             pos += c.length
           when CharSet
             if pos < cps.length
-              return nil unless el.set.member?(cps[pos])
+              npos = el.set.match_forward(cps, pos)
+              return nil if npos.nil?
 
-              pos += 1
+              pos = npos
             elsif !(ether && el.set.member?(ETHER))
               return nil
             end
@@ -336,9 +414,10 @@ module Rhoella
             pos -= l
           when CharSet
             if pos.positive?
-              return nil unless el.set.member?(cps[pos - 1])
+              npos = el.set.match_backward(cps, pos)
+              return nil if npos.nil?
 
-              pos -= 1
+              pos = npos
             elsif !el.set.member?(ETHER)
               return nil
             end
@@ -611,7 +690,7 @@ module Rhoella
         while (c = @chars[@pos])
           if c == ":" && @chars[@pos + 1] == "]"
             @pos += 2
-            return [@props.property(name.strip, negate), @pos]
+            return [SetExpr.of(@props.property(name.strip, negate)), @pos]
           end
           name << c
           @pos += 1
@@ -633,7 +712,7 @@ module Rhoella
         while (c = @chars[@pos])
           if c == "}"
             @pos += 1
-            return [@props.property(name.strip, negate), @pos]
+            return [SetExpr.of(@props.property(name.strip, negate)), @pos]
           end
           name << c
           @pos += 1
@@ -646,8 +725,10 @@ module Rhoella
       def parse_content(stop)
         # Accumulate the plain union as raw ranges (a UnicodeSet
         # normalize per item would be quadratic on the big Han sets);
-        # materialize a UnicodeSet only for the set operators.
+        # materialize a SetExpr only for the set operators. String
+        # elements (`{abc}`) collect beside the ranges.
         ranges = []
+        strings = []
         pending = nil # a single code point that a following '-' may range with
         loop do
           skip_ws
@@ -657,11 +738,12 @@ module Rhoella
           case c
           when "&"
             @pos += 1
-            rhs = parse_chunk(stop)
-            ranges = UnicodeSet.new(ranges).intersect(rhs).ranges.dup
+            cur = SetExpr.new(UnicodeSet.new(ranges), strings).intersect(parse_chunk(stop))
+            ranges = cur.ranges.ranges.dup
+            strings = cur.strings.dup
             pending = nil
           when "-"
-            if pending.nil? && ranges.empty?
+            if pending.nil? && ranges.empty? && strings.empty?
               ranges << [0x2D, 0x2D]
               @pos += 1
               next
@@ -684,16 +766,18 @@ module Rhoella
               ranges << [0x2D, 0x2D]
               next
             end
-            rhs = parse_chunk(stop)
-            ranges = UnicodeSet.new(ranges).difference(rhs).ranges.dup
+            cur = SetExpr.new(UnicodeSet.new(ranges), strings).difference(parse_chunk(stop))
+            ranges = cur.ranges.ranges.dup
+            strings = cur.strings.dup
             pending = nil
           else
             set, single = parse_item(stop)
-            ranges.concat(set.ranges)
+            ranges.concat(set.ranges.ranges)
+            strings.concat(set.strings)
             pending = single
           end
         end
-        UnicodeSet.new(ranges)
+        SetExpr.new(UnicodeSet.new(ranges), strings)
       end
 
       # One operand of `&` / `-`: a bracketed set, property, variable
@@ -720,7 +804,7 @@ module Rhoella
             [set, nil]
           else
             cp = read_escape
-            [point_set(cp), cp]
+            [SetExpr.point(cp), cp]
           end
         when "$"
           if TextUtil.name_start?(@chars[@pos + 1])
@@ -734,18 +818,44 @@ module Rhoella
             [set, nil]
           else
             @pos += 1
-            [point_set(ETHER), ETHER]
+            [SetExpr.point(ETHER), ETHER]
           end
         when "{"
-          raise UnsupportedTransformError, "UnicodeSet string elements ({...}) are not supported"
+          [parse_string_element, nil]
         when "]"
           raise UnsupportedTransformError, "unexpected ] in UnicodeSet"
         else
           cp = read_char_item(nil)
           raise UnsupportedTransformError, "unexpected #{c.inspect} in UnicodeSet" if cp.nil?
 
-          [point_set(cp), cp]
+          [SetExpr.point(cp), cp]
         end
+      end
+
+      # A UnicodeSet string element at @pos: `{...}` — a sequence of
+      # code points matched as one alternative (ICU's string elements,
+      # e.g. {ԵՎ} or {t͡ʃ}; escapes allowed).
+      def parse_string_element
+        @pos += 1
+        cps = []
+        loop do
+          c = @chars[@pos]
+          raise UnsupportedTransformError, "unterminated string element" if c.nil?
+
+          if c == "}"
+            @pos += 1
+            break
+          end
+          if c == "\\"
+            cps << read_escape
+          else
+            cps << c.ord
+            @pos += 1
+          end
+        end
+        raise UnsupportedTransformError, "empty string element" if cps.empty?
+
+        SetExpr.new(UnicodeSet.empty, [cps])
       end
 
       # Truthy if a single-character item is next (else nil).
@@ -792,20 +902,26 @@ module Rhoella
           @pos += 10
           hex.to_i(16)
         when "x"
-          raise UnsupportedTransformError, "bad \\x escape" unless @chars[@pos + 2] == "{"
+          if @chars[@pos + 2] == "{"
+            j = @pos + 3
+            hex = +""
+            while (ch = @chars[j]) && ch != "}"
+              hex << ch
+              j += 1
+            end
+            unless @chars[j] == "}" && hex.match?(/\A[0-9A-Fa-f]{1,6}\z/)
+              raise UnsupportedTransformError, "bad \\x escape"
+            end
 
-          j = @pos + 3
-          hex = +""
-          while (ch = @chars[j]) && ch != "}"
-            hex << ch
-            j += 1
-          end
-          unless @chars[j] == "}" && hex.match?(/\A[0-9A-Fa-f]{1,6}\z/)
-            raise UnsupportedTransformError, "bad \\x escape"
-          end
+            @pos = j + 1
+            hex.to_i(16)
+          else
+            hex = @chars[@pos + 2, 2].join
+            raise UnsupportedTransformError, "bad \\x escape" unless hex.match?(/\A[0-9A-Fa-f]{2}\z/)
 
-          @pos = j + 1
-          hex.to_i(16)
+            @pos += 4
+            hex.to_i(16)
+          end
         when "c"
           ch = @chars[@pos + 2]
           raise UnsupportedTransformError, "bad \\c escape" if ch.nil?
@@ -826,7 +942,7 @@ module Rhoella
       end
 
       def point_set(cp)
-        UnicodeSet.new([[cp, cp]])
+        SetExpr.point(cp)
       end
     end
 
@@ -996,12 +1112,12 @@ module Rhoella
       end
 
       def char_set_of(elements)
-        acc = UnicodeSet.empty
+        acc = SetExpr.empty
         elements.each do |el|
           case el
           when Lit
             if el.cps.length == 1
-              acc = acc.union(UnicodeSet.new([[el.cps[0], el.cps[0]]]))
+              acc = acc.union(SetExpr.point(el.cps[0]))
             else
               raise UnsupportedTransformError, "a multi-character variable cannot be used inside a set"
             end
@@ -1041,7 +1157,9 @@ module Rhoella
             _, i = read_quoted(chars, i)
             next
           elsif c == "["
-            _, i = SetReader.new(chars, i, @props, nil).parse_bracket
+            # A set in the scan may reference a variable: resolve it
+            # with the half's variable table so the bracket balances.
+            _, i = SetReader.new(chars, i, @props, var_set_proc).parse_bracket
             next
           elsif c == "("
             depth += 1
@@ -1092,19 +1210,24 @@ module Rhoella
 
           [hex.to_i(16), i + 10]
         when "x"
-          raise UnsupportedTransformError, "bad \\x escape" unless chars[i + 2] == "{"
+          if chars[i + 2] == "{"
+            j = i + 3
+            hex = +""
+            while (ch = chars[j]) && ch != "}"
+              hex << ch
+              j += 1
+            end
+            unless chars[j] == "}" && hex.match?(/\A[0-9A-Fa-f]{1,6}\z/)
+              raise UnsupportedTransformError, "bad \\x escape"
+            end
 
-          j = i + 3
-          hex = +""
-          while (ch = chars[j]) && ch != "}"
-            hex << ch
-            j += 1
-          end
-          unless chars[j] == "}" && hex.match?(/\A[0-9A-Fa-f]{1,6}\z/)
-            raise UnsupportedTransformError, "bad \\x escape"
-          end
+            [hex.to_i(16), j + 1]
+          else
+            hex = chars[i + 2, 2].join
+            raise UnsupportedTransformError, "bad \\x escape" unless hex.match?(/\A[0-9A-Fa-f]{2}\z/)
 
-          [hex.to_i(16), j + 1]
+            [hex.to_i(16), i + 4]
+          end
         when "c"
           ch = chars[i + 2]
           raise UnsupportedTransformError, "bad \\c escape" if ch.nil?
@@ -1255,15 +1378,19 @@ module Rhoella
         quote = nil
         while i < n
           c = chars[i]
-          if c == "\\" && i + 1 < n
-            buf << c << chars[i + 1]
-            i += 2
-            next
-          end
+          # Inside a quoted literal nothing is an escape (a quote is
+          # closed only by the next quote, and `''` toggles closed and
+          # open again) — so a backslash there is an ordinary character
+          # ('\\' is the one-character string "\\").
           if quote
             buf << c
             quote = nil if c == quote
             i += 1
+            next
+          end
+          if c == "\\" && i + 1 < n
+            buf << c << chars[i + 1]
+            i += 2
             next
           end
           if c == "'" && depth.zero?
@@ -1618,7 +1745,7 @@ module Rhoella
         op = predef_op(key)
         if op
           return { "transform" => PREDEF_NAMES[op], "direction" => "forward",
-                   "supported" => op != :title }
+                   "supported" => true }
         end
 
         entry = alias_lookup(key)
@@ -1638,8 +1765,6 @@ module Rhoella
         key = id.to_s.strip
         op = predef_op(key)
         if op
-          raise_unsupported(op) if op == :title
-
           cps = text.to_s.codepoints
           apply_predef(op, cps, 0, cps.length)
           return cps.pack("U*")
@@ -1680,9 +1805,7 @@ module Rhoella
         end
 
         op = predef_op(name)
-        return InvokeStep.new(op: op, filter: filter) if op && op != :title
-
-        raise UnsupportedTransformError, "the Title transform is not implemented" if op == :title
+        return InvokeStep.new(op: op, filter: filter) if op
 
         entry = alias_lookup(name)
         unless entry
@@ -1714,8 +1837,6 @@ module Rhoella
       def apply_function(name, cps)
         op = predef_op(name)
         if op
-          raise_unsupported(op) if op == :title
-
           out = cps.dup
           apply_predef(op, out, 0, out.length)
           return out
@@ -1752,6 +1873,8 @@ module Rhoella
                 halfwidth_to_fullwidth(slice)
               when :nfc, :nfd, :nfkc, :nfkd
                 normalize_cps(op, slice)
+              when :title
+                titlecase_cps(cps, start, limit)
               else
                 str = slice.pack("U*")
                 norm = case op
@@ -1763,6 +1886,56 @@ module Rhoella
               end
         cps[start...limit] = out
         start + out.length
+      end
+
+      # Any-Title (ICU's TitlecaseTransliterator): the first cased
+      # character of each word is titlecased and the rest of the word
+      # lowercased; a word starts at the start of the run or after an
+      # uncased, non-case-ignorable character (case-ignorable characters
+      # are copied unchanged and keep the mode); the preceding context
+      # of the run decides the starting mode (`cased case-ignorable*` →
+      # lowercase mode). Full case mappings are used (Ruby's capitalize /
+      # downcase over one character: ǆ → ǅ, ß → Ss in titlecase).
+      def titlecase_cps(cps, start, limit)
+        props = unicode_properties
+        cased = props.property("Cased", false)
+        ignorable = props.property("Case_Ignorable", false)
+
+        do_title = true
+        i = start - 1
+        while i >= 0
+          cp = cps[i]
+          if cased.member?(cp)
+            do_title = false
+            break
+          elsif !ignorable.member?(cp)
+            break
+          end
+          i -= 1
+        end
+
+        out = []
+        k = start
+        while k < limit
+          cp = cps[k]
+          k += 1
+          is_cased = cased.member?(cp)
+          if !is_cased && ignorable.member?(cp)
+            out << cp
+            next
+          end
+          out.concat(case_map_one(cp, do_title ? :title : :lower))
+          do_title = !is_cased
+        end
+        out
+      end
+
+      # One code point's full case mapping (titlecase through Ruby's
+      # String#capitalize of the single character, lowercase through
+      # String#downcase — both full Unicode mappings).
+      def case_map_one(cp, mode)
+        ch = cp.chr(Encoding::UTF_8)
+        (mode == :title ? ch.capitalize : ch.downcase).codepoints
       end
 
       # Halfwidth-Fullwidth with the kana voiced/semi-voiced composition:
@@ -2008,10 +2181,6 @@ module Rhoella
         Context.current.memo([:cldr, :transforms, :properties]) do
           UnicodeProperties.new(Cldr.unicode_properties)
         end
-      end
-
-      def raise_unsupported(op)
-        raise UnsupportedTransformError, "the #{PREDEF_NAMES[op]} transform is not implemented"
       end
 
       def predef_op(name)
