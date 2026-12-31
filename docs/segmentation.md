@@ -61,7 +61,7 @@ rulesets live in the Context memo under `[:cldr, :segmentation, kind, locale]`,
 so `Cldr.reset!` / `data_path=` drop them with the rest of the compiled CLDR
 state, and worker Ractors compile their own copies.
 
-## Artifacts (rhoella-cldr 0.2.51)
+## Artifacts (rhoella-cldr 0.2.52)
 
 - **`data/segmentation-rules.json`** (CLDR 49.1.0, unicode_version 18.0.0) —
   the rule chains, verbatim from `common/segments/*.xml` in source order:
@@ -185,7 +185,7 @@ locale]`); the artifacts are read once through `Rhoella::Data`.
 
 ## Rulings (observed differences against the UCD 18.0.0 default tests)
 
-The UCD default break tests and the baked CLDR 49.1 rules disagree in three
+The UCD default break tests and the baked CLDR 49.1 rules disagree in two
 documented places; the engine follows the baked CLDR rules and the gates
 record the rulings:
 
@@ -201,18 +201,14 @@ record the rulings:
    `LineBreakTest` rules were generated from the body text `[^SP HY HH] × GL`,
    so lines with BA (or BA + attached CM/ZWJ) before GL differ — the engine
    breaks (the CLDR rule).
-3. **Line_Break `@missing` defaults (line, 75 UCD 18.0 lines).** The baked
-   unicode-properties.json fills the gaps of UCD `extracted/DerivedLineBreak.txt`
-   with XX, but that file assigns defaults to unassigned code points through
-   `@missing` directives (`1FC00..1FFFD`, `1F000..1F7FF`, `1F900..1FAFF`,
-   `3400..4DBF`, `4E00..9FFF`, `F900..FAFF`, `20000..2FFFD`, `30000..3FFFD` →
-   Ideographic; `20A0..20CF` → Prefix_Numeric). Lines pairing U+1FFFD
-   (reserved, Extended_Pictographic, ID in UCD 18.0) with its neighbours
-   differ because the bake says XX (resolved to AL). This is a rhoella-cldr
-   bake defect (the bake must honor `@missing`); the engine follows the baked
-   table until the re-bake lands.
+3. ~~Line_Break `@missing` defaults~~ — **fixed in rhoella-cldr 0.2.52**:
+   the bake now honors the UCD `extracted/DerivedLineBreak.txt` `@missing`
+   defaults (`1FC00..1FFFD`, `1F000..1F7FF`, `1F900..1FAFF`, `3400..4DBF`,
+   `4E00..9FFF`, `F900..FAFF`, `20000..2FFFD`, `30000..3FFFD` → Ideographic;
+   `20A0..20CF` → Prefix_Numeric; East_Asian_Width `@missing` → Wide), so the
+   75 previously ruled lines (U+1FFFD, …) pass.
 
-Rulings 1–2 are CLDR-data vs UCD-test revisions; ruling 3 is a data-bake gap.
+Rulings 1–2 are CLDR-data vs UCD-test revisions.
 
 ## Oracle and gates
 
@@ -239,9 +235,8 @@ Rulings 1–2 are CLDR-data vs UCD-test revisions; ruling 3 is a data-bake gap.
   (files fetched once from unicode.org, sha256-pinned, cached under
   `~/.cache/rhoella/ucd-18.0.0`; `UCD_CACHE` overrides): **22,655 cases** —
   GraphemeBreakTest 853 (843 pass, 10 ruled gb9c-revision), WordBreakTest
-  1,944 pass, SentenceBreakTest 512 pass, LineBreakTest 19,346 (19,262 pass,
-  75 ruled property-default + 9 ruled lb12a-ba-gl). `LINE_BREAK_GATE_SKIP=1`
-  skips.
+  1,944 pass, SentenceBreakTest 512 pass, LineBreakTest 19,346 (19,337 pass,
+  9 ruled lb12a-ba-gl). `LINE_BREAK_GATE_SKIP=1` skips.
 
 ## Cross-leg contract
 

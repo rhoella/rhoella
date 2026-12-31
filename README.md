@@ -212,6 +212,26 @@ Unicode code point offsets over the sealed CLDR 49.1 rule chains
 (`unicode-properties.json`); the gates are `tools/segmentation_gate.rb` (ICU
 `Intl.Segmenter`) and `tools/line_break_gate.rb` (UCD 18.0.0 break tests).
 
+CLDR transforms (`docs/transforms.md`, rhoella/rhoella#445):
+`Rhoella.transforms`, `Rhoella.transform_lookup(id)` and
+`Rhoella.transliterate(text, id)` — the rule-driven transliteration engine
+over the sealed CLDR 49 transform rules (`transforms.json`) and the
+unicode-properties tables: the common-script transliterations
+(Cyrillic/Greek/Georgian/Hiragana/Katakana/Han/Hangul/Indic/Arabic/Hebrew
+and the BGN language variants), the predefined Unicode operations and the
+ICU width builtins; the gate is `tools/transforms_gate.rb` (ICU `uconv`,
+108 cases, 3 documented rulings).
+
+CLDR unit conversion (`docs/unit-conversion.md`, rhoella/rhoella#445):
+`Rhoella.convert_unit(value, from:, to:)`,
+`Rhoella.convert_unit_to_parts(value, from:, to:)`,
+`Rhoella.convert_unit_to_preferred(value, from:, locale:, usage:)` and
+`Rhoella.unit_quantity(unit)` — exact rational conversion over the sealed
+`unit-conversion.json` tables (prefixes, compounds, temperature offsets,
+the Beaufort scale) and the locale unit preferences with `geq` thresholds
+and mixed-unit chains (`foot-and-inch`, `stone-and-pound`, ...); the gate
+is `tools/unit_conversion_gate.rb`.
+
 Every structured locale-data value is a `Rhoella::Record` — a Hash-like
 record readable as attributes instead of hash key access
 (`Rhoella.week_data("en").first_day`,

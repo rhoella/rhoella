@@ -1034,6 +1034,22 @@ module Rhoella
         load_artifact("unicode-properties.json")
       end
 
+      # The CLDR transform rules (rhoella/rhoella#445): the baked
+      # transforms.json artifact — all 380 CLDR 49 transforms with
+      # their metadata, verbatim tRule text and the alias index
+      # (token → {transform, direction}).
+      def transforms
+        load_artifact("transforms.json")
+      end
+
+      # The CLDR unit conversion tables (rhoella/rhoella#445): the
+      # baked unit-conversion.json artifact — prefixes, constants,
+      # quantities/base units, the convertUnit factors and offsets,
+      # the unit-id components and the deprecated unit/usage aliases.
+      def unit_conversion
+        load_artifact("unit-conversion.json")
+      end
+
       # The unit's grammatical gender (rhoella/rhoella#250): the
       # per-unit gender of the form's entry — masculine / feminine /
       # neuter / common / ... — or nil when the locale/unit carries
