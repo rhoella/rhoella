@@ -5,23 +5,18 @@
 # (UAX #14) and the UAX #29 Grapheme/Word/SentenceBreakTest.txt files
 # — run against the reference's rule engine over the sealed CLDR 49.1
 # rule chains (segmentation-rules.json + unicode-properties.json).
-# Every test line's ÷/× sequence must equal the engine's boundary set,
-# except differences the rulings table explains — each ruling is an
-# observed, documented cause:
+# Every test line's ÷/× sequence must equal the engine's boundary set;
+# the rulings table records any observed, documented cause for a
+# difference.
 #
-#   line-break-lb12a-ba-gl        UAX #14 Table 4's test-rule mapping
-#                                 and CLDR 49.1 exclude BA from LB12a
-#                                 ([^SP BA HY HH] × GL); the UCD 18.0
-#                                 test rules were generated from the
-#                                 body text [^SP HY HH] × GL, so lines
-#                                 with BA immediately before GL differ.
-#                                 The engine follows the baked CLDR rule.
-#
-# The UAX #29 grapheme tests pass with no ruling: rhoella-cldr 0.2.54
-# bakes the Unicode 18.0.0 GB9c revision (rhoella/rhoella-cldr#177) —
-# grapheme rule 9.3 is overridden to \p{InCB=Linker} \p{InCB=Extend}* ×
-# \p{InCB=Consonant} (Change 187-C47) by bake_segmentation_rules.rb, and
-# the baked InCB / Line_Break property values are the UCD 18.0.0 finals.
+# No rulings remain — every UCD 18.0.0 break test passes with the
+# baked Unicode 18.0.0 rule overrides (rhoella-cldr 0.2.54 + 0.2.56):
+#   - grapheme: grapheme rule 9.3 is overridden to \p{InCB=Linker}
+#     \p{InCB=Extend}* × \p{InCB=Consonant} (Change 187-C47; GB9c).
+#   - line: line rule 12.1 is overridden to [^ $SP $HY $HH] × $GL
+#     (UAX #14 rev 57 [187-C46], the LB12a final text — 0.2.56).
+#   - the baked InCB / Line_Break property values are the UCD 18.0.0
+#     finals.
 #
 # The test files are fetched once from unicode.org (UCD 18.0.0,
 # sha256-pinned) into the user cache (<~/.cache/rhoella>/ucd-18.0.0,
@@ -119,25 +114,10 @@ def prop_value(prop, cp)
   nil
 end
 
-RULINGS = [
-  {
-    id: "line-break-lb12a-ba-gl",
-    description: "UAX #14 Table 4 / CLDR 49.1 LB12a excludes BA ([^SP BA HY HH] × GL); the UCD 18.0 test " \
-                 "rules were generated from the body text without BA",
-    match: lambda do |kind, cps, extra, _missing|
-      kind == "line" && !extra.empty? &&
-        extra.all? do |b|
-          next false unless prop_value("Line_Break", cps[b]) == "GL"
-
-          # the effective class before GL: the base character, skipping
-          # an attached CM/ZWJ run (LB9)
-          j = b - 1
-          j -= 1 while j > 0 && %w[CM ZWJ].include?(prop_value("Line_Break", cps[j]))
-          prop_value("Line_Break", cps[j]) == "BA"
-        end
-    end
-  }
-].freeze
+# Documented causes for an observed difference (id → match); empty: the
+# Unicode 18.0.0 rule overrides in rhoella-cldr 0.2.54 (GB9c) and
+# 0.2.56 (LB12a) make every UCD 18.0.0 break test pass with no ruling.
+RULINGS = [].freeze
 
 total = 0
 failed = false
