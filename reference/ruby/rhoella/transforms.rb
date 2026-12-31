@@ -238,7 +238,10 @@ module Rhoella
         return nil if ante_start.nil?
         return nil if @anchor_start && ante_start != 0
 
-        key_end = Matcher.forward(@key, cps, pos, caps)
+        # The key sees the end-of-text aether too (ICU: a set containing
+        # $ — or a negated set like $BOUNDARY = [^[:L:][:M:][:N:]] — matches
+        # the text boundary in the key, zero-width).
+        key_end = Matcher.forward(@key, cps, pos, caps, ether: true)
         return nil if key_end.nil?
 
         post_end = key_end

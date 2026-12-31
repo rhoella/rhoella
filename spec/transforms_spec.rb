@@ -61,6 +61,14 @@ RSpec.describe "CLDR transforms" do
         .to eq("zhong1 guo2")
     end
 
+    it "matches a set containing the text boundary in the key (the aether)" do
+      # fa-fonipa-t-fa: the key is the alef, the tanwin and one element
+      # of $BOUNDARY ([^[:L:][:M:][:N:]]), whose complement contains the
+      # aether at the end of the text.
+      expect(Rhoella.transliterate("اً", "fa-fonipa-t-fa")).to eq("æn")
+      expect(Rhoella.transliterate("بَعْداً", "fa-fonipa-t-fa")).to eq("bæʔdæn")
+    end
+
     it "parses the CLDR rule escapes: \\xHH, quoted backslashes, the width inverse, Title chains" do
       expect(Rhoella.transliterate("ኢትዮጵያ", "Ethiopic-Latin/ES3842")).to eq("ityopya")
       expect(Rhoella.transliterate("፨ ፠ ፧", "Ethiopic-Latin/ES3842")).to eq("# + ?")
