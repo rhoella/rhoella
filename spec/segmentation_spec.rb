@@ -17,7 +17,12 @@ RSpec.describe "Unicode text segmentation" do
     end
 
     it "spans the extended grapheme rules" do
-      expect(Rhoella.grapheme_boundaries("क्ष")).to eq([0, 3]) # GB9c Indic conjunct (CLDR rule 9.3)
+      expect(Rhoella.grapheme_boundaries("क्ष")).to eq([0, 3]) # GB9c Indic conjunct (baked rule 9.3)
+      # Unicode 18.0.0 GB9c revision (rhoella-cldr 0.2.54 override):
+      # Linker Extend* × Consonant, no leading consonant required
+      expect(Rhoella.grapheme_boundaries("\u094D\u0915")).to eq([0, 2])
+      expect(Rhoella.grapheme_boundaries("\u094D\u0301\u0915")).to eq([0, 3])
+      expect(Rhoella.grapheme_boundaries("\u094D\u200D\u0915")).to eq([0, 3])
       expect(Rhoella.grapheme_boundaries("देवनागरी")).to eq([0, 2, 3, 5, 6, 8])
       expect(Rhoella.grapheme_boundaries("👨‍👩‍👧‍👦x")).to eq([0, 7, 8]) # GB11 emoji ZWJ sequence
       expect(Rhoella.grapheme_boundaries("👍🏽")).to eq([0, 2])       # GB9 Extend modifier

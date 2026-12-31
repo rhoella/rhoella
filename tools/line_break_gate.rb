@@ -16,14 +16,12 @@
 #                                 body text [^SP HY HH] × GL, so lines
 #                                 with BA immediately before GL differ.
 #                                 The engine follows the baked CLDR rule.
-#   grapheme-gb9c-revision        UCD 18.0 revised GB9c to
-#                                 \p{InCB=Linker} \p{InCB=Extend}* ×
-#                                 \p{InCB=Consonant} (Change 187-C47);
-#                                 CLDR 49.1's rule 9.3 is the previous
-#                                 form ($LinkingConsonant … $ConjunctLinker
-#                                 … × $LinkingConsonant, a leading
-#                                 consonant required). The engine
-#                                 follows the baked CLDR rule.
+#
+# The UAX #29 grapheme tests pass with no ruling: rhoella-cldr 0.2.54
+# bakes the Unicode 18.0.0 GB9c revision (rhoella/rhoella-cldr#177) —
+# grapheme rule 9.3 is overridden to \p{InCB=Linker} \p{InCB=Extend}* ×
+# \p{InCB=Consonant} (Change 187-C47) by bake_segmentation_rules.rb, and
+# the baked InCB / Line_Break property values are the UCD 18.0.0 finals.
 #
 # The test files are fetched once from unicode.org (UCD 18.0.0,
 # sha256-pinned) into the user cache (<~/.cache/rhoella>/ucd-18.0.0,
@@ -136,31 +134,6 @@ RULINGS = [
           j = b - 1
           j -= 1 while j > 0 && %w[CM ZWJ].include?(prop_value("Line_Break", cps[j]))
           prop_value("Line_Break", cps[j]) == "BA"
-        end
-    end
-  },
-  {
-    id: "grapheme-gb9c-revision",
-    description: "UCD 18.0 revised GB9c to \\p{InCB=Linker} \\p{InCB=Extend}* × \\p{InCB=Consonant}; " \
-                 "CLDR 49.1 rule 9.3 is the previous form (a leading LinkingConsonant required)",
-    match: lambda do |kind, cps, extra, _missing|
-      kind == "grapheme" && !extra.empty? &&
-        extra.all? do |b|
-          right = cps[b]
-          left = cps[b - 1]
-          next false unless prop_value("Indic_Conjunct_Break", right) == "Consonant"
-
-          # the left context is a run of Linker/Extend containing a Linker
-          seen_linker = false
-          j = b - 1
-          while j >= 0
-            incb = prop_value("Indic_Conjunct_Break", cps[j])
-            break unless %w[Linker Extend].include?(incb)
-
-            seen_linker = true if incb == "Linker"
-            j -= 1
-          end
-          seen_linker || prop_value("Indic_Conjunct_Break", left) == "Linker"
         end
     end
   }

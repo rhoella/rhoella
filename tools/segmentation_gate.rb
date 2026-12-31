@@ -19,6 +19,16 @@
 #                          rule-based and never dictionary-driven. The
 #                          case's text contains such a character and
 #                          the boundary sets differ.
+#   icu-gb9c-revision      ICU 78.3 (Node 24) is built on Unicode 17 and
+#                          still applies the pre-revision GB9c rule; UAX
+#                          #29 revision 48 (Unicode 18.0.0) revised GB9c
+#                          to \p{InCB=Linker} \p{InCB=Extend}* ×
+#                          \p{InCB=Consonant} (Change 187-C47), which
+#                          rhoella-cldr 0.2.54 bakes (grapheme rule 9.3
+#                          override, rhoella/rhoella-cldr#177). The
+#                          reference keeps Linker Extend* Consonant
+#                          together without a leading consonant; ICU
+#                          breaks after the Linker run.
 #
 #   ruby tools/segmentation_gate.rb
 #   SEGMENTATION_GATE_SKIP=1 ruby tools/segmentation_gate.rb   # skip
@@ -140,6 +150,20 @@ end
 DICTIONARY_WORD_RE =
   /[\u0E00-\u0E7F\u0E80-\u0EFF\u1000-\u109F\u1780-\u17FF\u3040-\u30FF\u31F0-\u31FF\u3400-\u4DBF\u4E00-\u9FFF\uF900-\uFAFF\u{20000}-\u{2FFFF}\u3005\u3007]/
 
+# The baked Indic_Conjunct_Break ranges (Unicode 18.0.0): used by the
+# icu-gb9c-revision ruling to recognise the Linker Extend* Consonant
+# sequences the Unicode 17 ICU keeps apart.
+INCB_RANGES = Rhoella::Cldr.unicode_properties["properties"]["Indic_Conjunct_Break"]
+
+def incb_of(cp)
+  INCB_RANGES.each do |value, ranges|
+    ranges.each do |lo, hi|
+      return value if cp >= lo && cp <= hi
+    end
+  end
+  nil
+end
+
 RULINGS = [
   {
     id: "icu-dictionary-word",
@@ -147,6 +171,24 @@ RULINGS = [
                  "the CLDR rules are the rule-based UAX #29 default word rules",
     match: lambda do |kind, _locale, text, _ours, _icu|
       kind == "word" && DICTIONARY_WORD_RE.match?(text)
+    end
+  },
+  {
+    id: "icu-gb9c-revision",
+    description: "ICU 78.3 (Unicode 17) applies the pre-revision GB9c; Unicode 18.0.0 revised GB9c to " \
+                 "\\p{InCB=Linker} \\p{InCB=Extend}* × \\p{InCB=Consonant} (Change 187-C47), baked by rhoella-cldr 0.2.54",
+    match: lambda do |kind, _locale, text, ours, icu|
+      next false unless kind == "grapheme" && ours.length < icu.length && (ours - icu).empty?
+
+      cps = text.codepoints
+      # every ICU-only boundary sits before a Consonant and is not a
+      # boundary for us; its left context is a Linker/Extend run with a
+      # Linker (the Unicode 18 GB9c link the Unicode 17 ICU lacks)
+      (icu - ours).all? do |b|
+        b.positive? && b < cps.length && incb_of(cps[b]) == "Consonant" &&
+          cps[0...b].reverse.take_while { |cp| %w[Linker Extend].include?(incb_of(cp)) }
+                      .any? { |cp| incb_of(cp) == "Linker" }
+      end
     end
   }
 ].freeze
