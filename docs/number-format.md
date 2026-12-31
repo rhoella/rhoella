@@ -284,7 +284,10 @@ and is the fallback when no rule matches.
 
 ### Operands (TR35)
 
-`operands_for(number)` parses `/\A-?(\d+)(?:\.(\d+))?\z/`:
+`operands_for(number)` parses `/\A-?(\d+)(?:\.(\d+))?\z/` and **discards the
+sign**: every operand is a magnitude (`"-1"` has `n = 1`, i = 1 — a negative
+number selects the same category as its absolute value, so en ordinal `-1` is
+`one` and ar cardinal `-3` is `few`; rhoella/rhoella#462).
 
 | operand | meaning | `"1.20"` |
 |---|---|---|
@@ -305,7 +308,7 @@ condition  := and_condition ('or' and_condition)*        # disjunction of conjun
 and_condition := relation ('and' relation)*
 relation   := operand ('%' mod_value)? ('=' | '!=') value
 value      := range_list (',' range_list)*
-range_list := (integer | decimal | integer '..' integer)
+range_list := (integer | integer '..' integer)
 ```
 
 Implemented by `rule_match?` (split at `@`, then `or`/`and`) and
@@ -314,11 +317,17 @@ value side through `range_list` with inclusive `Range`s over `Rational`).
 This is the FULL compact grammar CLDR's tables use — `n % 100 = 3..10, 13`
 and `i = 1 and v = 0` both parse.
 
+**Value lists are integers (TR35):** a `a..b` range matches an integer-valued
+operand only — `n % 100 = 3..10` does not match `n = 3.5` (be/lt/ar/mt/ga/lv
+decimal samples; ICU agrees) and `n = 0..1` does not match `n = 0.5` (ak, pa,
+ti, …). Exact single values still compare Rationals (`v = 0`, `n = 1`).
+
 ### Evaluation
 
 ```ruby
 def self.category(number, locale = "en", type = :cardinal)
-  rules = RULES[language(locale)] || Cldr.plural_rules(language(locale), type: type)
+  rules = RULES[locale.to_s] || RULES[language(locale)] ||
+          Cldr.plural_rules(locale, type: type)
   return "other" unless rules
   operands = operands_for(number)
   rules.each { |category, rule| return category if rule_match?(rule, operands) }
@@ -326,11 +335,14 @@ def self.category(number, locale = "en", type = :cardinal)
 end
 ```
 
-- Locale collapse: `language(locale)` splits on `[-_]` and keeps the first
-  subtag — CLDR plural rules are language-level, unlike the data families'
-  full-ladder resolution.
+- Locale resolution: the **full locale** goes through the CLDR subtag ladder
+  (`Cldr.plural_rules(locale, type:)` resolves against the table's keys,
+  longest prefix first): the package's own regional table wins (`pt-PT` is
+  `one: i = 1 and v = 0`, not `pt`'s `i = 0..1`), and a region without a table
+  falls back to its language (`en-US` → `en`), as ICU does.
 - `PluralRules::RULES` is the pluggability contract: an entry wins over the
-  package, letting a host pin or patch a locale without re-baking.
+  package, letting a host pin or patch a locale without re-baking; it is
+  looked up under the full locale first, then the language subtag.
 - The same engine is the SELECT arm for numeric selectors: `{ $count -> }`
   with a numeric selector resolves variant keys through
   `plural_category(count, bundle_locale)`; non-numeric selectors fall back to

@@ -443,5 +443,49 @@ RSpec.describe Rhoella::Cldr do
       expect(Rhoella.plural_category(0, "en")).to eq("one")
       expect(Rhoella.plural_category(1, "en")).to eq("other")
     end
+
+    # rhoella/rhoella#462 — the three #455 findings.
+    it "uses the absolute value for n (TR35)" do
+      expect(Rhoella::PluralRules.operands_for("-1")["n"]).to eq(1)
+      expect(Rhoella::PluralRules.operands_for("-1.5")["n"]).to eq(Rational(3, 2))
+      expect(Rhoella.plural_category(-1, "en", :ordinal)).to eq("one")
+      expect(Rhoella.plural_category(-2, "en", :ordinal)).to eq("two")
+      expect(Rhoella.plural_category(-3, "en", :ordinal)).to eq("few")
+      expect(Rhoella.plural_category("-21", "en", :ordinal)).to eq("one")
+      expect(Rhoella.plural_category(-1, "en")).to eq("one")
+      expect(Rhoella.plural_category("-0.5", "en")).to eq("other")
+    end
+
+    it "matches a..b ranges against integer-valued operands only" do
+      # be few: n % 10 = 2..4 — 3.5 is outside the integer range.
+      expect(Rhoella.plural_category("3", "be")).to eq("few")
+      expect(Rhoella.plural_category("3.5", "be")).to eq("other")
+      # lt many: f != 0 for 3.5; few does not match the range.
+      expect(Rhoella.plural_category("3.5", "lt")).to eq("many")
+      # ak one: n = 0..1 — 0.5 is not an integer.
+      expect(Rhoella.plural_category("1", "ak")).to eq("one")
+      expect(Rhoella.plural_category("0.5", "ak")).to eq("other")
+      # shi: i = 0,1 still matches 0.5 (an integer operand); n = 2..10 does not match 2.5.
+      expect(Rhoella.plural_category("0.5", "shi")).to eq("one")
+      expect(Rhoella.plural_category("2.5", "shi")).to eq("other")
+    end
+
+    it "resolves the full locale through the CLDR subtag ladder" do
+      expect(Rhoella::Cldr.plural_rules("pt-PT")["one"]).to eq("i = 1 and v = 0")
+      expect(Rhoella.plural_category("0", "pt-PT")).to eq("other")
+      expect(Rhoella.plural_category("1", "pt-PT")).to eq("one")
+      expect(Rhoella.plural_category("1.5", "pt-PT")).to eq("other")
+      expect(Rhoella.plural_category("0", "pt")).to eq("one")
+      expect(Rhoella.plural_category("0.5", "pt")).to eq("one")
+      # a region without its own table falls back to the language.
+      expect(Rhoella.plural_category("1", "en-US")).to eq("one")
+      expect(Rhoella.plural_category("1", "en-US", :ordinal)).to eq("one")
+    end
+
+    it "tries the RULES override under the full locale before the language" do
+      stub_const("Rhoella::PluralRules::RULES", { "pt-PT" => { "one" => "n = 5" } })
+      expect(Rhoella.plural_category(5, "pt-PT")).to eq("one")
+      expect(Rhoella.plural_category(5, "pt")).to eq("other")
+    end
   end
 end
