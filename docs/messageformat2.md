@@ -177,7 +177,14 @@ directionality matters.
   functions `:test:function`/`:test:select`/`:test:format` are provided
   by the runner): **462 / 462 cases** (259 string assertions, 20 parts
   assertions, 462 error assertions). The report is
-  `docs/messageformat2-conformance.md`. The suite is vendored at
+  `docs/messageformat2-conformance.md`, and its machine-readable form is
+  `docs/messageformat2-conformance.json` (schema
+  `rhoella-mf2-conformance/1`: per-test pass/fail, per file, per leg and
+  the totals — deterministic; `ruby tools/mf2_conformance.rb --json`
+  prints it and `--check` regenerates it and requires the committed file
+  byte-identical, a CI gate). `docs/mf2-migration.md` is the adoption
+  and migration guide (what MF2 is, where the ecosystem stands, ICU MF1
+  and Fluent mappings). The suite is vendored at
   `testsuite/mf2/` (the 16 files byte for byte with a commit+sha256
   manifest, `tools/vendor_mf2_suite.rb` re-vendors and `--check`
   verifies; the rhoella-testsuite snapshot v0.1.18 carries the same copy

@@ -266,8 +266,10 @@ Unicode MessageFormat 2 sits **beside** the Fluent engine — its own
 parser, evaluator and default function registry, the full specification
 (`unicode-org/message-format-wg` at the conformance-suite commit
 `f7de92a0593b`): **462 of 462 cases of the official suite pass**
-(`docs/messageformat2-conformance.md`; `docs/messageformat2.md` is the
-contract).
+(`docs/messageformat2-conformance.md`; the machine-readable report is
+`docs/messageformat2-conformance.json`, regenerated and byte-checked in
+CI; `docs/messageformat2.md` is the contract, `docs/mf2-migration.md`
+the adoption and migration guide).
 
     Rhoella.mf2_format("hello {world}")
     #=> "hello \u2068world\u2069"      (the Default Bidi Strategy)

@@ -10,13 +10,14 @@
 # :test:format — test/README.md) live here, not in the library.
 # The report pins the suite commit so the score is reproducible.
 #
-#   ruby tools/mf2_conformance.rb                     # writes docs/messageformat2-conformance.md
-#   ruby tools/mf2_conformance.rb /tmp/report.md      # ... elsewhere
+#   ruby tools/mf2_conformance.rb                     # writes docs/messageformat2-conformance.md and .json
+#   ruby tools/mf2_conformance.rb --json [OUT]        # the deterministic machine-readable report
+#   ruby tools/mf2_conformance.rb --check             # regenerate and require the committed JSON unchanged
 #   ruby tools/mf2_conformance.rb /tmp/report.md /tmp/score.json
 #
-# The suite is fetched at SUITE_COMMIT into RHOELLA_MF2_SUITE_DIR (default:
-# the tmpdir) and cached; nothing is vendored. The reference engine is the
-# arbiter (RHOELLA_ENGINE=ruby), as for the vectors.
+# The suite is VENDORED at testsuite/mf2/ (commit + sha256 manifest); a
+# new suite commit is a new score. The reference engine is the arbiter
+# (RHOELLA_ENGINE=ruby), as for the vectors.
 
 ENV["RHOELLA_ENGINE"] = "ruby"
 
@@ -310,7 +311,7 @@ def run_case(test, defaults)
   result
 end
 
-report_path, json_path = ARGV
+# ---- running --------------------------------------------------------------
 
 files = SUITE_FILES.map do |file|
   data = JSON.parse(fetch(file))
@@ -319,17 +320,20 @@ files = SUITE_FILES.map do |file|
   { file: file, scenario: data["scenario"], cases: cases }
 end
 
+# The tally shape, nested (deterministic JSON):
+# { "cases", "pass", "fail", "string" => {"cases", "pass"},
+#   "parts" => {"cases", "pass"}, "errors" => {"cases", "pass"} }
 tally = lambda do |cases|
   strings = cases.select { |c| c[:assertions].key?(:string) }
   parts_cases = cases.select { |c| c[:assertions].key?(:parts) }
+  pass = cases.count { |c| c[:pass] }
   {
-    "total" => cases.size,
-    "pass" => cases.count { |c| c[:pass] },
-    "string cases" => strings.size,
-    "string pass" => strings.count { |c| c[:assertions][:string] },
-    "parts cases" => parts_cases.size,
-    "parts pass" => parts_cases.count { |c| c[:assertions][:parts] },
-    "error pass" => cases.count { |c| c[:assertions][:errors] }
+    "cases" => cases.size,
+    "pass" => pass,
+    "fail" => cases.size - pass,
+    "string" => { "cases" => strings.size, "pass" => strings.count { |c| c[:assertions][:string] } },
+    "parts" => { "cases" => parts_cases.size, "pass" => parts_cases.count { |c| c[:assertions][:parts] } },
+    "errors" => { "cases" => cases.size, "pass" => cases.count { |c| c[:assertions][:errors] } }
   }
 end
 
@@ -337,45 +341,112 @@ all = files.flat_map { |f| f[:cases] }
 totals = tally.call(all)
 failures = all.reject { |c| c[:pass] }
 
-score = {
-  "suite" => { "repo" => SUITE_REPO, "commit" => SUITE_COMMIT, "files" => SUITE_FILES.size,
-               "tests" => totals["total"], "fetched_at" => Time.now.utc.iso8601 },
-  "rhoella" => Rhoella::VERSION,
+# The machine-readable report (rhoella/rhoella#463): deterministic — no
+# timestamp, no version — so CI can regenerate it and require the
+# committed docs/messageformat2-conformance.json byte-identical
+# (`--check`). Per-test pass/fail, per-file and per-leg.
+report = {
+  "schema" => "rhoella-mf2-conformance/1",
+  "suite" => {
+    "name" => "Unicode MessageFormat 2 conformance suite",
+    "repo" => SUITE_REPO,
+    "commit" => SUITE_COMMIT,
+    "files" => SUITE_FILES.size,
+    "cases" => totals["cases"],
+    "vendored" => "testsuite/mf2",
+    "manifest" => "testsuite/mf2/manifest.json"
+  },
+  "implementation" => { "name" => "rhoella", "leg" => "ruby", "engine" => "reference",
+                        "runner" => "tools/mf2_conformance.rb" },
   "totals" => totals,
   "files" => files.map { |f| { "file" => f[:file], "scenario" => f[:scenario] }.merge(tally.call(f[:cases])) },
+  "cases" => files.flat_map do |f|
+    f[:cases].each_with_index.map do |c, index|
+      {
+        "file" => f[:file],
+        "index" => index,
+        "description" => c[:description],
+        "src" => c[:src],
+        "pass" => c[:pass],
+        "assertions" => {
+          "string" => c[:assertions].key?(:string) ? c[:assertions][:string] : nil,
+          "parts" => c[:assertions].key?(:parts) ? c[:assertions][:parts] : nil,
+          "errors" => c[:assertions][:errors]
+        }
+      }
+    end
+  end,
   "failures" => failures.map do |c|
     { "src" => c[:src], "description" => c[:description], "failures" => c[:failures] }
-  end
+  end,
+  "legs" => [
+    { "leg" => "ruby", "repo" => "rhoella/rhoella", "runner" => "tools/mf2_conformance.rb",
+      "engine" => "reference", "computed" => true,
+      "cases" => totals["cases"], "pass" => totals["pass"] },
+    { "leg" => "rust", "repo" => "rhoella/rhoella-rs", "runner" => "tests/mf2_suite.rs",
+      "engine" => "core", "computed" => false, "suite" => "testsuite/mf2" },
+    { "leg" => "typescript", "repo" => "rhoella/rhoella-ts", "runner" => "test_mf2_suite.ts",
+      "engine" => "pure", "computed" => false, "suite" => "testsuite/mf2" },
+    { "leg" => "python", "repo" => "rhoella/rhoella-py", "runner" => "test_mf2_suite.py",
+      "engine" => "pure", "computed" => false, "suite" => "testsuite/mf2" }
+  ],
+  "legs_note" => "This report is computed by the Ruby reference over the vendored, manifest-sealed " \
+                 "testsuite/mf2. The Rust, TypeScript and Python legs run the same suite through their " \
+                 "own runners (tests/mf2_suite.rs, test_mf2_suite.ts, test_mf2_suite.py), each gating " \
+                 "462/462 in its CI."
 }
-File.write(json_path, JSON.pretty_generate(score)) if json_path
+# Ruby's json gem before 2.7 pretty-prints an empty array/hash across three
+# lines (`[\n\n  ]`); newer versions print `[]` / `{}`. Canonicalise so the
+# report is byte-identical on every supported Ruby — the CI --check gate
+# runs on the whole version matrix.
+def canonical_pretty(obj)
+  JSON.pretty_generate(obj)
+      .gsub(/\[\n\s*\n\s*\]/, "[]")
+      .gsub(/\{\n\s*\n\s*\}/, "{}")
+end
+
+json_text = "#{canonical_pretty(report)}\n"
 
 pct = ->(num, den) { den.zero? ? "—" : format("%.1f%%", 100.0 * num / den) }
+today = Time.now.utc.iso8601[0, 10]
 lines = []
 lines << "# MessageFormat 2 conformance — the official suite"
 lines << ""
 lines << "The Unicode MessageFormat 2 conformance suite ([#{SUITE_REPO}](https://github.com/#{SUITE_REPO})"
-lines << "at commit `#{SUITE_COMMIT[0, 12]}` — #{SUITE_FILES.size} files, #{totals['total']} cases) run through"
+lines << "at commit `#{SUITE_COMMIT[0, 12]}` — #{SUITE_FILES.size} files, #{totals['cases']} cases) run through"
 lines << "`Rhoella.mf2_format` and `Rhoella.mf2_format_parts` on the Ruby reference engine, rhoella #{Rhoella::VERSION},"
-lines << "#{score['suite']['fetched_at'][0, 10]}. Every case runs with the suite's own assertions: the formatted"
+lines << "#{today}. Every case runs with the suite's own assertions: the formatted"
 lines << "string (`exp`), the structured parts (`expParts`), and the emitted errors in order (`expErrors` — and"
 lines << "none when the suite expects none). The suite's test-only functions (`:test:function`, `:test:select`,"
 lines << "`:test:format`) are provided by the runner, not the library."
+lines << ""
+lines << "The machine-readable report beside this page is `docs/messageformat2-conformance.json`"
+lines << "(schema `rhoella-mf2-conformance/1`): per-test pass/fail, per file, per leg, and the totals — deterministic,"
+lines << "so CI regenerates it and requires the committed file byte-identical (`--check`)."
 lines << ""
 lines << "## The score"
 lines << ""
 lines << "| measure | cases |"
 lines << "|---|---|"
-lines << "| suite cases — pass | **#{totals['pass']} / #{totals['total']} (#{pct.call(totals['pass'], totals['total'])})** |"
-lines << "| string assertions (`exp`) — pass | #{totals['string pass']} / #{totals['string cases']} |"
-lines << "| parts assertions (`expParts`) — pass | #{totals['parts pass']} / #{totals['parts cases']} |"
-lines << "| error assertions (`expErrors`, in order) — pass | #{totals['error pass']} / #{totals['total']} |"
+lines << "| suite cases — pass | **#{totals['pass']} / #{totals['cases']} (#{pct.call(totals['pass'], totals['cases'])})** |"
+lines << "| string assertions (`exp`) — pass | #{totals['string']['pass']} / #{totals['string']['cases']} |"
+lines << "| parts assertions (`expParts`) — pass | #{totals['parts']['pass']} / #{totals['parts']['cases']} |"
+lines << "| error assertions (`expErrors`, in order) — pass | #{totals['errors']['pass']} / #{totals['errors']['cases']} |"
 lines << ""
 lines << "## Per file"
 lines << ""
 lines << "| file | scenario | cases | pass | string pass | parts pass | error pass |"
 lines << "|---|---|---|---|---|---|---|"
-score["files"].each do |f|
-  lines << "| `#{f['file']}` | #{f['scenario']} | #{f['total']} | #{f['pass']} | #{f['string pass']}/#{f['string cases']} | #{f['parts pass']}/#{f['parts cases']} | #{f['error pass']} |"
+report["files"].each do |f|
+  lines << "| `#{f['file']}` | #{f['scenario']} | #{f['cases']} | #{f['pass']} | #{f['string']['pass']}/#{f['string']['cases']} | #{f['parts']['pass']}/#{f['parts']['cases']} | #{f['errors']['pass']} |"
+end
+lines << ""
+lines << "## Per leg"
+lines << ""
+lines << "| leg | runner | suite |"
+lines << "|---|---|---|"
+report["legs"].each do |leg|
+  lines << "| #{leg['leg']} | `#{leg['runner']}` (#{leg['repo']}) | #{leg['computed'] ? "computed by this report — #{leg['pass']}/#{leg['cases']}" : 'testsuite/mf2 — run by that leg’s CI'} |"
 end
 lines << ""
 lines << "## The failures"
@@ -398,14 +469,55 @@ lines << ""
 lines << "## Reproduce"
 lines << ""
 lines << "```sh"
-lines << "ruby tools/mf2_conformance.rb                      # rewrites docs/messageformat2-conformance.md"
-lines << "ruby tools/mf2_conformance.rb /tmp/report.md /tmp/score.json   # the machine-readable score beside it"
+lines << "ruby tools/mf2_conformance.rb              # rewrites docs/messageformat2-conformance.md and .json"
+lines << "ruby tools/mf2_conformance.rb --json       # prints the deterministic JSON report"
+lines << "ruby tools/mf2_conformance.rb --check      # regenerate and require the committed JSON unchanged"
+lines << "ruby tools/mf2_conformance.rb /tmp/report.md /tmp/score.json   # the report and score elsewhere"
 lines << "```"
 lines << ""
 lines << "The suite is vendored at `testsuite/mf2/` (every read seal-verified against its `manifest.json`);"
 lines << "`ruby tools/vendor_mf2_suite.rb` re-vendors at `SUITE_COMMIT` — a new suite commit is a new score."
 lines << ""
+md_text = lines.join("\n")
 
-FileUtils.mkdir_p(File.dirname(report_path || "docs/messageformat2-conformance.md"))
-File.write(report_path || "docs/messageformat2-conformance.md", lines.join("\n"))
-puts lines.join("\n")
+DEFAULT_REPORT = "docs/messageformat2-conformance.md"
+DEFAULT_JSON = "docs/messageformat2-conformance.json"
+
+args = ARGV.dup
+case args.first
+when "--json"
+  out = args[1] && !args[1].start_with?("-") ? args[1] : nil
+  if out
+    File.write(out, json_text)
+    puts "mf2 conformance: #{totals['pass']}/#{totals['cases']} -> #{out}"
+  else
+    print json_text
+  end
+when "--check"
+  unless File.exist?(DEFAULT_JSON)
+    warn "mf2 conformance: #{DEFAULT_JSON} is missing — run ruby tools/mf2_conformance.rb"
+    exit 1
+  end
+  committed = File.read(DEFAULT_JSON)
+  if committed == json_text
+    puts "mf2 conformance: #{DEFAULT_JSON} matches (#{totals['pass']}/#{totals['cases']})"
+  else
+    warn "mf2 conformance: #{DEFAULT_JSON} is stale — run ruby tools/mf2_conformance.rb"
+    require "tempfile"
+    Tempfile.create("mf2-conformance") do |f|
+      f.write(json_text)
+      f.flush
+      system("diff", "-u", DEFAULT_JSON, f.path)
+    end
+    exit 1
+  end
+else
+  report_path, json_path = args
+  report_path ||= DEFAULT_REPORT
+  json_path ||= DEFAULT_JSON
+  FileUtils.mkdir_p(File.dirname(report_path))
+  FileUtils.mkdir_p(File.dirname(json_path))
+  File.write(report_path, md_text)
+  File.write(json_path, json_text)
+  puts md_text
+end
