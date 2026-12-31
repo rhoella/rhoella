@@ -1,14 +1,25 @@
 # The `rhoella` Command Line
 
-The `rhoella` executable (`exe/rhoella`, `Rhoella::CLI`) ships with the gem:
-catalog lint, cross-reference validation over FTL resources, and the
-sealed-package checks. The engine boundary holds: `lint` / `validate` never
-render — a formatter is a CST concern, not part of this surface.
+The `rhoella` command line has one contract and two distributions:
+
+* the Ruby gem's executable (`exe/rhoella`, `Rhoella::CLI`) — `lint`,
+  `validate`, `cldr verify`, `cldr locales`, `doctor`;
+* the standalone Rust binary (`rhoella-rs`, `src/bin/rhoella.rs`) — the
+  same commands with identical output lines and exit codes, plus the
+  canonical formatter `fmt` and the catalog stub `extract`. It needs no
+  Ruby host: `cargo install rhoella` builds it, and every
+  rhoella-rs GitHub Release carries per-platform archives
+  (`rhoella-<version>-<target>.tar.gz` for linux x86_64/aarch64
+  gnu+musl, macOS x86_64/aarch64, Windows x86_64/aarch64, each with a
+  `.sha256` beside it and a combined `SHA256SUMS`).
+
+The engine boundary holds: `lint` / `validate` never render.
 
     Usage: rhoella <command> [options] [files...]
 
-Exit codes: `0` success; `1` findings (lint/validate errors, failed seal);
-`2` usage errors (unknown command, missing file).
+Exit codes: `0` success; `1` findings (lint/validate errors, failed seal,
+files a `fmt --check` would change); `2` usage errors (unknown command,
+missing file).
 
 ## Commands
 
@@ -26,6 +37,43 @@ to point at one) — select keys against the CLDR plural categories. Prints the
 findings, then `validate: N file(s), M message(s), K error(s)`. Exit 1 on
 errors.
 
+### `fmt [--check] [--stdin] FILE...` *(standalone binary)*
+
+Canonical pretty-printing of FTL resources — semantics-preserving and
+idempotent. `rhoella fmt FILE...` rewrites the files in place; `--check` prints
+each file that would change and exits 1 when any would; `--stdin` reads the
+source from standard input and writes the canonical form to standard output
+(`--check --stdin` exits 1 when the input is not canonical).
+
+The canonical form: LF line endings and one trailing newline; `id = value`
+with one space either side of `=`; attributes as `    .name = value` at a
+four-space indent; runs of blank lines between entries collapse to one
+(leading/trailing blank lines drop); placeables `{ $var }`, `{ msg.attr }`,
+`{ -term(K: v) }`; selects laid out multiline with the arms indented four
+spaces and the default arm marked `*`:
+
+    count = { $n ->
+        [one] One item
+       *[other] { $n } items
+    }
+
+Pattern text is never reflowed — continuation-line indentation is part of the
+Fluent value — and literals are re-emitted as `{"..."}` with `\\`, `\"` and
+control characters escaped. Every formatted message is re-parsed and compared
+with the original message tree before it is accepted, so the formatter never
+changes semantics; a value whose canonical layout would not re-parse to the
+same tree keeps the next-line dedent form (`key =` followed by indented lines)
+or its original block. Files with parse errors are refused with the parser
+diagnostics on standard error and are not rewritten.
+
+### `extract FILE...` *(standalone binary)*
+
+Emits a JSON catalog stub on standard output: per file, per message — `id`
+(terms keep their leading `-`), `attributes` (source order), `variables` (the
+`$var` names the message uses, first occurrence order) and `references` (the
+message and term ids it references). Diagnostics for a broken file go to
+standard error; the valid messages are still emitted.
+
 ### `cldr verify [PATH]`
 
 Verifies the sealed CLDR data package: every artifact's SHA-256 seal against
@@ -36,6 +84,15 @@ on a mismatch or a path that carries no manifest.
 
 Lists the sealed package's locales (space-separated).
 
+### `doctor [--cldr PATH]` *(the standalone binary accepts `--cldr PATH`)*
+
+Prints the engine and package diagnostics: the version, the engine and
+platform (the standalone binary reports `engine: rust (rhoella-rs core)` and
+`platform: os/arch`; the gem also prints the Ruby version and the native
+extension's build info), the resolved CLDR package directory and the seal
+check (`seal: verified (<release>, <N> locales)`, or `seal: FAILED — <reason>`
+and exit 1; `cldr package: none (…)` when no package is configured).
+
 ### `version`, `help`
 
 `rhoella version` prints `rhoella <VERSION>`; `rhoella help` prints the usage
@@ -45,5 +102,6 @@ above. `--version` / `-v` and `--help` / `-h` are accepted.
 
 When `PATH` is omitted, the package resolves through the normal loader order:
 an explicit path set by the caller, the installed `rhoella-cldr` gem, then
+`RHOELLA_CLDR_DATA`. The standalone binary resolves `--cldr PATH`, then
 `RHOELLA_CLDR_DATA`. A `PATH` argument must carry `manifest.json` (a sealed
 package).
