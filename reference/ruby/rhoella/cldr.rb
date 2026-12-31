@@ -1017,6 +1017,23 @@ module Rhoella
         record && record["SentenceBreak"] && record["SentenceBreak"]["standard"]
       end
 
+      # The CLDR segmentation rule chains (rhoella/rhoella#442): the
+      # baked segmentation-rules.json artifact — the root rulesets
+      # (grapheme, word, sentence, line: variables and ordered rules in
+      # CLDR source order) and the per-locale override sections. The
+      # Segmentation engine compiles it.
+      def segmentation_rules
+        load_artifact("segmentation-rules.json")
+      end
+
+      # The Unicode property tables the segmentation rules match on
+      # (rhoella/rhoella#442): the baked unicode-properties.json
+      # artifact (UCD 18.0.0: the 18 properties as sorted [lo, hi]
+      # ranges with their alias tables).
+      def unicode_properties
+        load_artifact("unicode-properties.json")
+      end
+
       # The unit's grammatical gender (rhoella/rhoella#250): the
       # per-unit gender of the form's entry — masculine / feminine /
       # neuter / common / ... — or nil when the locale/unit carries

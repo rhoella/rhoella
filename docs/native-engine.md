@@ -205,7 +205,7 @@ is unchanged.
 - A worker spawned after the host configured its paths needs no publish call; when
   no package resolves anywhere it raises the named missing-package `CldrError`.
   `spec/ractor_conformance_spec.rb` (rhoella/rhoella#362, #371, #372, #373): the full
-  133-probe surface sweep (`spec/support/ractor_probes.rb`) inside `Ractor.new` of a
+  144-probe surface sweep (`spec/support/ractor_probes.rb`) inside `Ractor.new` of a
   FRESH process whose main Ractor never called a surface, equal to a main-Ractor run of
   the same sweep; the load-time eager loading (only the CLI autoload stays pending);
   the main-only configuration guard (a worker's `data_path=` raises and the main Ractor

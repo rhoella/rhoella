@@ -476,6 +476,12 @@ module Rhoella
   # punctuation algorithm: a renderer reads the profile and owns the text.
   autoload :Punctuation, "rhoella/punctuation"
 
+  # Unicode text segmentation (rhoella/rhoella#442): the UAX #29
+  # grapheme-cluster, word and sentence boundaries and the UAX #14
+  # line-break opportunities over the sealed CLDR rule chains
+  # (rhoella-cldr segmentation-rules.json + unicode-properties.json).
+  autoload :Segmentation, "rhoella/segmentation"
+
   # The Rust-core binding (magnus, the owner ruling 2026-12-05): the
   # engine when the extension is installed; RHOELLA_ENGINE=ruby forces
   # the reference above (the conformance-vector generator does).
@@ -517,9 +523,9 @@ module Rhoella
   # The constants a worker Ractor may reach through the public API.
   # CLI is left out: optparse stays lazy and the command line is a
   # process-entry surface, not a worker API.
-  RACTOR_EAGER_CONSTANTS = %i[Cldr Rbnf PluralRules Collation Punctuation Native
-                              VERSION Data Context MF2 NumberFormat DateFormat CST
-                              Record].freeze
+  RACTOR_EAGER_CONSTANTS = %i[Cldr Rbnf PluralRules Collation Punctuation
+                              Segmentation Native VERSION Data Context MF2
+                              NumberFormat DateFormat CST Record].freeze
 
   # Force every lazily loaded public-API constant in the main Ractor —
   # the "global read-only content" half of the Context architecture is
@@ -1241,6 +1247,45 @@ module Rhoella
     return Native.sentence_suppressions(locale) if Native.active?
 
     Cldr.sentence_suppressions(locale)
+  end
+
+  # The UAX #29 extended grapheme-cluster boundaries of text
+  # (rhoella/rhoella#442), as Unicode code point offsets into the text
+  # (an astral character counts as one; text[0...offset] slices at a
+  # boundary), always including 0 and the text length — [0] for the
+  # empty text. `locale:` selects a baked CLDR locale rule override
+  # through the subtag ladder (the ja word and line rules, the zh /
+  # zh-Hant line rules, ...); nil (the default) evaluates the root
+  # ruleset, as does a locale with no override.
+  def self.grapheme_boundaries(text, locale: nil)
+    Segmentation.boundaries(:grapheme, text, locale: locale)
+  end
+
+  # The UAX #29 word boundaries of text, as code point offsets.
+  def self.word_boundaries(text, locale: nil)
+    Segmentation.boundaries(:word, text, locale: locale)
+  end
+
+  # The UAX #29 sentence boundaries of text, as code point offsets.
+  # The CLDR abbreviation suppressions (sentence_suppressions) are a
+  # separate vocabulary the caller applies.
+  def self.sentence_boundaries(text, locale: nil)
+    Segmentation.boundaries(:sentence, text, locale: locale)
+  end
+
+  # The UAX #14 line-break opportunities of text, as code point
+  # offsets (including the implicit start and end breaks). Mandatory
+  # breaks (after BK, CR, LF and NL) are included among the
+  # opportunities.
+  def self.line_break_opportunities(text, locale: nil)
+    Segmentation.boundaries(:line, text, locale: locale)
+  end
+
+  # The segments of text cut at its boundaries: the substrings between
+  # consecutive offsets of the kind's boundary list. kind is :grapheme,
+  # :word, :sentence or :line (strings accepted).
+  def self.segment(text, kind, locale: nil)
+    Segmentation.segments(kind, text, locale: locale)
   end
 
   # The unit's grammatical gender (rhoella#250).
