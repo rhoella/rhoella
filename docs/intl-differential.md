@@ -54,7 +54,7 @@ pinned bake CLDR **49.1.0** (rhoella-cldr 0.2.49, `vendor/cldr`);
 ```
 intl-differential gate: Node v24.24.0 ICU 78.3 CLDR 48.0 (pinned bake CLDR 49.1.0); 96 locales
 
-== plural gate: 58560 cases over 96 locales — pass 57859, diff 701 (drift 483, boundary 0, finding 218, UNDOCUMENTED 0)
+== plural gate: 58560 cases over 96 locales — pass 58064, diff 496 (drift 496, boundary 0, finding 0, UNDOCUMENTED 0)
 == number gate: 9984 cases over 96 locales — pass 9747, diff 237 (drift 237, boundary 0, finding 0, UNDOCUMENTED 0)
 == date gate: 6058 cases over 96 locales (97 lookup misses) — pass 5201, diff 857 (drift 723, boundary 134, finding 0, UNDOCUMENTED 0)
 GATE[intl-differential]: PASS
@@ -71,9 +71,9 @@ answers. The ruling `kind`s:
   package carries wide-only day periods and format-context names, a
   nil lookup miss, TR35 rule selection).
 - **finding** — a documented divergence of the Ruby reference engine
-  from TR35/ICU. Real, observed, and recorded — open for the owner
-  (a semantic change lands in all four legs at once, so this PR does
-  not change the engine).
+  from TR35/ICU. Real, observed, and recorded. None is open: the three
+  `#455` PluralRules findings were fixed in rhoella/rhoella#462 (see
+  "Fixed findings" below), so `INTL_GATE_STRICT=1` passes.
 
 ## What the gates compare
 
@@ -203,14 +203,11 @@ Observed counts, Node v24.24.0 / ICU 78.3 (CLDR 48.0), 2026-12-31:
 
 | ruling | kind | gate | diffs | scope |
 |---|---|---|---:|---|
-| `plural-drift-es-ordinal` | drift | plural | 276 | es + 5 regional variants, ordinal: CLDR 49 adds the `one` category (`n % 10 = 1,3`) |
+| `plural-drift-es-ordinal` | drift | plural | 288 | es + 5 regional variants, ordinal: CLDR 49 adds the `one` category (`n % 10 = 1,3`) |
 | `plural-drift-af-ordinal` | drift | plural | 64 | af ordinal: CLDR 49 adds `few` (`i % 100 = 2..19`) |
 | `plural-drift-bg-ordinal` | drift | plural | 114 | bg ordinal: CLDR 49 adds `one`/`two`/`few` |
 | `plural-drift-gl-cardinal-many` | drift | plural | 8 | gl cardinal: CLDR 49 adds `many` |
-| `plural-drift-vi-cardinal-one` | drift | plural | 21 | vi cardinal: CLDR 49 adds `one` (`i = 0 or n = 1`) |
-| `plural-finding-signed-n-operand` | finding | plural | 134 | negative numbers: our operand `n` keeps its sign; TR35 n = \|value\| |
-| `plural-finding-integer-ranges` | finding | plural | 47 | decimal samples (be lt ar mt ga lv): our `a..b` ranges match continuously over rationals |
-| `plural-finding-pt-pt-locale-collapse` | finding | plural | 37 | pt-PT: the engine collapses to the `pt` table, discarding the package's pt-PT table |
+| `plural-drift-vi-cardinal-one` | drift | plural | 22 | vi cardinal: CLDR 49 adds `one` (`i = 0 or n = 1`) |
 | `number-drift-cldr49-chf-narrow` | drift | number | 96 | every locale, CHF narrow symbol `Fr.` vs ICU `CHF` |
 | `number-drift-icu-sr-cyrl-me-names` | drift | number | 14 | sr-Cyrl-ME currency names: ICU answers Latin (`sr-Latn-ME`) names |
 | `number-drift-icu-en-150-eur-position` | drift | number | 2 | en-150 EUR prefix in ICU, CLDR 49.1 pattern is suffix |
@@ -234,42 +231,35 @@ Observed counts, Node v24.24.0 / ICU 78.3 (CLDR 48.0), 2026-12-31:
 | `date-boundary-standalone-context` | boundary | date | 21 | ledger: `L*`/`c*` tokens read the format-context names (de lv el ru ca cs sk bo az fi) |
 | `date-boundary-zone-name-missing` | boundary | date | 2 | ledger: bo, mt carry no Etc/UTC long name (nil); ICU falls back to `GMT+00:00` |
 
-### Findings (open engine divergences)
+### Fixed findings (rhoella/rhoella#462)
 
-The three `finding` rulings are real divergences of the Ruby reference
-(`reference/ruby/rhoella/plural_rules.rb`) from TR35 and ICU. Each
-finding's gate predicate is exact: the gate re-evaluates the rule with
-only that one semantic flipped and requires it to equal ICU's answer —
-so the 218 diffs are explained by these three mechanisms and nothing
-else. They are documented here; fixing them changes the reference
-semantics and therefore all four legs and the testsuite vectors
-together, which is out of scope for this gate PR.
+The three PluralRules findings recorded against the reference
+(`reference/ruby/rhoella/plural_rules.rb`) were fixed in rhoella/rhoella#462
+(the #455 audit) and are replayed by every leg:
 
-1. **`operands_for` keeps the sign in `n`.** `Rational(match[0])` keeps
-   the leading `-`, so `n` is negative for a negative input while
-   docs/number-format.md's operand table defines `n` as the *absolute
-   value* (TR35). Rules on `n` (`en` ordinal `n % 10 = 1 …`, `es`
-   cardinal `n = 1`, `ar`, `vi`, `mt`, …) then misclassify negatives:
-   `Rhoella.plural_category("-1", "en", :ordinal)` is `"other"` while
-   `Intl.PluralRules("en", {type: "ordinal"}).select(-1)` is `"one"`
-   and `Rhoella.plural_category("1", "en", :ordinal)` is `"one"`.
-2. **`a..b` ranges match continuously over Rationals.**
-   `relation_match?` tests `value >= bound.begin && value <= bound.end`
-   on the operand Rational, so `n % 100 = 3..10` matches `n = 3.5`.
-   TR35's value lists are integers / integer ranges and ICU treats
-   `3.5` as outside `3..10`: `Rhoella.plural_category("2.1", "be")` is
-   `"few"` (`few: n % 10 = 2..4`) while `Intl.PluralRules("be").select(2.1)`
-   is `"other"`.
-3. **The locale collapses to its language subtag.**
-   `PluralRules.category` looks the table up with `language(locale)`
-   (`"pt-PT"` → `"pt"`), discarding the package's own `pt-PT` record
-   (`one: i = 1 and v = 0`) in favour of `pt`'s (`one: i = 0..1`):
-   `Rhoella.plural_category("0", "pt-PT")` is `"one"` while
-   `Rhoella::Cldr.plural_rules("pt-PT")["one"]` is `"i = 1 and v = 0"`
-   and `Intl.PluralRules("pt-PT").select(0)` is `"other"`.
+1. **`operands_for` discards the sign** (TR35: every operand is a
+   magnitude, `n = |x|`): en ordinal `-1` is `one`, `-2` `two`, `-3` `few`;
+   ar cardinal `-3` is `few`.
+2. **`a..b` ranges match integer-valued operands only** (TR35 value lists
+   are integers): `n % 100 = 3..10` no longer matches `n = 3.5` (be, lt,
+   ar, mt, ga, lv) and `n = 0..1` no longer matches `n = 0.5` (ak, pa,
+   ti, …).
+3. **The full locale goes through the CLDR subtag ladder**
+   (`Cldr.plural_rules(locale, type:)`): the package's own `pt-PT` table
+   (`one: i = 1 and v = 0`) wins over `pt`'s (`i = 0..1`); a region
+   without a table falls back to its language.
 
-`INTL_GATE_STRICT=1` makes the gate exit 1 while any finding is
-unfixed.
+Before the fix the plural gate read 57,859 pass / 701 diff (483 drift,
+218 finding). After it: **58,064 pass / 496 diff — all 496 drift, 0
+finding, 0 undocumented**; `INTL_GATE_STRICT=1` exits 0. 205 of the 218
+finding diffs now agree with ICU; the other 13 are negative numbers in
+es ordinal and vi cardinal, where ICU 78 (CLDR 48.0) has no CLDR 49
+category at all — they join the `plural-drift-es-ordinal` (276 → 288)
+and `plural-drift-vi-cardinal-one` (21 → 22) rulings. The affected
+family oracle is `plural-ranges-oracle.json` (two number rows: be
+`1.5..2.5` few → other, lt `1.5..2.5` few → many; the units, currency,
+date-fields, extensions, mixed-units, rbnf, mf2 and fluent-function
+oracles are unchanged).
 
 ### Drift and boundary notes
 

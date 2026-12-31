@@ -12,7 +12,7 @@
   "kinds": {
     "drift": "the pinned CLDR bake (49.1.0) differs from the CLDR release the oracle's ICU bundles (CLDR 48.0 on Node 24.24.0 / ICU 78.3)",
     "boundary": "rhoella's boundary: the package carries config, not a formatter (wide-only dayPeriods, format-context names, nil lookup misses, TR35 at-point selection)",
-    "finding": "a documented divergence of the Ruby reference engine from TR35/ICU; real and observed — INTL_GATE_STRICT=1 fails on these"
+    "finding": "a documented divergence of the Ruby reference engine from TR35/ICU; INTL_GATE_STRICT=1 fails on any — none is open (the three #455 PluralRules findings — signed n, continuous ranges, pt-PT collapse — were fixed in rhoella/rhoella#462)"
   },
   "rulings": [
     {
@@ -139,74 +139,6 @@
       "example": {
         "aspect": "select",
         "locale": "vi",
-        "key": "0",
-        "sub": "cardinal",
-        "ours": "one",
-        "theirs": "other"
-      }
-    },
-    {
-      "id": "plural-finding-signed-n-operand",
-      "gate": "plural",
-      "kind": "finding",
-      "aspects": [
-        "select"
-      ],
-      "locales": "*",
-      "causes": [
-        "plural_abs_agrees"
-      ],
-      "summary": "FINDING: PluralRules.operands_for keeps the sign in the operand n (Rational(match[0]) with the leading '-'), so a rule on n (en ordinal, es/ar cardinal, ...) misclassifies negative numbers; TR35 defines n as the absolute value and ICU selects on |n|. The gate confirms every matched diff is exactly the sign: plural_category(abs(number)) equals ICU's category.",
-      "evidence": "reference/ruby/rhoella/plural_rules.rb operands_for: \"n\" => Rational(match[0]) (signed); docs/number-format.md operands table: 'n | absolute value'; Rhoella.plural_category('-1','en',:ordinal) = 'other' while Intl.PluralRules('en',{type:'ordinal'}).select(-1) = 'one' and Rhoella.plural_category('1','en',:ordinal) = 'one'.",
-      "example": {
-        "aspect": "select",
-        "locale": "en",
-        "key": "-1",
-        "sub": "ordinal",
-        "ours": "other",
-        "theirs": "one"
-      }
-    },
-    {
-      "id": "plural-finding-integer-ranges",
-      "gate": "plural",
-      "kind": "finding",
-      "aspects": [
-        "select"
-      ],
-      "locales": "*",
-      "causes": [
-        "plural_integer_ranges_agree"
-      ],
-      "summary": "FINDING: PluralRules.range_list/relation_match? compare a 'a..b' range continuously over Rationals, so n % 100 = 3..10 matches n = 3.5; TR35's value lists are integers / integer ranges and ICU treats 3.5 as outside 3..10 (be, lt, ar, mt, ga, lv decimal samples). The gate confirms every matched diff is explained by integer-only ranges.",
-      "evidence": "reference/ruby/rhoella/plural_rules.rb relation_match?: value >= bound.begin && value <= bound.end on Rational values; docs/number-format.md rule grammar 'value := range_list'; Intl.PluralRules('be').select(2.1) = 'other' while Rhoella.plural_category('2.1','be') = 'few' (few: n % 10 = 2..4).",
-      "example": {
-        "aspect": "select",
-        "locale": "ar",
-        "key": "3.5",
-        "sub": "cardinal",
-        "ours": "few",
-        "theirs": "other"
-      }
-    },
-    {
-      "id": "plural-finding-pt-pt-locale-collapse",
-      "gate": "plural",
-      "kind": "finding",
-      "aspects": [
-        "select"
-      ],
-      "locales": [
-        "pt-PT"
-      ],
-      "causes": [
-        "plural_locale_table_agrees"
-      ],
-      "summary": "FINDING: PluralRules.category collapses the locale to its language subtag (language(locale)) before the table lookup, so pt-PT evaluates the pt table ('one: i = 0..1') instead of the package's own pt-PT table ('one: i = 1 and v = 0'); the gate confirms ICU agrees with the full-locale table for every matched diff.",
-      "evidence": "reference/ruby/rhoella/plural_rules.rb category: Cldr.plural_rules(language(locale), type: type); vendor/cldr/plural-rules.json cardinal carries a distinct 'pt-PT' record; Rhoella::Cldr.plural_rules('pt-PT')['one'] = 'i = 1 and v = 0' while Rhoella.plural_category('0','pt-PT') = 'one' and Intl.PluralRules('pt-PT').select(0) = 'other'.",
-      "example": {
-        "aspect": "select",
-        "locale": "pt-PT",
         "key": "0",
         "sub": "cardinal",
         "ours": "one",

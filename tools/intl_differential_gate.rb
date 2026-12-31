@@ -26,7 +26,9 @@
 #             month/day names are not baked; a nil zone name)
 #   finding   a documented divergence of the Ruby reference engine from
 #             TR35/ICU — real, observed, and recorded (INTL_GATE_STRICT=1
-#             fails on these)
+#             fails on these). None is open: the three PluralRules
+#             findings (signed n, continuous ranges, pt-PT collapse)
+#             were fixed in rhoella/rhoella#462.
 #
 # The gate is the config-only differential: rhoella renders no numbers
 # (the number boundary, rhoella#36) and no dates. To compare CONFIG
@@ -515,12 +517,11 @@ class Gate
     end
   end
 
-  # The three documented engine divergences (kind "finding"), each a
-  # rule the probe evaluator flips: our reference engine on the absolute
-  # value gives ICU's category; the package's full-locale table with the
-  # engine's semantics gives ICU's category (the region table is
-  # discarded by the language collapse); integer-only ranges give ICU's
-  # category (our range matching is continuous over rationals).
+  # The #455 engine-divergence diagnostics (the findings fixed in
+  # rhoella/rhoella#462): each rule the probe evaluator flips — the
+  # reference engine on the absolute value; the package's full-locale
+  # table; integer-only ranges. Kept as diff-cause labels for the
+  # remaining (drift) rows.
   def plural_causes(number, locale, type, theirs)
     type_sym = type.to_sym
     causes = []
