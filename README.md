@@ -309,6 +309,23 @@ wraps it.
     Rhoella::Migrate.icu_mf1("{count, plural, one {# item} other {# items}}").text
     #=> ".input {$count :number}\n.match $count\none {{{$count} item}}\n* {{{$count} items}}"
 
+`Rhoella::Xliff.export` / `Rhoella::Xliff.import` are the XLIFF 2.2
+round-trip (`rhoella/rhoella#464`): export Fluent or MessageFormat 2 source
+to an OASIS XLIFF 2.2 Core document (one `<unit>` per message, attribute and
+term; doc comments as `<notes>`; placeables as `<ph disp>`; selects mapped to
+the Plural, Gender, and Select module `pgs:1.0` — `pgs:switch` / `pgs:case` —
+with anything not exactly representable kept as an opaque `<ph>` and recorded
+as a loss), and import it back (preferring `<target>` when a translation is
+present). The imported source formats identically to the original
+(`docs/xliff.md` is the contract; `testsuite/fuzz/xliff-corpus.json` is the
+26-case corpus; the `rhoella xliff export` / `import` CLI subcommands wrap
+it).
+
+    xml = Rhoella::Xliff.export("m = { $n ->\n    [one] one\n   *[other] many\n}\n").text
+    #=> an XLIFF 2.2 document with <unit id="m" pgs:switch="plural:n"> and pgs:case="one" / "other"
+    Rhoella::Xliff.import(xml).text
+    #=> "m = { $n -> [one] one *[other] many }\n"
+
 ## The number config (the one number surface the engine keeps)
 
 Numbers **render in plurimath** — the STEM algorithm (radix conversion,

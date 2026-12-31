@@ -20,6 +20,12 @@ module Rhoella
         migrate icu-mf1 FILE... [--format mf2|ftl] [--id ID] [--locale LOCALE] [--out FILE] [--json]
                                      convert ICU MessageFormat 1 messages to MessageFormat 2 (default)
                                      or Fluent; loss records and the summary go to standard error
+        xliff export FILE [--format ftl|mf2] [--source-locale L] [--target-locale L] [--out FILE] [--json]
+                                     write an XLIFF 2.2 document (Core + the Plural, Gender, and Select
+                                     module pgs:1.0) from FTL (default) or MessageFormat 2 source
+        xliff import FILE [--format ftl|mf2] [--out FILE] [--source] [--json]
+                                     read an XLIFF 2.2 document back into FTL (default) or MessageFormat 2
+                                     source (a segment's <target> when present, else <source>)
         cldr verify [PATH]           verify the sealed CLDR data package (every artifact's seal)
         cldr locales [PATH]          list the sealed package's locales and its release
         doctor                       print the engine, native-extension and CLDR package diagnostics
@@ -38,6 +44,7 @@ module Rhoella
       when "lint" then lint(rest, out: out, err: err)
       when "validate" then validate(rest, out: out, err: err)
       when "migrate" then migrate(rest, out: out, err: err)
+      when "xliff" then xliff(rest, out: out, err: err)
       when "cldr" then cldr(rest, out: out, err: err)
       when "doctor" then doctor(out: out)
       when "version", "--version", "-v" then out.puts "rhoella #{Rhoella::VERSION}"; 0
@@ -321,6 +328,162 @@ module Rhoella
       base = File.basename(file).sub(/\.[^.]*\z/, "")
       base = base.gsub(/[^A-Za-z0-9_-]+/, "_").sub(/\A[^A-Za-z]+/, "")
       base.empty? ? "message" : base
+    end
+
+    # xliff export FILE [--format ftl|mf2] [--source-locale L]
+    # [--target-locale L] [--out FILE] [--json] — write an XLIFF 2.2
+    # document (Core + the Plural, Gender, and Select module pgs:1.0)
+    # from FTL (default) or MessageFormat 2 source. The XML goes to
+    # standard output (or --out FILE); loss records and the summary go
+    # to standard error. Exit 0 on success (losses are reported, not
+    # failures), 1 when the source could not be exported, 2 on a usage
+    # error or a missing file.
+    def xliff(args, out:, err:)
+      sub = args.first
+      case sub
+      when "export" then xliff_export(args.drop(1), out: out, err: err)
+      when "import" then xliff_import(args.drop(1), out: out, err: err)
+      else usage_error(err, "xliff needs a subcommand: export | import")
+      end
+    end
+
+    def xliff_export(args, out:, err:)
+      format = "ftl"
+      source_locale = "en"
+      target_locale = nil
+      out_file = nil
+      json = false
+      files = []
+      i = 0
+      while i < args.length
+        case args[i]
+        when "--format"
+          format = args[i + 1].to_s
+          return usage_error(err, "--format must be ftl or mf2") unless %w[ftl mf2].include?(format)
+
+          i += 2
+        when "--source-locale"
+          source_locale = args[i + 1].to_s
+          i += 2
+        when "--target-locale"
+          target_locale = args[i + 1].to_s
+          i += 2
+        when "--out"
+          out_file = args[i + 1]
+          i += 2
+        when "--json"
+          json = true
+          i += 1
+        else
+          return usage_error(err, "unknown option #{args[i]}") if args[i].start_with?("--")
+
+          files << args[i]
+          i += 1
+        end
+      end
+      return usage_error(err, "xliff export needs exactly one FILE") unless files.length == 1
+
+      file = files.first
+      source = read_file(file, err)
+      return 2 if source.nil?
+
+      begin
+        result = Rhoella::Xliff.export(source, format: format, source_language: source_locale,
+                                               target_language: target_locale)
+      rescue Rhoella::Xliff::Error, ArgumentError => e
+        err.puts "#{file}: #{e.message}"
+        err.puts "xliff export: 1 file(s), 0 loss(es), 1 error(s)"
+        return 1
+      end
+      result.losses.each do |loss|
+        err.puts "#{file}: #{loss.severity} [#{loss.category}]: #{loss.message}"
+      end
+      if json
+        doc = {
+          "files" => [{
+            "path" => file, "format" => result.format.to_s, "id" => result.id, "text" => result.text,
+            "losses" => result.losses.map do |loss|
+              { "severity" => loss.severity.to_s, "category" => loss.category, "message" => loss.message }
+            end
+          }],
+          "summary" => { "files" => 1, "errors" => 0, "losses" => result.losses.length }
+        }
+        out.puts JSON.pretty_generate(doc)
+      elsif out_file
+        File.write(out_file, result.text)
+        err.puts "xliff export: wrote #{out_file}"
+      else
+        out.print(result.text)
+      end
+      err.puts "xliff export: 1 file(s), #{result.losses.length} loss(es), 0 error(s)"
+      0
+    end
+
+    def xliff_import(args, out:, err:)
+      format = "ftl"
+      out_file = nil
+      json = false
+      source = false
+      files = []
+      i = 0
+      while i < args.length
+        case args[i]
+        when "--format"
+          format = args[i + 1].to_s
+          return usage_error(err, "--format must be ftl or mf2") unless %w[ftl mf2].include?(format)
+
+          i += 2
+        when "--out"
+          out_file = args[i + 1]
+          i += 2
+        when "--json"
+          json = true
+          i += 1
+        when "--source"
+          source = true
+          i += 1
+        else
+          return usage_error(err, "unknown option #{args[i]}") if args[i].start_with?("--")
+
+          files << args[i]
+          i += 1
+        end
+      end
+      return usage_error(err, "xliff import needs exactly one FILE") unless files.length == 1
+
+      file = files.first
+      xml = read_file(file, err)
+      return 2 if xml.nil?
+
+      begin
+        result = Rhoella::Xliff.import(xml, format: format, translation: source ? :source : :target)
+      rescue Rhoella::Xliff::Error, ArgumentError => e
+        err.puts "#{file}: #{e.message}"
+        err.puts "xliff import: 1 file(s), 0 loss(es), 1 error(s)"
+        return 1
+      end
+      result.losses.each do |loss|
+        err.puts "#{file}: #{loss.severity} [#{loss.category}]: #{loss.message}"
+      end
+      if json
+        doc = {
+          "files" => [{
+            "path" => file, "format" => result.format.to_s, "id" => result.id, "text" => result.text,
+            "losses" => result.losses.map do |loss|
+              { "severity" => loss.severity.to_s, "category" => loss.category, "message" => loss.message }
+            end
+          }],
+          "summary" => { "files" => 1, "errors" => 0, "losses" => result.losses.length }
+        }
+        out.puts JSON.pretty_generate(doc)
+      elsif out_file
+        File.write(out_file, result.text)
+        err.puts "xliff import: wrote #{out_file}"
+      else
+        out.print(result.text)
+      end
+      err.puts "xliff import: 1 file(s), #{result.losses.length} loss(es), 0 error(s)"
+      0
     end
 
     def cldr(args, out:, err:)

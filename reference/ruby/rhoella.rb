@@ -541,6 +541,12 @@ module Rhoella
   # the loss report. A pure function of the source — Ractor-safe.
   autoload :Migrate, "rhoella/migrate"
 
+  # XLIFF 2.2 round-trip (rhoella/rhoella#464): FTL / MessageFormat 2
+  # export to an XLIFF 2.2 document (with the Plural, Gender, and
+  # Select module `pgs:1.0`) and import back to message source — a
+  # pure function of the source and the document — Ractor-safe.
+  autoload :Xliff, "rhoella/xliff"
+
   # The constants a worker Ractor may reach through the public API.
   # CLI is left out: optparse stays lazy and the command line is a
   # process-entry surface, not a worker API.
@@ -548,7 +554,7 @@ module Rhoella
                               Segmentation UnicodeSet UnicodeProperties
                               Transforms UnitConversion Native VERSION Data
                               Context MF2 NumberFormat DateFormat CST
-                              Record Migrate].freeze
+                              Record Migrate Xliff].freeze
 
   # Force every lazily loaded public-API constant in the main Ractor —
   # the "global read-only content" half of the Context architecture is

@@ -1442,6 +1442,22 @@
       "wasm": null
     },
     {
+      "id": "xliff_export",
+      "ruby": "Xliff.export",
+      "rust": null,
+      "ts": null,
+      "python": null,
+      "wasm": null
+    },
+    {
+      "id": "xliff_import",
+      "ruby": "Xliff.import",
+      "rust": null,
+      "ts": null,
+      "python": null,
+      "wasm": null
+    },
+    {
       "id": "zone_alias",
       "ruby": "zone_alias",
       "rust": "zone_alias",

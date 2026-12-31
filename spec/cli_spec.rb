@@ -228,4 +228,112 @@ RSpec.describe "Rhoella::CLI" do
       expect(err).to include("no such file")
     end
   end
+
+  describe "xliff" do
+    it "exports FTL to an XLIFF 2.2 document with the pgs:1.0 module" do
+      src = write("a.ftl", "# Hi\nhello = Hello { $who }, { $n ->\n    [one] one\n   *[other] many\n}\n")
+      status, out, err = run_cli("xliff", "export", src)
+      expect(status).to eq(0)
+      expect(out).to include(%(<xliff xmlns="urn:oasis:names:tc:xliff:document:2.2" xmlns:pgs="urn:oasis:names:tc:xliff:pgs:1.0"))
+      expect(out).to include(%(rh:format="ftl" pgs:switch="plural:n"))
+      expect(out).to include(%(<note appliesTo="source">Hi</note>))
+      expect(err).to include("xliff export: 1 file(s), 0 loss(es), 0 error(s)")
+    end
+
+    it "imports an XLIFF document back to FTL, preferring <target> and honouring --source" do
+      src = write("a.ftl", "hello = Hello { $who }!\n")
+      status, xml, = run_cli("xliff", "export", src)
+      expect(status).to eq(0)
+      xlf = write("a.xlf", xml)
+      status, out, err = run_cli("xliff", "import", xlf)
+      expect(status).to eq(0)
+      expect(out).to eq("hello = Hello { $who }!\n")
+      expect(err).to include("xliff import: 1 file(s), 0 loss(es), 0 error(s)")
+
+      translated = write("b.xlf", xml.sub(
+        %(<source>Hello <ph id="1" disp="$who"/>!</source>),
+        %(<source>Hello <ph id="1" disp="$who"/>!</source><target>Bonjour <ph id="1" disp="$who"/></target>)
+      ))
+      status, out, = run_cli("xliff", "import", translated)
+      expect(status).to eq(0)
+      expect(out).to eq("hello = Bonjour { $who }\n")
+      status, out, = run_cli("xliff", "import", translated, "--source")
+      expect(status).to eq(0)
+      expect(out).to eq("hello = Hello { $who }!\n")
+    end
+
+    it "exports MessageFormat 2 with --format mf2 and imports it back as MF2" do
+      src = write("m.mf2", ".input {$n :number}\n.match $n\none {{one}}\n* {{many}}\n")
+      status, xml, err = run_cli("xliff", "export", src, "--format", "mf2",
+                                 "--source-locale", "en", "--target-locale", "fr")
+      expect(status).to eq(0)
+      expect(xml).to include(%(srcLang="en" trgLang="fr"))
+      expect(xml).to include(%(<unit id="m" rh:format="mf2" pgs:switch="plural:n">))
+      expect(err).to include("xliff export: 1 file(s), 0 loss(es), 0 error(s)")
+      xlf = write("m.xlf", xml)
+      status, out, = run_cli("xliff", "import", xlf, "--format", "mf2")
+      expect(status).to eq(0)
+      expect(out).to include(".input {$n :number}")
+      expect(out).to include(".match $n")
+    end
+
+    it "reports losses on standard error while exporting and prints JSON with --json" do
+      src = write("o.ftl", "m = { cfg.kind ->\n    [std] s\n   *[other] o\n}\ncfg = C\n    .kind = std\n")
+      status, _xml, err = run_cli("xliff", "export", src)
+      expect(status).to eq(0)
+      expect(err).to include("#{src}: note [select-not-pgs]:")
+      expect(err).to include("xliff export: 1 file(s), 1 loss(es), 0 error(s)")
+
+      status, out, = run_cli("xliff", "export", src, "--json")
+      expect(status).to eq(0)
+      doc = JSON.parse(out)
+      expect(doc["files"][0]).to include("path" => src, "format" => "xliff", "id" => "f1")
+      expect(doc["files"][0]["losses"].first).to include("severity" => "note", "category" => "select-not-pgs")
+      expect(doc["summary"]).to eq("files" => 1, "errors" => 0, "losses" => 1)
+    end
+
+    it "writes --out files and fails loudly on bad input, usage errors and missing files" do
+      src = write("a.ftl", "hello = Hello\n")
+      xlf = File.join(@dir, "a.xlf")
+      status, out, = run_cli("xliff", "export", src, "--out", xlf)
+      expect(status).to eq(0)
+      expect(out).to eq("")
+      expect(File.read(xlf)).to include("<xliff")
+      back = File.join(@dir, "back.ftl")
+      status, out, = run_cli("xliff", "import", xlf, "--out", back)
+      expect(status).to eq(0)
+      expect(out).to eq("")
+      expect(File.read(back)).to eq("hello = Hello\n")
+
+      bad = write("bad.ftl", "junk line\n")
+      status, _, err = run_cli("xliff", "export", bad)
+      expect(status).to eq(1)
+      expect(err).to include("#{bad}: ")
+      expect(err).to include("xliff export: 1 file(s), 0 loss(es), 1 error(s)")
+
+      badxml = write("bad.xlf", "<xliff")
+      status, _, err = run_cli("xliff", "import", badxml)
+      expect(status).to eq(1)
+      expect(err).to include("xliff import: 1 file(s), 0 loss(es), 1 error(s)")
+
+      status, _, err = run_cli("xliff")
+      expect(status).to eq(2)
+      expect(err).to include("xliff needs a subcommand: export | import")
+      status, _, err = run_cli("xliff", "export")
+      expect(status).to eq(2)
+      expect(err).to include("xliff export needs exactly one FILE")
+      status, _, err = run_cli("xliff", "import", "a", "b")
+      expect(status).to eq(2)
+      expect(err).to include("xliff import needs exactly one FILE")
+      status, _, err = run_cli("xliff", "export", "x.ftl", "--format", "xml")
+      expect(status).to eq(2)
+      expect(err).to include("--format must be ftl or mf2")
+      status, _, err = run_cli("xliff", "export", "x.ftl", "--bogus")
+      expect(status).to eq(2)
+      expect(err).to include("unknown option --bogus")
+      status, _, err = run_cli("xliff", "export", File.join(@dir, "missing.ftl"))
+      expect(status).to eq(2)
+      expect(err).to include("no such file")
+    end
+  end
 end
