@@ -1,0 +1,5924 @@
+{
+  "schema": "rhoella-mf2-conformance/1",
+  "suite": {
+    "name": "Unicode MessageFormat 2 conformance suite",
+    "repo": "unicode-org/message-format-wg",
+    "commit": "f7de92a0593b2700e57bddc28233f17ea0876549",
+    "files": 16,
+    "cases": 462,
+    "vendored": "testsuite/mf2",
+    "manifest": "testsuite/mf2/manifest.json"
+  },
+  "implementation": {
+    "name": "rhoella",
+    "leg": "ruby",
+    "engine": "reference",
+    "runner": "tools/mf2_conformance.rb"
+  },
+  "totals": {
+    "cases": 462,
+    "pass": 462,
+    "fail": 0,
+    "string": {
+      "cases": 259,
+      "pass": 259
+    },
+    "parts": {
+      "cases": 20,
+      "pass": 20
+    },
+    "errors": {
+      "cases": 462,
+      "pass": 462
+    }
+  },
+  "files": [
+    {
+      "file": "bidi.json",
+      "scenario": "Bidi support",
+      "cases": 27,
+      "pass": 27,
+      "fail": 0,
+      "string": {
+        "cases": 24,
+        "pass": 24
+      },
+      "parts": {
+        "cases": 0,
+        "pass": 0
+      },
+      "errors": {
+        "cases": 27,
+        "pass": 27
+      }
+    },
+    {
+      "file": "data-model-errors.json",
+      "scenario": "Data model errors",
+      "cases": 23,
+      "pass": 23,
+      "fail": 0,
+      "string": {
+        "cases": 1,
+        "pass": 1
+      },
+      "parts": {
+        "cases": 0,
+        "pass": 0
+      },
+      "errors": {
+        "cases": 23,
+        "pass": 23
+      }
+    },
+    {
+      "file": "fallback.json",
+      "scenario": "Fallback",
+      "cases": 8,
+      "pass": 8,
+      "fail": 0,
+      "string": {
+        "cases": 8,
+        "pass": 8
+      },
+      "parts": {
+        "cases": 3,
+        "pass": 3
+      },
+      "errors": {
+        "cases": 8,
+        "pass": 8
+      }
+    },
+    {
+      "file": "pattern-selection.json",
+      "scenario": "Pattern selection",
+      "cases": 22,
+      "pass": 22,
+      "fail": 0,
+      "string": {
+        "cases": 22,
+        "pass": 22
+      },
+      "parts": {
+        "cases": 0,
+        "pass": 0
+      },
+      "errors": {
+        "cases": 22,
+        "pass": 22
+      }
+    },
+    {
+      "file": "syntax-errors.json",
+      "scenario": "Syntax errors",
+      "cases": 133,
+      "pass": 133,
+      "fail": 0,
+      "string": {
+        "cases": 0,
+        "pass": 0
+      },
+      "parts": {
+        "cases": 0,
+        "pass": 0
+      },
+      "errors": {
+        "cases": 133,
+        "pass": 133
+      }
+    },
+    {
+      "file": "syntax.json",
+      "scenario": "Syntax",
+      "cases": 114,
+      "pass": 114,
+      "fail": 0,
+      "string": {
+        "cases": 114,
+        "pass": 114
+      },
+      "parts": {
+        "cases": 10,
+        "pass": 10
+      },
+      "errors": {
+        "cases": 114,
+        "pass": 114
+      }
+    },
+    {
+      "file": "u-options.json",
+      "scenario": "u: Options",
+      "cases": 10,
+      "pass": 10,
+      "fail": 0,
+      "string": {
+        "cases": 10,
+        "pass": 10
+      },
+      "parts": {
+        "cases": 6,
+        "pass": 6
+      },
+      "errors": {
+        "cases": 10,
+        "pass": 10
+      }
+    },
+    {
+      "file": "functions/currency.json",
+      "scenario": "Currency function",
+      "cases": 12,
+      "pass": 12,
+      "fail": 0,
+      "string": {
+        "cases": 1,
+        "pass": 1
+      },
+      "parts": {
+        "cases": 0,
+        "pass": 0
+      },
+      "errors": {
+        "cases": 12,
+        "pass": 12
+      }
+    },
+    {
+      "file": "functions/date.json",
+      "scenario": "Date function",
+      "cases": 7,
+      "pass": 7,
+      "fail": 0,
+      "string": {
+        "cases": 2,
+        "pass": 2
+      },
+      "parts": {
+        "cases": 0,
+        "pass": 0
+      },
+      "errors": {
+        "cases": 7,
+        "pass": 7
+      }
+    },
+    {
+      "file": "functions/datetime.json",
+      "scenario": "Datetime function",
+      "cases": 7,
+      "pass": 7,
+      "fail": 0,
+      "string": {
+        "cases": 3,
+        "pass": 3
+      },
+      "parts": {
+        "cases": 0,
+        "pass": 0
+      },
+      "errors": {
+        "cases": 7,
+        "pass": 7
+      }
+    },
+    {
+      "file": "functions/integer.json",
+      "scenario": "Integer function",
+      "cases": 13,
+      "pass": 13,
+      "fail": 0,
+      "string": {
+        "cases": 13,
+        "pass": 13
+      },
+      "parts": {
+        "cases": 0,
+        "pass": 0
+      },
+      "errors": {
+        "cases": 13,
+        "pass": 13
+      }
+    },
+    {
+      "file": "functions/number.json",
+      "scenario": "Number function",
+      "cases": 41,
+      "pass": 41,
+      "fail": 0,
+      "string": {
+        "cases": 39,
+        "pass": 39
+      },
+      "parts": {
+        "cases": 1,
+        "pass": 1
+      },
+      "errors": {
+        "cases": 41,
+        "pass": 41
+      }
+    },
+    {
+      "file": "functions/offset.json",
+      "scenario": "Offset function",
+      "cases": 16,
+      "pass": 16,
+      "fail": 0,
+      "string": {
+        "cases": 9,
+        "pass": 9
+      },
+      "parts": {
+        "cases": 0,
+        "pass": 0
+      },
+      "errors": {
+        "cases": 16,
+        "pass": 16
+      }
+    },
+    {
+      "file": "functions/percent.json",
+      "scenario": "Percent function",
+      "cases": 13,
+      "pass": 13,
+      "fail": 0,
+      "string": {
+        "cases": 4,
+        "pass": 4
+      },
+      "parts": {
+        "cases": 0,
+        "pass": 0
+      },
+      "errors": {
+        "cases": 13,
+        "pass": 13
+      }
+    },
+    {
+      "file": "functions/string.json",
+      "scenario": "String function",
+      "cases": 10,
+      "pass": 10,
+      "fail": 0,
+      "string": {
+        "cases": 7,
+        "pass": 7
+      },
+      "parts": {
+        "cases": 0,
+        "pass": 0
+      },
+      "errors": {
+        "cases": 10,
+        "pass": 10
+      }
+    },
+    {
+      "file": "functions/time.json",
+      "scenario": "Time function",
+      "cases": 6,
+      "pass": 6,
+      "fail": 0,
+      "string": {
+        "cases": 2,
+        "pass": 2
+      },
+      "parts": {
+        "cases": 0,
+        "pass": 0
+      },
+      "errors": {
+        "cases": 6,
+        "pass": 6
+      }
+    }
+  ],
+  "cases": [
+    {
+      "file": "bidi.json",
+      "index": 0,
+      "description": "simple-message    = o [simple-start pattern]",
+      "src": "  ؜ Hello world!",
+      "pass": true,
+      "assertions": {
+        "string": true,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "bidi.json",
+      "index": 1,
+      "description": "complex-message   = o *(declaration o) complex-body o",
+      "src": "‎ .local $x = {1} {{ {$x}}}",
+      "pass": true,
+      "assertions": {
+        "string": true,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "bidi.json",
+      "index": 2,
+      "description": "complex-message   = o *(declaration o) complex-body o",
+      "src": ".local $x = {1} ‏ {{ {$x}}}",
+      "pass": true,
+      "assertions": {
+        "string": true,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "bidi.json",
+      "index": 3,
+      "description": "complex-message   = o *(declaration o) complex-body o",
+      "src": ".local $x = {1} {{ {$x}}} ⁦",
+      "pass": true,
+      "assertions": {
+        "string": true,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "bidi.json",
+      "index": 4,
+      "description": "input-declaration = input o variable-expression",
+      "src": ".input ⁧ {$x :number} {{hello}}",
+      "pass": true,
+      "assertions": {
+        "string": true,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "bidi.json",
+      "index": 5,
+      "description": "local s variable o \"=\" o expression",
+      "src": ".local $x ⁨ = ⁩ {1} {{hello}}",
+      "pass": true,
+      "assertions": {
+        "string": true,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "bidi.json",
+      "index": 6,
+      "description": "local s variable o \"=\" o expression",
+      "src": ".local ⁧ $x = {1} {{hello}}",
+      "pass": true,
+      "assertions": {
+        "string": true,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "bidi.json",
+      "index": 7,
+      "description": "local s variable o \"=\" o expression",
+      "src": ".local⁧ $x = {1} {{hello}}",
+      "pass": true,
+      "assertions": {
+        "string": true,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "bidi.json",
+      "index": 8,
+      "description": "o \"{{\" pattern \"}}\"",
+      "src": "⁧ {{hello}}",
+      "pass": true,
+      "assertions": {
+        "string": true,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "bidi.json",
+      "index": 9,
+      "description": "match-statement s variant *(o variant)",
+      "src": ".local $x = {1 :number}\n.match $x\n1 {{one}}\n؜ * {{other}}",
+      "pass": true,
+      "assertions": {
+        "string": true,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "bidi.json",
+      "index": 10,
+      "description": "match-statement s variant *(o variant)",
+      "src": ".local $x = {1 :number}.match $x ؜1 {{one}}* {{other}}",
+      "pass": true,
+      "assertions": {
+        "string": true,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "bidi.json",
+      "index": 11,
+      "description": "match-statement s variant *(o variant)",
+      "src": ".local $x = {1 :number}.match $x؜1 {{one}}* {{other}}",
+      "pass": true,
+      "assertions": {
+        "string": null,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "bidi.json",
+      "index": 12,
+      "description": "variant = key *(s key) quoted-pattern",
+      "src": ".local $x = {1 :number} .local $y = {$x :number}.match $x $y\n1 ‎ 1 {{one}}* * {{other}}",
+      "pass": true,
+      "assertions": {
+        "string": true,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "bidi.json",
+      "index": 13,
+      "description": "variant = key *(s key) quoted-pattern",
+      "src": ".local $x = {1 :number} .local $y = {$x :number}.match $x $y\n1‎ 1 {{one}}* * {{other}}",
+      "pass": true,
+      "assertions": {
+        "string": true,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "bidi.json",
+      "index": 14,
+      "description": "literal-expression  = \"{\" o literal [s function] *(s attribute) o \"}\"",
+      "src": "{‎ hello ‏}",
+      "pass": true,
+      "assertions": {
+        "string": true,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "bidi.json",
+      "index": 15,
+      "description": "variable-expression = \"{\" o variable [s function] *(s attribute) o \"}\"",
+      "src": ".local $x = {1} {{ {‎ $x ‏} }}",
+      "pass": true,
+      "assertions": {
+        "string": true,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "bidi.json",
+      "index": 16,
+      "description": "function-expression = \"{\" o function *(s attribute) o \"}\"",
+      "src": "{1 ‎ :number ‏}",
+      "pass": true,
+      "assertions": {
+        "string": true,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "bidi.json",
+      "index": 17,
+      "description": "markup = \"{\" o \"#\" identifier *(s option) *(s attribute) o [\"/\"] \"}\"",
+      "src": "{‏ #b ‎ }",
+      "pass": true,
+      "assertions": {
+        "string": true,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "bidi.json",
+      "index": 18,
+      "description": "markup = \"{\" o \"/\" identifier *(s option) *(s attribute) o \"}\"",
+      "src": "{‏ /b ‎ }",
+      "pass": true,
+      "assertions": {
+        "string": true,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "bidi.json",
+      "index": 19,
+      "description": "option = identifier o \"=\" o (literal / variable)",
+      "src": "{1 :number minimumFractionDigits‏=‎1 }",
+      "pass": true,
+      "assertions": {
+        "string": true,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "bidi.json",
+      "index": 20,
+      "description": "attribute      = \"@\" identifier [o \"=\" o (literal / variable)]",
+      "src": "{1 :number @locale‏=‎en }",
+      "pass": true,
+      "assertions": {
+        "string": true,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "bidi.json",
+      "index": 21,
+      "description": "name... excludes bidi formatting character U+061C -- this parses as name -> [bidi] name-start *name-char",
+      "src": ".local $؜foo = {1} {{ {$؜foo} }}",
+      "pass": true,
+      "assertions": {
+        "string": true,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "bidi.json",
+      "index": 22,
+      "description": "name excludes bidi formatting character U+061C",
+      "src": ".local $foo؜bar = {2} {{ }}",
+      "pass": true,
+      "assertions": {
+        "string": null,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "bidi.json",
+      "index": 23,
+      "description": "name       = [bidi] name-start *name-char [bidi]",
+      "src": ".local $‎foo‏ = {3} {{{$‎foo‏}}}",
+      "pass": true,
+      "assertions": {
+        "string": true,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "bidi.json",
+      "index": 24,
+      "description": "name       = [bidi] name-start *name-char [bidi]",
+      "src": ".local $foo = {4} {{{$‎foo‏}}}",
+      "pass": true,
+      "assertions": {
+        "string": true,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "bidi.json",
+      "index": 25,
+      "description": "name       = [bidi] name-start *name-char [bidi]",
+      "src": ".local $‎foo‏ = {5} {{{$foo}}}",
+      "pass": true,
+      "assertions": {
+        "string": true,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "bidi.json",
+      "index": 26,
+      "description": "name       = [bidi] name-start *name-char [bidi]",
+      "src": ".local $foo‎bar = {5} {{{$foo‎bar}}}",
+      "pass": true,
+      "assertions": {
+        "string": null,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "data-model-errors.json",
+      "index": 0,
+      "description": null,
+      "src": ".input {$foo :x} .match $foo * * {{foo}}",
+      "pass": true,
+      "assertions": {
+        "string": null,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "data-model-errors.json",
+      "index": 1,
+      "description": null,
+      "src": ".input {$foo :x} .input {$bar :x} .match $foo $bar * {{foo}}",
+      "pass": true,
+      "assertions": {
+        "string": null,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "data-model-errors.json",
+      "index": 2,
+      "description": null,
+      "src": ".input {$foo :x} .match $foo 1 {{_}}",
+      "pass": true,
+      "assertions": {
+        "string": null,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "data-model-errors.json",
+      "index": 3,
+      "description": null,
+      "src": ".input {$foo :x} .match $foo other {{_}}",
+      "pass": true,
+      "assertions": {
+        "string": null,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "data-model-errors.json",
+      "index": 4,
+      "description": null,
+      "src": ".input {$foo :x} .input {$bar :x} .match $foo $bar * 1 {{_}} 1 * {{_}}",
+      "pass": true,
+      "assertions": {
+        "string": null,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "data-model-errors.json",
+      "index": 5,
+      "description": null,
+      "src": ".input {$foo} .match $foo one {{one}} * {{other}}",
+      "pass": true,
+      "assertions": {
+        "string": null,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "data-model-errors.json",
+      "index": 6,
+      "description": null,
+      "src": ".local $foo = {$bar} .match $foo one {{one}} * {{other}}",
+      "pass": true,
+      "assertions": {
+        "string": null,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "data-model-errors.json",
+      "index": 7,
+      "description": null,
+      "src": ".input {$bar} .local $foo = {$bar} .match $foo one {{one}} * {{other}}",
+      "pass": true,
+      "assertions": {
+        "string": null,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "data-model-errors.json",
+      "index": 8,
+      "description": null,
+      "src": ".input {$foo} .input {$foo} {{_}}",
+      "pass": true,
+      "assertions": {
+        "string": null,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "data-model-errors.json",
+      "index": 9,
+      "description": null,
+      "src": ".input {$foo} .local $foo = {42} {{_}}",
+      "pass": true,
+      "assertions": {
+        "string": null,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "data-model-errors.json",
+      "index": 10,
+      "description": null,
+      "src": ".local $foo = {42} .input {$foo} {{_}}",
+      "pass": true,
+      "assertions": {
+        "string": null,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "data-model-errors.json",
+      "index": 11,
+      "description": null,
+      "src": ".local $foo = {:unknown} .local $foo = {42} {{_}}",
+      "pass": true,
+      "assertions": {
+        "string": null,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "data-model-errors.json",
+      "index": 12,
+      "description": null,
+      "src": ".local $foo = {$bar} .local $bar = {42} {{_}}",
+      "pass": true,
+      "assertions": {
+        "string": null,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "data-model-errors.json",
+      "index": 13,
+      "description": null,
+      "src": ".local $foo = {$foo} {{_}}",
+      "pass": true,
+      "assertions": {
+        "string": null,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "data-model-errors.json",
+      "index": 14,
+      "description": null,
+      "src": ".local $foo = {$bar} .local $bar = {$baz} {{_}}",
+      "pass": true,
+      "assertions": {
+        "string": null,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "data-model-errors.json",
+      "index": 15,
+      "description": null,
+      "src": ".local $foo = {$bar :func} .local $bar = {$baz} {{_}}",
+      "pass": true,
+      "assertions": {
+        "string": null,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "data-model-errors.json",
+      "index": 16,
+      "description": null,
+      "src": ".local $foo = {42 :func opt=$foo} {{_}}",
+      "pass": true,
+      "assertions": {
+        "string": null,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "data-model-errors.json",
+      "index": 17,
+      "description": null,
+      "src": ".local $foo = {42 :func opt=$bar} .local $bar = {42} {{_}}",
+      "pass": true,
+      "assertions": {
+        "string": null,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "data-model-errors.json",
+      "index": 18,
+      "description": null,
+      "src": "bad {:placeholder option=x option=x}",
+      "pass": true,
+      "assertions": {
+        "string": null,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "data-model-errors.json",
+      "index": 19,
+      "description": null,
+      "src": "bad {:placeholder ns:option=x ns:option=y}",
+      "pass": true,
+      "assertions": {
+        "string": null,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "data-model-errors.json",
+      "index": 20,
+      "description": null,
+      "src": ".input {$var :string} .match $var * {{The first default}} * {{The second default}}",
+      "pass": true,
+      "assertions": {
+        "string": null,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "data-model-errors.json",
+      "index": 21,
+      "description": null,
+      "src": ".input {$x :string} .input {$y :string} .match $x $y * foo {{The first foo variant}} bar * {{The bar variant}} * |foo| {{The second foo variant}} * * {{The default variant}}",
+      "pass": true,
+      "assertions": {
+        "string": null,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "data-model-errors.json",
+      "index": 22,
+      "description": null,
+      "src": ".local $star = {star :string} .match $star |*| {{Literal star}} * {{The default}}",
+      "pass": true,
+      "assertions": {
+        "string": true,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "fallback.json",
+      "index": 0,
+      "description": "function with unquoted literal operand",
+      "src": "{42 :test:function fails=format}",
+      "pass": true,
+      "assertions": {
+        "string": true,
+        "parts": true,
+        "errors": true
+      }
+    },
+    {
+      "file": "fallback.json",
+      "index": 1,
+      "description": "function with quoted literal operand",
+      "src": "{|C:\\\\| :test:function fails=format}",
+      "pass": true,
+      "assertions": {
+        "string": true,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "fallback.json",
+      "index": 2,
+      "description": "unannotated implicit input variable",
+      "src": "{$var}",
+      "pass": true,
+      "assertions": {
+        "string": true,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "fallback.json",
+      "index": 3,
+      "description": "annotated implicit input variable",
+      "src": "{$var :number}",
+      "pass": true,
+      "assertions": {
+        "string": true,
+        "parts": true,
+        "errors": true
+      }
+    },
+    {
+      "file": "fallback.json",
+      "index": 4,
+      "description": "local variable with unknown function in declaration",
+      "src": ".local $var = {|val| :test:undefined} {{{$var}}}",
+      "pass": true,
+      "assertions": {
+        "string": true,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "fallback.json",
+      "index": 5,
+      "description": "function with local variable operand with unknown function in declaration",
+      "src": ".local $var = {|val| :test:undefined} {{{$var :test:function}}}",
+      "pass": true,
+      "assertions": {
+        "string": true,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "fallback.json",
+      "index": 6,
+      "description": "local variable with unknown function in placeholder",
+      "src": ".local $var = {|val|} {{{$var :test:undefined}}}",
+      "pass": true,
+      "assertions": {
+        "string": true,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "fallback.json",
+      "index": 7,
+      "description": "function with no operand",
+      "src": "{:test:undefined}",
+      "pass": true,
+      "assertions": {
+        "string": true,
+        "parts": true,
+        "errors": true
+      }
+    },
+    {
+      "file": "pattern-selection.json",
+      "index": 0,
+      "description": null,
+      "src": ".local $x = {1 :test:select} .match $x 1.0 {{1.0}} 1 {{1}} * {{other}}",
+      "pass": true,
+      "assertions": {
+        "string": true,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "pattern-selection.json",
+      "index": 1,
+      "description": null,
+      "src": ".local $x = {0 :test:select} .match $x 1.0 {{1.0}} 1 {{1}} * {{other}}",
+      "pass": true,
+      "assertions": {
+        "string": true,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "pattern-selection.json",
+      "index": 2,
+      "description": null,
+      "src": ".input {$x :test:select} .match $x 1.0 {{1.0}} 1 {{1}} * {{other}}",
+      "pass": true,
+      "assertions": {
+        "string": true,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "pattern-selection.json",
+      "index": 3,
+      "description": null,
+      "src": ".input {$x :test:select} .match $x 1.0 {{1.0}} 1 {{1}} * {{other}}",
+      "pass": true,
+      "assertions": {
+        "string": true,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "pattern-selection.json",
+      "index": 4,
+      "description": null,
+      "src": ".input {$x :test:select} .local $y = {$x} .match $y 1.0 {{1.0}} 1 {{1}} * {{other}}",
+      "pass": true,
+      "assertions": {
+        "string": true,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "pattern-selection.json",
+      "index": 5,
+      "description": null,
+      "src": ".input {$x :test:select} .local $y = {$x} .match $y 1.0 {{1.0}} 1 {{1}} * {{other}}",
+      "pass": true,
+      "assertions": {
+        "string": true,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "pattern-selection.json",
+      "index": 6,
+      "description": null,
+      "src": ".local $x = {1 :test:select decimalPlaces=1} .match $x 1.0 {{1.0}} 1 {{1}} * {{other}}",
+      "pass": true,
+      "assertions": {
+        "string": true,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "pattern-selection.json",
+      "index": 7,
+      "description": null,
+      "src": ".local $x = {1 :test:select decimalPlaces=1} .match $x 1 {{1}} 1.0 {{1.0}} * {{other}}",
+      "pass": true,
+      "assertions": {
+        "string": true,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "pattern-selection.json",
+      "index": 8,
+      "description": null,
+      "src": ".local $x = {1 :test:select decimalPlaces=9} .match $x 1.0 {{1.0}} 1 {{1}} * {{bad-option-value}}",
+      "pass": true,
+      "assertions": {
+        "string": true,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "pattern-selection.json",
+      "index": 9,
+      "description": null,
+      "src": ".input {$x :test:select} .local $y = {$x :test:select decimalPlaces=1} .match $y 1.0 {{1.0}} 1 {{1}} * {{other}}",
+      "pass": true,
+      "assertions": {
+        "string": true,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "pattern-selection.json",
+      "index": 10,
+      "description": null,
+      "src": ".input {$x :test:select decimalPlaces=1} .local $y = {$x :test:select} .match $y 1.0 {{1.0}} 1 {{1}} * {{other}}",
+      "pass": true,
+      "assertions": {
+        "string": true,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "pattern-selection.json",
+      "index": 11,
+      "description": null,
+      "src": ".input {$x :test:select decimalPlaces=9} .local $y = {$x :test:select decimalPlaces=1} .match $y 1.0 {{1.0}} 1 {{1}} * {{bad-option-value}}",
+      "pass": true,
+      "assertions": {
+        "string": true,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "pattern-selection.json",
+      "index": 12,
+      "description": null,
+      "src": ".local $x = {1 :test:select fails=select} .match $x 1.0 {{1.0}} 1 {{1}} * {{other}}",
+      "pass": true,
+      "assertions": {
+        "string": true,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "pattern-selection.json",
+      "index": 13,
+      "description": null,
+      "src": ".local $x = {1 :test:select fails=format} .match $x 1.0 {{1.0}} 1 {{1}} * {{other}}",
+      "pass": true,
+      "assertions": {
+        "string": true,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "pattern-selection.json",
+      "index": 14,
+      "description": null,
+      "src": ".local $x = {1 :test:format} .match $x 1.0 {{1.0}} 1 {{1}} * {{other}}",
+      "pass": true,
+      "assertions": {
+        "string": true,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "pattern-selection.json",
+      "index": 15,
+      "description": null,
+      "src": ".input {$x :test:select} .match $x 1.0 {{1.0}} 1 {{1}} * {{other}}",
+      "pass": true,
+      "assertions": {
+        "string": true,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "pattern-selection.json",
+      "index": 16,
+      "description": null,
+      "src": ".local $x = {1 :test:select} .local $y = {1 :test:select} .match $x $y 1 1 {{1,1}} 1 * {{1,*}} * 1 {{*,1}} * * {{*,*}}",
+      "pass": true,
+      "assertions": {
+        "string": true,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "pattern-selection.json",
+      "index": 17,
+      "description": null,
+      "src": ".local $x = {1 :test:select} .local $y = {0 :test:select} .match $x $y 1 1 {{1,1}} 1 * {{1,*}} * 1 {{*,1}} * * {{*,*}}",
+      "pass": true,
+      "assertions": {
+        "string": true,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "pattern-selection.json",
+      "index": 18,
+      "description": null,
+      "src": ".local $x = {0 :test:select} .local $y = {1 :test:select} .match $x $y 1 1 {{1,1}} 1 * {{1,*}} * 1 {{*,1}} * * {{*,*}}",
+      "pass": true,
+      "assertions": {
+        "string": true,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "pattern-selection.json",
+      "index": 19,
+      "description": null,
+      "src": ".local $x = {0 :test:select} .local $y = {0 :test:select} .match $x $y 1 1 {{1,1}} 1 * {{1,*}} * 1 {{*,1}} * * {{*,*}}",
+      "pass": true,
+      "assertions": {
+        "string": true,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "pattern-selection.json",
+      "index": 20,
+      "description": null,
+      "src": ".local $x = {1 :test:select fails=select} .local $y = {1 :test:select} .match $x $y 1 1 {{1,1}} 1 * {{1,*}} * 1 {{*,1}} * * {{*,*}}",
+      "pass": true,
+      "assertions": {
+        "string": true,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "pattern-selection.json",
+      "index": 21,
+      "description": null,
+      "src": ".local $x = {1 :test:select} .local $y = {1 :test:format} .match $x $y 1 1 {{1,1}} 1 * {{1,*}} * 1 {{*,1}} * * {{*,*}}",
+      "pass": true,
+      "assertions": {
+        "string": true,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "syntax-errors.json",
+      "index": 0,
+      "description": null,
+      "src": ".",
+      "pass": true,
+      "assertions": {
+        "string": null,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "syntax-errors.json",
+      "index": 1,
+      "description": null,
+      "src": "{",
+      "pass": true,
+      "assertions": {
+        "string": null,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "syntax-errors.json",
+      "index": 2,
+      "description": null,
+      "src": "}",
+      "pass": true,
+      "assertions": {
+        "string": null,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "syntax-errors.json",
+      "index": 3,
+      "description": null,
+      "src": "{}",
+      "pass": true,
+      "assertions": {
+        "string": null,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "syntax-errors.json",
+      "index": 4,
+      "description": null,
+      "src": "{{",
+      "pass": true,
+      "assertions": {
+        "string": null,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "syntax-errors.json",
+      "index": 5,
+      "description": null,
+      "src": "{{}",
+      "pass": true,
+      "assertions": {
+        "string": null,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "syntax-errors.json",
+      "index": 6,
+      "description": null,
+      "src": "{{}}}",
+      "pass": true,
+      "assertions": {
+        "string": null,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "syntax-errors.json",
+      "index": 7,
+      "description": null,
+      "src": "{|foo| #markup}",
+      "pass": true,
+      "assertions": {
+        "string": null,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "syntax-errors.json",
+      "index": 8,
+      "description": null,
+      "src": "{{missing end brace}",
+      "pass": true,
+      "assertions": {
+        "string": null,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "syntax-errors.json",
+      "index": 9,
+      "description": null,
+      "src": "{{missing end braces",
+      "pass": true,
+      "assertions": {
+        "string": null,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "syntax-errors.json",
+      "index": 10,
+      "description": null,
+      "src": "{{missing end {$braces",
+      "pass": true,
+      "assertions": {
+        "string": null,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "syntax-errors.json",
+      "index": 11,
+      "description": null,
+      "src": "{{extra}} content",
+      "pass": true,
+      "assertions": {
+        "string": null,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "syntax-errors.json",
+      "index": 12,
+      "description": null,
+      "src": "empty { } placeholder",
+      "pass": true,
+      "assertions": {
+        "string": null,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "syntax-errors.json",
+      "index": 13,
+      "description": null,
+      "src": "missing space {42:func}",
+      "pass": true,
+      "assertions": {
+        "string": null,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "syntax-errors.json",
+      "index": 14,
+      "description": null,
+      "src": "missing space {|foo|:func}",
+      "pass": true,
+      "assertions": {
+        "string": null,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "syntax-errors.json",
+      "index": 15,
+      "description": null,
+      "src": "missing space {|foo|@bar}",
+      "pass": true,
+      "assertions": {
+        "string": null,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "syntax-errors.json",
+      "index": 16,
+      "description": null,
+      "src": "missing space {:func@bar}",
+      "pass": true,
+      "assertions": {
+        "string": null,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "syntax-errors.json",
+      "index": 17,
+      "description": null,
+      "src": "missing space {:func @bar@baz}",
+      "pass": true,
+      "assertions": {
+        "string": null,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "syntax-errors.json",
+      "index": 18,
+      "description": null,
+      "src": "missing space {:func @bar=42@baz}",
+      "pass": true,
+      "assertions": {
+        "string": null,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "syntax-errors.json",
+      "index": 19,
+      "description": null,
+      "src": "missing space {+reserved@bar}",
+      "pass": true,
+      "assertions": {
+        "string": null,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "syntax-errors.json",
+      "index": 20,
+      "description": null,
+      "src": "missing space {&private@bar}",
+      "pass": true,
+      "assertions": {
+        "string": null,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "syntax-errors.json",
+      "index": 21,
+      "description": null,
+      "src": "bad {:} placeholder",
+      "pass": true,
+      "assertions": {
+        "string": null,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "syntax-errors.json",
+      "index": 22,
+      "description": null,
+      "src": "bad {\\u0000placeholder}",
+      "pass": true,
+      "assertions": {
+        "string": null,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "syntax-errors.json",
+      "index": 23,
+      "description": null,
+      "src": "no-equal {|42| :number minimumFractionDigits 2}",
+      "pass": true,
+      "assertions": {
+        "string": null,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "syntax-errors.json",
+      "index": 24,
+      "description": null,
+      "src": "bad {:placeholder option=}",
+      "pass": true,
+      "assertions": {
+        "string": null,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "syntax-errors.json",
+      "index": 25,
+      "description": null,
+      "src": "bad {:placeholder option value}",
+      "pass": true,
+      "assertions": {
+        "string": null,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "syntax-errors.json",
+      "index": 26,
+      "description": null,
+      "src": "bad {:placeholder option:value}",
+      "pass": true,
+      "assertions": {
+        "string": null,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "syntax-errors.json",
+      "index": 27,
+      "description": null,
+      "src": "bad {:placeholder option}",
+      "pass": true,
+      "assertions": {
+        "string": null,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "syntax-errors.json",
+      "index": 28,
+      "description": null,
+      "src": "bad {:placeholder:}",
+      "pass": true,
+      "assertions": {
+        "string": null,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "syntax-errors.json",
+      "index": 29,
+      "description": null,
+      "src": "bad {::placeholder}",
+      "pass": true,
+      "assertions": {
+        "string": null,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "syntax-errors.json",
+      "index": 30,
+      "description": null,
+      "src": "bad {:placeholder::foo}",
+      "pass": true,
+      "assertions": {
+        "string": null,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "syntax-errors.json",
+      "index": 31,
+      "description": null,
+      "src": "bad {:placeholder option:=x}",
+      "pass": true,
+      "assertions": {
+        "string": null,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "syntax-errors.json",
+      "index": 32,
+      "description": null,
+      "src": "bad {:placeholder :option=x}",
+      "pass": true,
+      "assertions": {
+        "string": null,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "syntax-errors.json",
+      "index": 33,
+      "description": null,
+      "src": "bad {:placeholder option::x=y}",
+      "pass": true,
+      "assertions": {
+        "string": null,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "syntax-errors.json",
+      "index": 34,
+      "description": null,
+      "src": "bad {$placeholder option}",
+      "pass": true,
+      "assertions": {
+        "string": null,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "syntax-errors.json",
+      "index": 35,
+      "description": null,
+      "src": "bad {:placeholder @attribute=}",
+      "pass": true,
+      "assertions": {
+        "string": null,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "syntax-errors.json",
+      "index": 36,
+      "description": null,
+      "src": "bad {:placeholder @attribute=@foo}",
+      "pass": true,
+      "assertions": {
+        "string": null,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "syntax-errors.json",
+      "index": 37,
+      "description": null,
+      "src": "bad {:placeholder @attribute=$foo}",
+      "pass": true,
+      "assertions": {
+        "string": null,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "syntax-errors.json",
+      "index": 38,
+      "description": null,
+      "src": "{ @misplaced = attribute }",
+      "pass": true,
+      "assertions": {
+        "string": null,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "syntax-errors.json",
+      "index": 39,
+      "description": null,
+      "src": "no {placeholder end",
+      "pass": true,
+      "assertions": {
+        "string": null,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "syntax-errors.json",
+      "index": 40,
+      "description": null,
+      "src": "no {$placeholder end",
+      "pass": true,
+      "assertions": {
+        "string": null,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "syntax-errors.json",
+      "index": 41,
+      "description": null,
+      "src": "no {:placeholder end",
+      "pass": true,
+      "assertions": {
+        "string": null,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "syntax-errors.json",
+      "index": 42,
+      "description": null,
+      "src": "no {|placeholder| end",
+      "pass": true,
+      "assertions": {
+        "string": null,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "syntax-errors.json",
+      "index": 43,
+      "description": null,
+      "src": "no {|literal} end",
+      "pass": true,
+      "assertions": {
+        "string": null,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "syntax-errors.json",
+      "index": 44,
+      "description": null,
+      "src": "no {|literal or placeholder end",
+      "pass": true,
+      "assertions": {
+        "string": null,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "syntax-errors.json",
+      "index": 45,
+      "description": null,
+      "src": ".local bar = {|foo|} {{_}}",
+      "pass": true,
+      "assertions": {
+        "string": null,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "syntax-errors.json",
+      "index": 46,
+      "description": null,
+      "src": ".local #bar = {|foo|} {{_}}",
+      "pass": true,
+      "assertions": {
+        "string": null,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "syntax-errors.json",
+      "index": 47,
+      "description": null,
+      "src": ".local $bar {|foo|} {{_}}",
+      "pass": true,
+      "assertions": {
+        "string": null,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "syntax-errors.json",
+      "index": 48,
+      "description": null,
+      "src": ".local $bar = |foo| {{_}}",
+      "pass": true,
+      "assertions": {
+        "string": null,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "syntax-errors.json",
+      "index": 49,
+      "description": null,
+      "src": ".match {{foo}}",
+      "pass": true,
+      "assertions": {
+        "string": null,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "syntax-errors.json",
+      "index": 50,
+      "description": null,
+      "src": ".match * {{foo}}",
+      "pass": true,
+      "assertions": {
+        "string": null,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "syntax-errors.json",
+      "index": 51,
+      "description": null,
+      "src": ".match x * {{foo}}",
+      "pass": true,
+      "assertions": {
+        "string": null,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "syntax-errors.json",
+      "index": 52,
+      "description": null,
+      "src": ".match |x| * {{foo}}",
+      "pass": true,
+      "assertions": {
+        "string": null,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "syntax-errors.json",
+      "index": 53,
+      "description": null,
+      "src": ".match :x * {{foo}}",
+      "pass": true,
+      "assertions": {
+        "string": null,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "syntax-errors.json",
+      "index": 54,
+      "description": null,
+      "src": ".match {$foo} * {{foo}}",
+      "pass": true,
+      "assertions": {
+        "string": null,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "syntax-errors.json",
+      "index": 55,
+      "description": null,
+      "src": ".match {#foo} * {{foo}}",
+      "pass": true,
+      "assertions": {
+        "string": null,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "syntax-errors.json",
+      "index": 56,
+      "description": null,
+      "src": ".input {$x :x} .match {$x} * {{foo}}",
+      "pass": true,
+      "assertions": {
+        "string": null,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "syntax-errors.json",
+      "index": 57,
+      "description": null,
+      "src": ".input {$x :x} .match$x * {{foo}}",
+      "pass": true,
+      "assertions": {
+        "string": null,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "syntax-errors.json",
+      "index": 58,
+      "description": null,
+      "src": ".input {$x :x} .match $x* {{foo}}",
+      "pass": true,
+      "assertions": {
+        "string": null,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "syntax-errors.json",
+      "index": 59,
+      "description": null,
+      "src": ".input {$x :x} .match $x|x| {{foo}} * {{foo}}",
+      "pass": true,
+      "assertions": {
+        "string": null,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "syntax-errors.json",
+      "index": 60,
+      "description": null,
+      "src": ".input {$x :x} .local $y = {y :y} .match $x$y * * {{foo}}",
+      "pass": true,
+      "assertions": {
+        "string": null,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "syntax-errors.json",
+      "index": 61,
+      "description": null,
+      "src": ".input {$x :x} .local $y = {y :y} .match $x $y ** {{foo}}",
+      "pass": true,
+      "assertions": {
+        "string": null,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "syntax-errors.json",
+      "index": 62,
+      "description": null,
+      "src": ".input {$x :x} .match $x",
+      "pass": true,
+      "assertions": {
+        "string": null,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "syntax-errors.json",
+      "index": 63,
+      "description": null,
+      "src": ".input {$x :x} .match $x *",
+      "pass": true,
+      "assertions": {
+        "string": null,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "syntax-errors.json",
+      "index": 64,
+      "description": null,
+      "src": ".input {$x :x} .match $x * foo",
+      "pass": true,
+      "assertions": {
+        "string": null,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "syntax-errors.json",
+      "index": 65,
+      "description": null,
+      "src": ".input {$x :x} .match $x * {{foo}} extra",
+      "pass": true,
+      "assertions": {
+        "string": null,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "syntax-errors.json",
+      "index": 66,
+      "description": null,
+      "src": ".n{a}{{}}",
+      "pass": true,
+      "assertions": {
+        "string": null,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "syntax-errors.json",
+      "index": 67,
+      "description": null,
+      "src": "{^}",
+      "pass": true,
+      "assertions": {
+        "string": null,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "syntax-errors.json",
+      "index": 68,
+      "description": null,
+      "src": "{!}",
+      "pass": true,
+      "assertions": {
+        "string": null,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "syntax-errors.json",
+      "index": 69,
+      "description": null,
+      "src": ".n .{a}{{}}",
+      "pass": true,
+      "assertions": {
+        "string": null,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "syntax-errors.json",
+      "index": 70,
+      "description": null,
+      "src": ".n. {a}{{}}",
+      "pass": true,
+      "assertions": {
+        "string": null,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "syntax-errors.json",
+      "index": 71,
+      "description": null,
+      "src": ".n.{a}{b}{{}}",
+      "pass": true,
+      "assertions": {
+        "string": null,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "syntax-errors.json",
+      "index": 72,
+      "description": null,
+      "src": "{!.}",
+      "pass": true,
+      "assertions": {
+        "string": null,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "syntax-errors.json",
+      "index": 73,
+      "description": null,
+      "src": "{! .}",
+      "pass": true,
+      "assertions": {
+        "string": null,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "syntax-errors.json",
+      "index": 74,
+      "description": null,
+      "src": "{%}",
+      "pass": true,
+      "assertions": {
+        "string": null,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "syntax-errors.json",
+      "index": 75,
+      "description": null,
+      "src": "{*}",
+      "pass": true,
+      "assertions": {
+        "string": null,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "syntax-errors.json",
+      "index": 76,
+      "description": null,
+      "src": "{<}",
+      "pass": true,
+      "assertions": {
+        "string": null,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "syntax-errors.json",
+      "index": 77,
+      "description": null,
+      "src": "{>}",
+      "pass": true,
+      "assertions": {
+        "string": null,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "syntax-errors.json",
+      "index": 78,
+      "description": null,
+      "src": "{?}",
+      "pass": true,
+      "assertions": {
+        "string": null,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "syntax-errors.json",
+      "index": 79,
+      "description": null,
+      "src": "{~}",
+      "pass": true,
+      "assertions": {
+        "string": null,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "syntax-errors.json",
+      "index": 80,
+      "description": null,
+      "src": "{^.}",
+      "pass": true,
+      "assertions": {
+        "string": null,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "syntax-errors.json",
+      "index": 81,
+      "description": null,
+      "src": "{^ .}",
+      "pass": true,
+      "assertions": {
+        "string": null,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "syntax-errors.json",
+      "index": 82,
+      "description": null,
+      "src": "{&}",
+      "pass": true,
+      "assertions": {
+        "string": null,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "syntax-errors.json",
+      "index": 83,
+      "description": null,
+      "src": "{﷐}",
+      "pass": true,
+      "assertions": {
+        "string": null,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "syntax-errors.json",
+      "index": 84,
+      "description": null,
+      "src": "{￾}",
+      "pass": true,
+      "assertions": {
+        "string": null,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "syntax-errors.json",
+      "index": 85,
+      "description": null,
+      "src": "{!.\\{}",
+      "pass": true,
+      "assertions": {
+        "string": null,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "syntax-errors.json",
+      "index": 86,
+      "description": null,
+      "src": "{!. \\{}",
+      "pass": true,
+      "assertions": {
+        "string": null,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "syntax-errors.json",
+      "index": 87,
+      "description": null,
+      "src": "{!|a|}",
+      "pass": true,
+      "assertions": {
+        "string": null,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "syntax-errors.json",
+      "index": 88,
+      "description": null,
+      "src": "foo {&private}",
+      "pass": true,
+      "assertions": {
+        "string": null,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "syntax-errors.json",
+      "index": 89,
+      "description": null,
+      "src": "foo {?reserved @a @b=c}",
+      "pass": true,
+      "assertions": {
+        "string": null,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "syntax-errors.json",
+      "index": 90,
+      "description": null,
+      "src": ".foo {42} {{bar}}",
+      "pass": true,
+      "assertions": {
+        "string": null,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "syntax-errors.json",
+      "index": 91,
+      "description": null,
+      "src": ".foo{42}{{bar}}",
+      "pass": true,
+      "assertions": {
+        "string": null,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "syntax-errors.json",
+      "index": 92,
+      "description": null,
+      "src": ".foo |}lit{| {42}{{bar}}",
+      "pass": true,
+      "assertions": {
+        "string": null,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "syntax-errors.json",
+      "index": 93,
+      "description": null,
+      "src": ".i {1} {{}}",
+      "pass": true,
+      "assertions": {
+        "string": null,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "syntax-errors.json",
+      "index": 94,
+      "description": null,
+      "src": ".l $y = {|bar|} {{}}",
+      "pass": true,
+      "assertions": {
+        "string": null,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "syntax-errors.json",
+      "index": 95,
+      "description": null,
+      "src": ".l $x.y = {|bar|} {{}}",
+      "pass": true,
+      "assertions": {
+        "string": null,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "syntax-errors.json",
+      "index": 96,
+      "description": null,
+      "src": "hello {|4.2| %number}",
+      "pass": true,
+      "assertions": {
+        "string": null,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "syntax-errors.json",
+      "index": 97,
+      "description": null,
+      "src": "hello {|4.2| %n|um|ber}",
+      "pass": true,
+      "assertions": {
+        "string": null,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "syntax-errors.json",
+      "index": 98,
+      "description": null,
+      "src": "hello {|4.2| &num|be|r}",
+      "pass": true,
+      "assertions": {
+        "string": null,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "syntax-errors.json",
+      "index": 99,
+      "description": null,
+      "src": "hello {|4.2| ^num|be|r}",
+      "pass": true,
+      "assertions": {
+        "string": null,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "syntax-errors.json",
+      "index": 100,
+      "description": null,
+      "src": "hello {|4.2| +num|be|r}",
+      "pass": true,
+      "assertions": {
+        "string": null,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "syntax-errors.json",
+      "index": 101,
+      "description": null,
+      "src": "hello {|4.2| ?num|be||r|s}",
+      "pass": true,
+      "assertions": {
+        "string": null,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "syntax-errors.json",
+      "index": 102,
+      "description": null,
+      "src": "hello {|foo| !number}",
+      "pass": true,
+      "assertions": {
+        "string": null,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "syntax-errors.json",
+      "index": 103,
+      "description": null,
+      "src": "hello {|foo| *number}",
+      "pass": true,
+      "assertions": {
+        "string": null,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "syntax-errors.json",
+      "index": 104,
+      "description": null,
+      "src": "hello {?number}",
+      "pass": true,
+      "assertions": {
+        "string": null,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "syntax-errors.json",
+      "index": 105,
+      "description": null,
+      "src": "{<tag}",
+      "pass": true,
+      "assertions": {
+        "string": null,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "syntax-errors.json",
+      "index": 106,
+      "description": null,
+      "src": ".local $bar = {$none ~plural} .match {foo :string}  * {{{$bar}}}",
+      "pass": true,
+      "assertions": {
+        "string": null,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "syntax-errors.json",
+      "index": 107,
+      "description": null,
+      "src": "hello {|4.2| %num\\\\ber}",
+      "pass": true,
+      "assertions": {
+        "string": null,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "syntax-errors.json",
+      "index": 108,
+      "description": null,
+      "src": "hello {|4.2| %num\\{be\\|r}",
+      "pass": true,
+      "assertions": {
+        "string": null,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "syntax-errors.json",
+      "index": 109,
+      "description": null,
+      "src": "hello {|4.2| %num\\\\\\}ber}",
+      "pass": true,
+      "assertions": {
+        "string": null,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "syntax-errors.json",
+      "index": 110,
+      "description": null,
+      "src": "hello {|4.2| !}",
+      "pass": true,
+      "assertions": {
+        "string": null,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "syntax-errors.json",
+      "index": 111,
+      "description": null,
+      "src": "hello {|4.2| %}",
+      "pass": true,
+      "assertions": {
+        "string": null,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "syntax-errors.json",
+      "index": 112,
+      "description": null,
+      "src": "hello {|4.2| *}",
+      "pass": true,
+      "assertions": {
+        "string": null,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "syntax-errors.json",
+      "index": 113,
+      "description": null,
+      "src": "hello {|4.2| ^abc|123||5|\\\\}",
+      "pass": true,
+      "assertions": {
+        "string": null,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "syntax-errors.json",
+      "index": 114,
+      "description": null,
+      "src": "hello {|4.2| ^ abc|123||5|\\\\}",
+      "pass": true,
+      "assertions": {
+        "string": null,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "syntax-errors.json",
+      "index": 115,
+      "description": null,
+      "src": "hello {|4.2| ^ abc|123||5|\\\\ \\|def |3.14||2|}",
+      "pass": true,
+      "assertions": {
+        "string": null,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "syntax-errors.json",
+      "index": 116,
+      "description": null,
+      "src": "hello {|4.2| ? }",
+      "pass": true,
+      "assertions": {
+        "string": null,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "syntax-errors.json",
+      "index": 117,
+      "description": null,
+      "src": "hello {|4.2| %xyzz }",
+      "pass": true,
+      "assertions": {
+        "string": null,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "syntax-errors.json",
+      "index": 118,
+      "description": null,
+      "src": "hello {|4.2| >xyzz   }",
+      "pass": true,
+      "assertions": {
+        "string": null,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "syntax-errors.json",
+      "index": 119,
+      "description": null,
+      "src": "hello {$foo ~xyzz }",
+      "pass": true,
+      "assertions": {
+        "string": null,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "syntax-errors.json",
+      "index": 120,
+      "description": null,
+      "src": "hello {$x   <xyzz   }",
+      "pass": true,
+      "assertions": {
+        "string": null,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "syntax-errors.json",
+      "index": 121,
+      "description": null,
+      "src": "{>xyzz }",
+      "pass": true,
+      "assertions": {
+        "string": null,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "syntax-errors.json",
+      "index": 122,
+      "description": null,
+      "src": "{  !xyzz   }",
+      "pass": true,
+      "assertions": {
+        "string": null,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "syntax-errors.json",
+      "index": 123,
+      "description": null,
+      "src": "{~xyzz }",
+      "pass": true,
+      "assertions": {
+        "string": null,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "syntax-errors.json",
+      "index": 124,
+      "description": null,
+      "src": "{ <xyzz   }",
+      "pass": true,
+      "assertions": {
+        "string": null,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "syntax-errors.json",
+      "index": 125,
+      "description": null,
+      "src": "hello {|4.2| !xy z z }",
+      "pass": true,
+      "assertions": {
+        "string": null,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "syntax-errors.json",
+      "index": 126,
+      "description": null,
+      "src": "hello {|4.2| *num \\\\ b er}",
+      "pass": true,
+      "assertions": {
+        "string": null,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "syntax-errors.json",
+      "index": 127,
+      "description": null,
+      "src": "hello {|4.2| %num \\\\ b |3.14| r    }",
+      "pass": true,
+      "assertions": {
+        "string": null,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "syntax-errors.json",
+      "index": 128,
+      "description": null,
+      "src": "hello {|4.2|    +num xx \\\\ b |3.14| r  }",
+      "pass": true,
+      "assertions": {
+        "string": null,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "syntax-errors.json",
+      "index": 129,
+      "description": null,
+      "src": "hello {$foo    +num x \\\\ abcde |3.14| r  }",
+      "pass": true,
+      "assertions": {
+        "string": null,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "syntax-errors.json",
+      "index": 130,
+      "description": null,
+      "src": "hello {$foo    >num x \\\\ abcde |aaa||3.14||42| r  }",
+      "pass": true,
+      "assertions": {
+        "string": null,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "syntax-errors.json",
+      "index": 131,
+      "description": null,
+      "src": "hello {$foo    >num x \\\\ abcde |aaa||3.14| |42| r  }",
+      "pass": true,
+      "assertions": {
+        "string": null,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "syntax-errors.json",
+      "index": 132,
+      "description": null,
+      "src": ".input{ $n ~ }{{{$n}}}",
+      "pass": true,
+      "assertions": {
+        "string": null,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "syntax.json",
+      "index": 0,
+      "description": "message -> simple-message -> <empty>",
+      "src": "",
+      "pass": true,
+      "assertions": {
+        "string": true,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "syntax.json",
+      "index": 1,
+      "description": "message -> simple-message -> simple-start pattern -> simple-start-char",
+      "src": "a",
+      "pass": true,
+      "assertions": {
+        "string": true,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "syntax.json",
+      "index": 2,
+      "description": "message -> simple-message -> simple-start pattern -> simple-start-char pattern -> ...",
+      "src": "hello",
+      "pass": true,
+      "assertions": {
+        "string": true,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "syntax.json",
+      "index": 3,
+      "description": "message -> simple-message -> simple-start pattern -> escaped-char",
+      "src": "\\\\",
+      "pass": true,
+      "assertions": {
+        "string": true,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "syntax.json",
+      "index": 4,
+      "description": "message -> simple-message -> simple-start pattern -> 1*escaped-char",
+      "src": "\\\\\\{\\|\\}",
+      "pass": true,
+      "assertions": {
+        "string": true,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "syntax.json",
+      "index": 5,
+      "description": "message -> simple-message -> simple-start pattern -> simple-start-char pattern -> ... -> simple-start-char *text-char placeholder",
+      "src": "hello {world}",
+      "pass": true,
+      "assertions": {
+        "string": true,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "syntax.json",
+      "index": 6,
+      "description": "message -> simple-message -> simple-start pattern -> simple-start-char pattern -> ... -> simple-start-char *text-char placeholder",
+      "src": "hello {|world|}",
+      "pass": true,
+      "assertions": {
+        "string": true,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "syntax.json",
+      "index": 7,
+      "description": "message -> simple-message -> s simple-start pattern -> s simple-start-char pattern -> ...",
+      "src": "\n hello\t",
+      "pass": true,
+      "assertions": {
+        "string": true,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "syntax.json",
+      "index": 8,
+      "description": null,
+      "src": "hello {$place}",
+      "pass": true,
+      "assertions": {
+        "string": true,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "syntax.json",
+      "index": 9,
+      "description": null,
+      "src": "hello {$place-.}",
+      "pass": true,
+      "assertions": {
+        "string": true,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "syntax.json",
+      "index": 10,
+      "description": null,
+      "src": "hello {$place}",
+      "pass": true,
+      "assertions": {
+        "string": true,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "syntax.json",
+      "index": 11,
+      "description": "message -> simple-message -> simple-start pattern -> placeholder -> expression -> literal-expression -> \"{\" literal \"}\"",
+      "src": "{a}",
+      "pass": true,
+      "assertions": {
+        "string": true,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "syntax.json",
+      "index": 12,
+      "description": "... -> literal-expression -> \"{\" literal s annotation \"}\" -> \"{\" literal s function \"}\" -> \"{\" literal s \":\" identifier \"}\" -> \"{\" literal s \":\" name \"}\"",
+      "src": "{a :f}",
+      "pass": true,
+      "assertions": {
+        "string": true,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "syntax.json",
+      "index": 13,
+      "description": "... -> \"{\" literal s \":\" namespace \":\" name \"}\"",
+      "src": "{a :u:f}",
+      "pass": true,
+      "assertions": {
+        "string": true,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "syntax.json",
+      "index": 14,
+      "description": "message -> simple-message -> simple-start pattern -> placeholder -> expression -> variable-expression -> \"{\" variable \"}\"",
+      "src": "{$x}",
+      "pass": true,
+      "assertions": {
+        "string": true,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "syntax.json",
+      "index": 15,
+      "description": "... -> variable-expression -> \"{\" variable s annotation \"}\" -> \"{\" variable s function \"}\" -> \"{\" variable s \":\" identifier \"}\" -> \"{\" variable s \":\" name \"}\"",
+      "src": "{$x :f}",
+      "pass": true,
+      "assertions": {
+        "string": true,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "syntax.json",
+      "index": 16,
+      "description": "... -> \"{\" variable s \":\" namespace \":\" name \"}\"",
+      "src": "{$x :u:f}",
+      "pass": true,
+      "assertions": {
+        "string": true,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "syntax.json",
+      "index": 17,
+      "description": "... -> annotation-expression -> function -> \"{\" \":\" namespace \":\" name \"}\"",
+      "src": "{:u:f}",
+      "pass": true,
+      "assertions": {
+        "string": true,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "syntax.json",
+      "index": 18,
+      "description": "... -> annotation-expression -> function -> \"{\" \":\" name \"}\"",
+      "src": "{:f}",
+      "pass": true,
+      "assertions": {
+        "string": true,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "syntax.json",
+      "index": 19,
+      "description": "message -> complex-message -> complex-body -> quoted-pattern -> \"{{\" pattern \"}}\" -> \"{{\"\"}}\"",
+      "src": "{{}}",
+      "pass": true,
+      "assertions": {
+        "string": true,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "syntax.json",
+      "index": 20,
+      "description": "message -> simple-message -> simple-start pattern -> placeholder -> markup -> \"{\" \"#\" identifier \"}\"",
+      "src": "{#tag}",
+      "pass": true,
+      "assertions": {
+        "string": true,
+        "parts": true,
+        "errors": true
+      }
+    },
+    {
+      "file": "syntax.json",
+      "index": 21,
+      "description": "message -> complex-message -> *(declaration [s]) complex-body -> declaration complex-body -> input-declaration complex-body -> input variable-expression complex-body",
+      "src": ".input{$x}{{}}",
+      "pass": true,
+      "assertions": {
+        "string": true,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "syntax.json",
+      "index": 22,
+      "description": "message -> complex-message -> s *(declaration [s]) complex-body s -> s declaration complex-body s -> s input-declaration complex-body s -> s input variable-expression complex-body s",
+      "src": "\t.input{$x}{{}}\n",
+      "pass": true,
+      "assertions": {
+        "string": true,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "syntax.json",
+      "index": 23,
+      "description": "message -> complex-message -> *(declaration [s]) complex-body -> declaration declaration complex-body -> input-declaration input-declaration complex-body -> input variable-expression input variable-expression complex-body",
+      "src": ".input{$x}.input{$y}{{}}",
+      "pass": true,
+      "assertions": {
+        "string": true,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "syntax.json",
+      "index": 24,
+      "description": "message -> complex-message -> *(declaration [s]) complex-body -> declaration s declaration complex-body -> input-declaration s input-declaration complex-body -> input variable-expression s input variable-expression complex-body",
+      "src": ".input{$x} .input{$y}{{}}",
+      "pass": true,
+      "assertions": {
+        "string": true,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "syntax.json",
+      "index": 25,
+      "description": "message -> complex-message -> s *(declaration [s]) complex-body s -> s complex-body s",
+      "src": "  {{}}  ",
+      "pass": true,
+      "assertions": {
+        "string": true,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "syntax.json",
+      "index": 26,
+      "description": "message -> complex-message -> *(declaration [s]) complex-body -> declaration declaration complex-body -> local-declaration input-declaration complex-body -> local s variable [s] \"=\" [s] expression input variable-expression complex-body",
+      "src": ".local $x ={a}.input{$y}{{}}",
+      "pass": true,
+      "assertions": {
+        "string": true,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "syntax.json",
+      "index": 27,
+      "description": "message -> complex-message -> complex-body -> ... -> matcher -> match-statement variant -> match selector key quoted-pattern -> \".match\" variable literal quoted-pattern",
+      "src": ".local $a={a :f}.match $a a{{}}*{{}}",
+      "pass": true,
+      "assertions": {
+        "string": true,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "syntax.json",
+      "index": 28,
+      "description": "... input-declaration -> input s variable-expression ...",
+      "src": ".input {$x}{{}}",
+      "pass": true,
+      "assertions": {
+        "string": true,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "syntax.json",
+      "index": 29,
+      "description": "... local-declaration -> local s variable s \"=\" expression ...",
+      "src": ".local $x ={a}{{}}",
+      "pass": true,
+      "assertions": {
+        "string": true,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "syntax.json",
+      "index": 30,
+      "description": "... local-declaration -> local s variable \"=\" s expression ...",
+      "src": ".local $x= {a}{{}}",
+      "pass": true,
+      "assertions": {
+        "string": true,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "syntax.json",
+      "index": 31,
+      "description": "... local-declaration -> local s variable s \"=\" expression ...",
+      "src": ".local $x = {a}{{}}",
+      "pass": true,
+      "assertions": {
+        "string": true,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "syntax.json",
+      "index": 32,
+      "description": "input-declaration-like content in complex-message",
+      "src": "{{.input {$x}}}",
+      "pass": true,
+      "assertions": {
+        "string": true,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "syntax.json",
+      "index": 33,
+      "description": "local-declaration-like content in complex-message with leading whitespace",
+      "src": "{{ .local $x = {$y}}}",
+      "pass": true,
+      "assertions": {
+        "string": true,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "syntax.json",
+      "index": 34,
+      "description": "... matcher -> match-statement [s] variant -> match 1*([s] selector) variant -> match selector selector variant -> match selector selector variant key s key quoted-pattern",
+      "src": ".local $a={a :f}.local $b={b :f}.match $a $b a b{{}}* *{{}}",
+      "pass": true,
+      "assertions": {
+        "string": true,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "syntax.json",
+      "index": 35,
+      "description": "... matcher -> match-statement [s] variant -> match 1*([s] selector) variant -> match selector variant variant ...",
+      "src": ".local $a={a :f}.match $a a{{}}b{{}}*{{}}",
+      "pass": true,
+      "assertions": {
+        "string": true,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "syntax.json",
+      "index": 36,
+      "description": "... variant -> key s quoted-pattern -> ...",
+      "src": ".local $a={a :f}.match $a a {{}}*{{}}",
+      "pass": true,
+      "assertions": {
+        "string": true,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "syntax.json",
+      "index": 37,
+      "description": "... variant -> key s key s quoted-pattern -> ...",
+      "src": ".local $a={a :f}.local $b={b :f}.match $a $b a b {{}}* *{{}}",
+      "pass": true,
+      "assertions": {
+        "string": true,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "syntax.json",
+      "index": 38,
+      "description": "... key -> \"*\" ...",
+      "src": ".local $a={a :f}.match $a *{{}}",
+      "pass": true,
+      "assertions": {
+        "string": true,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "syntax.json",
+      "index": 39,
+      "description": "simple-message -> simple-start pattern -> placeholder -> expression -> literal-expression -> \"{\" s literal \"}\"",
+      "src": "{ a}",
+      "pass": true,
+      "assertions": {
+        "string": true,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "syntax.json",
+      "index": 40,
+      "description": "... literal-expression -> \"{\" literal s attribute \"}\" -> \"{\" literal s \"@\" identifier \"}\"",
+      "src": "{a @c}",
+      "pass": true,
+      "assertions": {
+        "string": true,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "syntax.json",
+      "index": 41,
+      "description": "... -> literal-expression -> \"{\" literal s \"}\"",
+      "src": "{a }",
+      "pass": true,
+      "assertions": {
+        "string": true,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "syntax.json",
+      "index": 42,
+      "description": "simple-message -> simple-start pattern -> placeholder -> expression -> variable-expression -> \"{\" s variable \"}\"",
+      "src": "{ $x}",
+      "pass": true,
+      "assertions": {
+        "string": true,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "syntax.json",
+      "index": 43,
+      "description": "... variable-expression -> \"{\" variable s attribute \"}\" -> \"{\" variable s \"@\" identifier \"}\"",
+      "src": "{$x @c}",
+      "pass": true,
+      "assertions": {
+        "string": true,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "syntax.json",
+      "index": 44,
+      "description": "... -> variable-expression -> \"{\" variable s \"}\"",
+      "src": "{$x }",
+      "pass": true,
+      "assertions": {
+        "string": true,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "syntax.json",
+      "index": 45,
+      "description": "simple-message -> simple-start pattern -> placeholder -> expression -> annotation-expression -> \"{\" s annotation \"}\"",
+      "src": "{ :f}",
+      "pass": true,
+      "assertions": {
+        "string": true,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "syntax.json",
+      "index": 46,
+      "description": "... annotation-expression -> \"{\" annotation s attribute \"}\" -> \"{\" annotation s \"@\" identifier \"}\"",
+      "src": "{:f @c}",
+      "pass": true,
+      "assertions": {
+        "string": true,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "syntax.json",
+      "index": 47,
+      "description": "... -> annotation-expression -> \"{\" annotation s \"}\"",
+      "src": "{:f }",
+      "pass": true,
+      "assertions": {
+        "string": true,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "syntax.json",
+      "index": 48,
+      "description": "message -> simple-message -> simple-start pattern -> placeholder -> markup -> \"{\" s \"#\" identifier \"}\"",
+      "src": "{ #a}",
+      "pass": true,
+      "assertions": {
+        "string": true,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "syntax.json",
+      "index": 49,
+      "description": "message -> simple-message -> simple-start pattern -> placeholder -> markup -> \"{\" \"#\" identifier option \"}\" -> \"{\" \"#\" identifier identifier \"=\" literal \"}\"",
+      "src": "{#tag foo=bar}",
+      "pass": true,
+      "assertions": {
+        "string": true,
+        "parts": true,
+        "errors": true
+      }
+    },
+    {
+      "file": "syntax.json",
+      "index": 50,
+      "description": "message -> simple-message -> simple-start pattern -> placeholder -> markup -> \"{\" \"#\" identifier attribute \"}\" -> \"{\" \"#\" identifier identifier \"=\" literal \"}\"",
+      "src": "{#a @c}",
+      "pass": true,
+      "assertions": {
+        "string": true,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "syntax.json",
+      "index": 51,
+      "description": "message -> simple-message -> simple-start pattern -> placeholder -> markup -> \"{\" \"#\" identifier s \"}\" -> \"{\" \"#\" identifier identifier \"=\" literal \"}\"",
+      "src": "{#a }",
+      "pass": true,
+      "assertions": {
+        "string": true,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "syntax.json",
+      "index": 52,
+      "description": "message -> simple-message -> simple-start pattern -> placeholder -> markup -> \"{\" \"#\" identifier \"/\" \"}\" -> \"{\" \"#\" identifier identifier \"=\" literal \"}\"",
+      "src": "{#a/}",
+      "pass": true,
+      "assertions": {
+        "string": true,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "syntax.json",
+      "index": 53,
+      "description": "message -> simple-message -> simple-start pattern -> placeholder -> markup -> \"{\" \"/\" identifier \"}\"",
+      "src": "{/a}",
+      "pass": true,
+      "assertions": {
+        "string": true,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "syntax.json",
+      "index": 54,
+      "description": "message -> simple-message -> simple-start pattern -> placeholder -> markup -> \"{\" s \"/\" identifier \"}\"",
+      "src": "{ /a}",
+      "pass": true,
+      "assertions": {
+        "string": true,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "syntax.json",
+      "index": 55,
+      "description": "message -> simple-message -> simple-start pattern -> placeholder -> markup -> \"{\" \"/\" identifier option \"}\"",
+      "src": "{/tag foo=bar}",
+      "pass": true,
+      "assertions": {
+        "string": true,
+        "parts": true,
+        "errors": true
+      }
+    },
+    {
+      "file": "syntax.json",
+      "index": 56,
+      "description": "message -> simple-message -> simple-start pattern -> placeholder -> markup -> \"{\" \"/\" identifier s \"}\"",
+      "src": "{/a }",
+      "pass": true,
+      "assertions": {
+        "string": true,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "syntax.json",
+      "index": 57,
+      "description": "... annotation-expression -> function -> \":\" identifier option",
+      "src": "{:f k=v}",
+      "pass": true,
+      "assertions": {
+        "string": true,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "syntax.json",
+      "index": 58,
+      "description": "... option -> identifier s \"=\" literal",
+      "src": "{:f k =v}",
+      "pass": true,
+      "assertions": {
+        "string": true,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "syntax.json",
+      "index": 59,
+      "description": "... option -> identifier \"=\" s literal",
+      "src": "{:f k= v}",
+      "pass": true,
+      "assertions": {
+        "string": true,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "syntax.json",
+      "index": 60,
+      "description": "... option -> identifier s \"=\" s literal",
+      "src": "{:f k = v}",
+      "pass": true,
+      "assertions": {
+        "string": true,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "syntax.json",
+      "index": 61,
+      "description": "... attribute -> \"@\" identifier \"=\" literal ...",
+      "src": "{a @c=d}",
+      "pass": true,
+      "assertions": {
+        "string": true,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "syntax.json",
+      "index": 62,
+      "description": "... attribute -> \"@\" identifier s \"=\" literal ...",
+      "src": "{a @c =d}",
+      "pass": true,
+      "assertions": {
+        "string": true,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "syntax.json",
+      "index": 63,
+      "description": "... attribute -> \"@\" identifier \"=\" s literal ...",
+      "src": "{a @c= d}",
+      "pass": true,
+      "assertions": {
+        "string": true,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "syntax.json",
+      "index": 64,
+      "description": "... attribute -> \"@\" identifier s \"=\" s literal ...",
+      "src": "{a @c = d}",
+      "pass": true,
+      "assertions": {
+        "string": true,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "syntax.json",
+      "index": 65,
+      "description": "... attribute -> \"@\" identifier s \"=\" s quoted-literal ...",
+      "src": "{42 @foo=|bar|}",
+      "pass": true,
+      "assertions": {
+        "string": true,
+        "parts": true,
+        "errors": true
+      }
+    },
+    {
+      "file": "syntax.json",
+      "index": 66,
+      "description": "... quoted-literal",
+      "src": "{||}",
+      "pass": true,
+      "assertions": {
+        "string": true,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "syntax.json",
+      "index": 67,
+      "description": "... quoted-literal",
+      "src": "{|a|}",
+      "pass": true,
+      "assertions": {
+        "string": true,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "syntax.json",
+      "index": 68,
+      "description": "... quoted-literal",
+      "src": "{|\\\\|}",
+      "pass": true,
+      "assertions": {
+        "string": true,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "syntax.json",
+      "index": 69,
+      "description": "... quoted-literal",
+      "src": "{|a\\\\\\{\\|\\}|}",
+      "pass": true,
+      "assertions": {
+        "string": true,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "syntax.json",
+      "index": 70,
+      "description": "... unquoted-literal",
+      "src": "{0}",
+      "pass": true,
+      "assertions": {
+        "string": true,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "syntax.json",
+      "index": 71,
+      "description": "... unquoted-literal",
+      "src": "{-0}",
+      "pass": true,
+      "assertions": {
+        "string": true,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "syntax.json",
+      "index": 72,
+      "description": "... unquoted-literal",
+      "src": "{1}",
+      "pass": true,
+      "assertions": {
+        "string": true,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "syntax.json",
+      "index": 73,
+      "description": "... unquoted-literal",
+      "src": "{11}",
+      "pass": true,
+      "assertions": {
+        "string": true,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "syntax.json",
+      "index": 74,
+      "description": "... unquoted-literal",
+      "src": "{0.1}",
+      "pass": true,
+      "assertions": {
+        "string": true,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "syntax.json",
+      "index": 75,
+      "description": "... unquoted-literal",
+      "src": "{0.12}",
+      "pass": true,
+      "assertions": {
+        "string": true,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "syntax.json",
+      "index": 76,
+      "description": "... unquoted-literal",
+      "src": "{0e1}",
+      "pass": true,
+      "assertions": {
+        "string": true,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "syntax.json",
+      "index": 77,
+      "description": "... unquoted-literal",
+      "src": "{0E1}",
+      "pass": true,
+      "assertions": {
+        "string": true,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "syntax.json",
+      "index": 78,
+      "description": "... unquoted-literal",
+      "src": "{0E-1}",
+      "pass": true,
+      "assertions": {
+        "string": true,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "syntax.json",
+      "index": 79,
+      "description": "... unquoted-literal",
+      "src": "{0E-1}",
+      "pass": true,
+      "assertions": {
+        "string": true,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "syntax.json",
+      "index": 80,
+      "description": "+ as unquoted-literal",
+      "src": "{+}",
+      "pass": true,
+      "assertions": {
+        "string": true,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "syntax.json",
+      "index": 81,
+      "description": "- as unquoted-literal",
+      "src": "{-}",
+      "pass": true,
+      "assertions": {
+        "string": true,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "syntax.json",
+      "index": 82,
+      "description": ". as unquoted-literal",
+      "src": "{·}",
+      "pass": true,
+      "assertions": {
+        "string": true,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "syntax.json",
+      "index": 83,
+      "description": "emoji as unquoted-literal",
+      "src": "{🥔}",
+      "pass": true,
+      "assertions": {
+        "string": true,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "syntax.json",
+      "index": 84,
+      "description": "emoji above U+FFFF as unquoted-literal, ",
+      "src": "{🀄️}",
+      "pass": true,
+      "assertions": {
+        "string": true,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "syntax.json",
+      "index": 85,
+      "description": "multi-code-point emoji as unquoted-literal",
+      "src": "{🏳️‍🌈}",
+      "pass": true,
+      "assertions": {
+        "string": true,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "syntax.json",
+      "index": 86,
+      "description": "various characters as unquoted-literal",
+      "src": "{¡؝ᚁ​‐‰⁠⁪、ﷰ}",
+      "pass": true,
+      "assertions": {
+        "string": true,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "syntax.json",
+      "index": 87,
+      "description": null,
+      "src": "hello { world\t\n}",
+      "pass": true,
+      "assertions": {
+        "string": true,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "syntax.json",
+      "index": 88,
+      "description": null,
+      "src": "hello {　world\r}",
+      "pass": true,
+      "assertions": {
+        "string": true,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "syntax.json",
+      "index": 89,
+      "description": null,
+      "src": "{$one} and {$two}",
+      "pass": true,
+      "assertions": {
+        "string": true,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "syntax.json",
+      "index": 90,
+      "description": null,
+      "src": "{$one} et {$two}",
+      "pass": true,
+      "assertions": {
+        "string": true,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "syntax.json",
+      "index": 91,
+      "description": null,
+      "src": ".local $foo = {bar} {{bar {$foo}}}",
+      "pass": true,
+      "assertions": {
+        "string": true,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "syntax.json",
+      "index": 92,
+      "description": null,
+      "src": ".local $foo = {|bar|} {{bar {$foo}}}",
+      "pass": true,
+      "assertions": {
+        "string": true,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "syntax.json",
+      "index": 93,
+      "description": null,
+      "src": ".local $foo = {|bar|} {{bar {$foo}}}",
+      "pass": true,
+      "assertions": {
+        "string": true,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "syntax.json",
+      "index": 94,
+      "description": null,
+      "src": ".local $foo = {$bar} {{bar {$foo}}}",
+      "pass": true,
+      "assertions": {
+        "string": true,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "syntax.json",
+      "index": 95,
+      "description": null,
+      "src": ".local $foo = {$baz} .local $bar = {$foo} {{bar {$bar}}}",
+      "pass": true,
+      "assertions": {
+        "string": true,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "syntax.json",
+      "index": 96,
+      "description": null,
+      "src": ".input {$foo} {{bar {$foo}}}",
+      "pass": true,
+      "assertions": {
+        "string": true,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "syntax.json",
+      "index": 97,
+      "description": null,
+      "src": ".input {$foo} .local $bar = {$foo} {{bar {$bar}}}",
+      "pass": true,
+      "assertions": {
+        "string": true,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "syntax.json",
+      "index": 98,
+      "description": null,
+      "src": ".local $foo = {$baz} .local $bar = {$foo} {{bar {$bar}}}",
+      "pass": true,
+      "assertions": {
+        "string": true,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "syntax.json",
+      "index": 99,
+      "description": null,
+      "src": ".local $x = {42} .local $y = {$x} {{{$x} {$y}}}",
+      "pass": true,
+      "assertions": {
+        "string": true,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "syntax.json",
+      "index": 100,
+      "description": null,
+      "src": "{#tag}content",
+      "pass": true,
+      "assertions": {
+        "string": true,
+        "parts": true,
+        "errors": true
+      }
+    },
+    {
+      "file": "syntax.json",
+      "index": 101,
+      "description": null,
+      "src": "{#ns:tag}content{/ns:tag}",
+      "pass": true,
+      "assertions": {
+        "string": true,
+        "parts": true,
+        "errors": true
+      }
+    },
+    {
+      "file": "syntax.json",
+      "index": 102,
+      "description": null,
+      "src": "{/tag}content",
+      "pass": true,
+      "assertions": {
+        "string": true,
+        "parts": true,
+        "errors": true
+      }
+    },
+    {
+      "file": "syntax.json",
+      "index": 103,
+      "description": null,
+      "src": "{#tag foo=bar/}",
+      "pass": true,
+      "assertions": {
+        "string": true,
+        "parts": true,
+        "errors": true
+      }
+    },
+    {
+      "file": "syntax.json",
+      "index": 104,
+      "description": null,
+      "src": "{#tag a:foo=|foo| b:bar=$bar}",
+      "pass": true,
+      "assertions": {
+        "string": true,
+        "parts": true,
+        "errors": true
+      }
+    },
+    {
+      "file": "syntax.json",
+      "index": 105,
+      "description": null,
+      "src": "{42 @foo @bar=13}",
+      "pass": true,
+      "assertions": {
+        "string": true,
+        "parts": true,
+        "errors": true
+      }
+    },
+    {
+      "file": "syntax.json",
+      "index": 106,
+      "description": null,
+      "src": "{{trailing whitespace}} \n",
+      "pass": true,
+      "assertions": {
+        "string": true,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "syntax.json",
+      "index": 107,
+      "description": "NFC: text is not normalized",
+      "src": "Ḍ̇",
+      "pass": true,
+      "assertions": {
+        "string": true,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "syntax.json",
+      "index": 108,
+      "description": "NFC: variables are compared to each other as-if normalized; decl is non-normalized, use is",
+      "src": ".local $Ḍ̇ = {foo} {{{$Ḍ̇}}}",
+      "pass": true,
+      "assertions": {
+        "string": true,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "syntax.json",
+      "index": 109,
+      "description": "NFC: variables are compared to each other as-if normalized; decl is normalized, use isn't",
+      "src": ".local $Ḍ̇ = {foo} {{{$Ḍ̇}}}",
+      "pass": true,
+      "assertions": {
+        "string": true,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "syntax.json",
+      "index": 110,
+      "description": "NFC: variables are compared to each other as-if normalized; decl is normalized, use isn't",
+      "src": ".input {$Ḍ̇} {{{$Ḍ̇}}}",
+      "pass": true,
+      "assertions": {
+        "string": true,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "syntax.json",
+      "index": 111,
+      "description": "NFC: variables are compared to each other as-if normalized; decl is non-normalized, use is",
+      "src": ".input {$Ḍ̇} {{{$Ḍ̇}}}",
+      "pass": true,
+      "assertions": {
+        "string": true,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "syntax.json",
+      "index": 112,
+      "description": "NFC: variables are compared to each other as-if normalized; decl is non-normalized, use is; reordering",
+      "src": ".local $Ḍ̇ = {foo} {{{$Ḍ̇}}}",
+      "pass": true,
+      "assertions": {
+        "string": true,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "syntax.json",
+      "index": 113,
+      "description": "NFC: variables are compared to each other as-if normalized; decl is non-normalized, use is; special case mapping",
+      "src": ".local $Ǻ = {foo} {{{$Ǻ}}}",
+      "pass": true,
+      "assertions": {
+        "string": true,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "u-options.json",
+      "index": 0,
+      "description": null,
+      "src": "{#tag u:id=x}content{/ns:tag u:id=x}",
+      "pass": true,
+      "assertions": {
+        "string": true,
+        "parts": true,
+        "errors": true
+      }
+    },
+    {
+      "file": "u-options.json",
+      "index": 1,
+      "description": null,
+      "src": "{#tag u:dir=rtl}content{/ns:tag}",
+      "pass": true,
+      "assertions": {
+        "string": true,
+        "parts": true,
+        "errors": true
+      }
+    },
+    {
+      "file": "u-options.json",
+      "index": 2,
+      "description": null,
+      "src": "hello {world :string u:dir=ltr u:id=foo}",
+      "pass": true,
+      "assertions": {
+        "string": true,
+        "parts": true,
+        "errors": true
+      }
+    },
+    {
+      "file": "u-options.json",
+      "index": 3,
+      "description": null,
+      "src": "hello {world :string u:dir=rtl}",
+      "pass": true,
+      "assertions": {
+        "string": true,
+        "parts": true,
+        "errors": true
+      }
+    },
+    {
+      "file": "u-options.json",
+      "index": 4,
+      "description": null,
+      "src": "hello {world :string u:dir=auto}",
+      "pass": true,
+      "assertions": {
+        "string": true,
+        "parts": true,
+        "errors": true
+      }
+    },
+    {
+      "file": "u-options.json",
+      "index": 5,
+      "description": null,
+      "src": ".local $world = {world :string u:dir=ltr u:id=foo} {{hello {$world}}}",
+      "pass": true,
+      "assertions": {
+        "string": true,
+        "parts": true,
+        "errors": true
+      }
+    },
+    {
+      "file": "u-options.json",
+      "index": 6,
+      "description": null,
+      "src": "أهلاً {بالعالم :string u:dir=rtl}",
+      "pass": true,
+      "assertions": {
+        "string": true,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "u-options.json",
+      "index": 7,
+      "description": null,
+      "src": "أهلاً {بالعالم :string u:dir=auto}",
+      "pass": true,
+      "assertions": {
+        "string": true,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "u-options.json",
+      "index": 8,
+      "description": null,
+      "src": "أهلاً {world :string u:dir=ltr}",
+      "pass": true,
+      "assertions": {
+        "string": true,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "u-options.json",
+      "index": 9,
+      "description": null,
+      "src": "أهلاً {بالعالم :string}",
+      "pass": true,
+      "assertions": {
+        "string": true,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "functions/currency.json",
+      "index": 0,
+      "description": null,
+      "src": "{:currency}",
+      "pass": true,
+      "assertions": {
+        "string": null,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "functions/currency.json",
+      "index": 1,
+      "description": null,
+      "src": "{foo :currency}",
+      "pass": true,
+      "assertions": {
+        "string": null,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "functions/currency.json",
+      "index": 2,
+      "description": null,
+      "src": "{42 :currency}",
+      "pass": true,
+      "assertions": {
+        "string": null,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "functions/currency.json",
+      "index": 3,
+      "description": null,
+      "src": ".local $n = {42 :number} {{{$n :currency}}}",
+      "pass": true,
+      "assertions": {
+        "string": null,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "functions/currency.json",
+      "index": 4,
+      "description": null,
+      "src": "{42 :currency currency=EUR}",
+      "pass": true,
+      "assertions": {
+        "string": null,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "functions/currency.json",
+      "index": 5,
+      "description": null,
+      "src": ".local $n = {42 :number} {{{$n :currency currency=EUR}}}",
+      "pass": true,
+      "assertions": {
+        "string": null,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "functions/currency.json",
+      "index": 6,
+      "description": null,
+      "src": ".local $n = {42 :integer} {{{$n :currency currency=EUR}}}",
+      "pass": true,
+      "assertions": {
+        "string": null,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "functions/currency.json",
+      "index": 7,
+      "description": null,
+      "src": ".local $n = {42 :currency currency=EUR} {{{$n :currency}}}",
+      "pass": true,
+      "assertions": {
+        "string": null,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "functions/currency.json",
+      "index": 8,
+      "description": null,
+      "src": "{42 :currency currency=EUR fractionDigits=auto}",
+      "pass": true,
+      "assertions": {
+        "string": null,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "functions/currency.json",
+      "index": 9,
+      "description": null,
+      "src": "{42 :currency currency=EUR fractionDigits=2}",
+      "pass": true,
+      "assertions": {
+        "string": null,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "functions/currency.json",
+      "index": 10,
+      "description": null,
+      "src": "{$x :currency currency=EUR}",
+      "pass": true,
+      "assertions": {
+        "string": null,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "functions/currency.json",
+      "index": 11,
+      "description": null,
+      "src": ".local $n = {42 :currency currency=EUR} .match $n * {{other}}",
+      "pass": true,
+      "assertions": {
+        "string": true,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "functions/date.json",
+      "index": 0,
+      "description": null,
+      "src": "{:date}",
+      "pass": true,
+      "assertions": {
+        "string": true,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "functions/date.json",
+      "index": 1,
+      "description": null,
+      "src": "{horse :date}",
+      "pass": true,
+      "assertions": {
+        "string": true,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "functions/date.json",
+      "index": 2,
+      "description": null,
+      "src": "{|2006-01-02| :date}",
+      "pass": true,
+      "assertions": {
+        "string": null,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "functions/date.json",
+      "index": 3,
+      "description": null,
+      "src": "{|2006-01-02T15:04:06| :date}",
+      "pass": true,
+      "assertions": {
+        "string": null,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "functions/date.json",
+      "index": 4,
+      "description": null,
+      "src": "{|2006-01-02| :date length=long}",
+      "pass": true,
+      "assertions": {
+        "string": null,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "functions/date.json",
+      "index": 5,
+      "description": null,
+      "src": ".local $d = {|2006-01-02| :date length=long} {{{$d}}}",
+      "pass": true,
+      "assertions": {
+        "string": null,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "functions/date.json",
+      "index": 6,
+      "description": null,
+      "src": ".local $d = {|2006-01-02| :datetime dateLength=long timePrecision=second} {{{$d :date}}}",
+      "pass": true,
+      "assertions": {
+        "string": null,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "functions/datetime.json",
+      "index": 0,
+      "description": null,
+      "src": "{:datetime}",
+      "pass": true,
+      "assertions": {
+        "string": true,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "functions/datetime.json",
+      "index": 1,
+      "description": null,
+      "src": "{$x :datetime}",
+      "pass": true,
+      "assertions": {
+        "string": true,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "functions/datetime.json",
+      "index": 2,
+      "description": null,
+      "src": "{horse :datetime}",
+      "pass": true,
+      "assertions": {
+        "string": true,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "functions/datetime.json",
+      "index": 3,
+      "description": null,
+      "src": "{|2006-01-02T15:04:06| :datetime}",
+      "pass": true,
+      "assertions": {
+        "string": null,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "functions/datetime.json",
+      "index": 4,
+      "description": null,
+      "src": "{|2006-01-02T15:04:06| :datetime dateLength=long}",
+      "pass": true,
+      "assertions": {
+        "string": null,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "functions/datetime.json",
+      "index": 5,
+      "description": null,
+      "src": "{|2006-01-02T15:04:06| :datetime timePrecision=second}",
+      "pass": true,
+      "assertions": {
+        "string": null,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "functions/datetime.json",
+      "index": 6,
+      "description": null,
+      "src": "{$dt :datetime}",
+      "pass": true,
+      "assertions": {
+        "string": null,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "functions/integer.json",
+      "index": 0,
+      "description": null,
+      "src": "hello {4.2 :integer}",
+      "pass": true,
+      "assertions": {
+        "string": true,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "functions/integer.json",
+      "index": 1,
+      "description": null,
+      "src": "hello {-4.20 :integer}",
+      "pass": true,
+      "assertions": {
+        "string": true,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "functions/integer.json",
+      "index": 2,
+      "description": null,
+      "src": "hello {0.42 :integer}",
+      "pass": true,
+      "assertions": {
+        "string": true,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "functions/integer.json",
+      "index": 3,
+      "description": null,
+      "src": "hello {|0.42e+1| :integer}",
+      "pass": true,
+      "assertions": {
+        "string": true,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "functions/integer.json",
+      "index": 4,
+      "description": null,
+      "src": ".input {$foo :integer} .match $foo 1 {{=1}} * {{other}}",
+      "pass": true,
+      "assertions": {
+        "string": true,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "functions/integer.json",
+      "index": 5,
+      "description": null,
+      "src": ".input {$foo :integer} .match $foo 1 {{=1}} one {{one}} * {{other}}",
+      "pass": true,
+      "assertions": {
+        "string": true,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "functions/integer.json",
+      "index": 6,
+      "description": null,
+      "src": ".local $x = {1.25 :integer} .local $y = {$x :number} {{{$y}}}",
+      "pass": true,
+      "assertions": {
+        "string": true,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "functions/integer.json",
+      "index": 7,
+      "description": null,
+      "src": "literal select {1 :integer select=exact}",
+      "pass": true,
+      "assertions": {
+        "string": true,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "functions/integer.json",
+      "index": 8,
+      "description": null,
+      "src": ".local $bad = {exact} {{variable select {1 :integer select=$bad}}}",
+      "pass": true,
+      "assertions": {
+        "string": true,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "functions/integer.json",
+      "index": 9,
+      "description": null,
+      "src": "variable select {1 :integer select=$bad}",
+      "pass": true,
+      "assertions": {
+        "string": true,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "functions/integer.json",
+      "index": 10,
+      "description": null,
+      "src": ".local $sel = {1 :integer select=exact} .match $sel 1 {{literal select {$sel}}} * {{OTHER}}",
+      "pass": true,
+      "assertions": {
+        "string": true,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "functions/integer.json",
+      "index": 11,
+      "description": null,
+      "src": ".local $sel = {1 :integer select=exact} .local $bad = {$sel :integer} .match $bad 1 {{ONE}} * {{operand select {$bad}}}",
+      "pass": true,
+      "assertions": {
+        "string": true,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "functions/integer.json",
+      "index": 12,
+      "description": null,
+      "src": ".local $sel = {1 :integer select=$bad} .match $sel 1 {{ONE}} * {{variable select {$sel}}}",
+      "pass": true,
+      "assertions": {
+        "string": true,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "functions/number.json",
+      "index": 0,
+      "description": null,
+      "src": "hello {4.2 :number}",
+      "pass": true,
+      "assertions": {
+        "string": true,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "functions/number.json",
+      "index": 1,
+      "description": null,
+      "src": "hello {-4.20 :number}",
+      "pass": true,
+      "assertions": {
+        "string": true,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "functions/number.json",
+      "index": 2,
+      "description": null,
+      "src": "hello {0.42 :number}",
+      "pass": true,
+      "assertions": {
+        "string": true,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "functions/number.json",
+      "index": 3,
+      "description": null,
+      "src": "hello {|0.42e+1| :number}",
+      "pass": true,
+      "assertions": {
+        "string": true,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "functions/number.json",
+      "index": 4,
+      "description": null,
+      "src": "hello {00 :number}",
+      "pass": true,
+      "assertions": {
+        "string": true,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "functions/number.json",
+      "index": 5,
+      "description": null,
+      "src": "hello {042 :number}",
+      "pass": true,
+      "assertions": {
+        "string": true,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "functions/number.json",
+      "index": 6,
+      "description": null,
+      "src": "hello {1. :number}",
+      "pass": true,
+      "assertions": {
+        "string": true,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "functions/number.json",
+      "index": 7,
+      "description": null,
+      "src": "hello {1e :number}",
+      "pass": true,
+      "assertions": {
+        "string": true,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "functions/number.json",
+      "index": 8,
+      "description": null,
+      "src": "hello {1E :number}",
+      "pass": true,
+      "assertions": {
+        "string": true,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "functions/number.json",
+      "index": 9,
+      "description": null,
+      "src": "hello {1.e :number}",
+      "pass": true,
+      "assertions": {
+        "string": true,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "functions/number.json",
+      "index": 10,
+      "description": null,
+      "src": "hello {1.2e :number}",
+      "pass": true,
+      "assertions": {
+        "string": true,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "functions/number.json",
+      "index": 11,
+      "description": null,
+      "src": "hello {1.e3 :number}",
+      "pass": true,
+      "assertions": {
+        "string": true,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "functions/number.json",
+      "index": 12,
+      "description": null,
+      "src": "hello {1e+ :number}",
+      "pass": true,
+      "assertions": {
+        "string": true,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "functions/number.json",
+      "index": 13,
+      "description": null,
+      "src": "hello {1e- :number}",
+      "pass": true,
+      "assertions": {
+        "string": true,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "functions/number.json",
+      "index": 14,
+      "description": null,
+      "src": "hello {1.0e2.0 :number}",
+      "pass": true,
+      "assertions": {
+        "string": true,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "functions/number.json",
+      "index": 15,
+      "description": null,
+      "src": "hello {foo :number}",
+      "pass": true,
+      "assertions": {
+        "string": true,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "functions/number.json",
+      "index": 16,
+      "description": null,
+      "src": "invalid number literal {|.1| :number}",
+      "pass": true,
+      "assertions": {
+        "string": true,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "functions/number.json",
+      "index": 17,
+      "description": null,
+      "src": "invalid number literal {|1.| :number}",
+      "pass": true,
+      "assertions": {
+        "string": true,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "functions/number.json",
+      "index": 18,
+      "description": null,
+      "src": "invalid number literal {|01| :number}",
+      "pass": true,
+      "assertions": {
+        "string": true,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "functions/number.json",
+      "index": 19,
+      "description": null,
+      "src": "invalid number literal {|+1| :number}",
+      "pass": true,
+      "assertions": {
+        "string": true,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "functions/number.json",
+      "index": 20,
+      "description": null,
+      "src": "invalid number literal {|0x1| :number}",
+      "pass": true,
+      "assertions": {
+        "string": true,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "functions/number.json",
+      "index": 21,
+      "description": null,
+      "src": "hello {:number}",
+      "pass": true,
+      "assertions": {
+        "string": true,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "functions/number.json",
+      "index": 22,
+      "description": null,
+      "src": "hello {4.2 :number minimumFractionDigits=2}",
+      "pass": true,
+      "assertions": {
+        "string": true,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "functions/number.json",
+      "index": 23,
+      "description": null,
+      "src": "hello {|4.2| :number minimumFractionDigits=|2|}",
+      "pass": true,
+      "assertions": {
+        "string": true,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "functions/number.json",
+      "index": 24,
+      "description": null,
+      "src": "hello {4.2 :number minimumFractionDigits=$foo}",
+      "pass": true,
+      "assertions": {
+        "string": true,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "functions/number.json",
+      "index": 25,
+      "description": null,
+      "src": "hello {|4.2| :number minimumFractionDigits=$foo}",
+      "pass": true,
+      "assertions": {
+        "string": true,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "functions/number.json",
+      "index": 26,
+      "description": null,
+      "src": ".local $foo = {$bar :number} {{bar {$foo}}}",
+      "pass": true,
+      "assertions": {
+        "string": true,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "functions/number.json",
+      "index": 27,
+      "description": null,
+      "src": ".local $foo = {$bar :number minimumFractionDigits=2} {{bar {$foo}}}",
+      "pass": true,
+      "assertions": {
+        "string": true,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "functions/number.json",
+      "index": 28,
+      "description": null,
+      "src": ".local $foo = {$bar :number minimumFractionDigits=foo} {{bar {$foo}}}",
+      "pass": true,
+      "assertions": {
+        "string": null,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "functions/number.json",
+      "index": 29,
+      "description": null,
+      "src": ".local $foo = {$bar :number} {{bar {$foo}}}",
+      "pass": true,
+      "assertions": {
+        "string": true,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "functions/number.json",
+      "index": 30,
+      "description": null,
+      "src": ".input {$foo :number} {{bar {$foo}}}",
+      "pass": true,
+      "assertions": {
+        "string": true,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "functions/number.json",
+      "index": 31,
+      "description": null,
+      "src": ".input {$foo :number minimumFractionDigits=2} {{bar {$foo}}}",
+      "pass": true,
+      "assertions": {
+        "string": true,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "functions/number.json",
+      "index": 32,
+      "description": null,
+      "src": ".input {$foo :number minimumFractionDigits=foo} {{bar {$foo}}}",
+      "pass": true,
+      "assertions": {
+        "string": null,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "functions/number.json",
+      "index": 33,
+      "description": null,
+      "src": ".input {$foo :number} {{bar {$foo}}}",
+      "pass": true,
+      "assertions": {
+        "string": true,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "functions/number.json",
+      "index": 34,
+      "description": "formatting with select=literal has no effect",
+      "src": "literal select {1 :number select=exact}",
+      "pass": true,
+      "assertions": {
+        "string": true,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "functions/number.json",
+      "index": 35,
+      "description": "select=$var with local literal value causes error but no fallback",
+      "src": ".local $bad = {exact} {{variable select {1 :number select=$bad}}}",
+      "pass": true,
+      "assertions": {
+        "string": true,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "functions/number.json",
+      "index": 36,
+      "description": "select=$var with external string value is not allowed",
+      "src": "variable select {1 :number select=$bad}",
+      "pass": true,
+      "assertions": {
+        "string": true,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "functions/number.json",
+      "index": 37,
+      "description": "select=literal works",
+      "src": ".local $sel = {1 :number select=exact} .match $sel 1 {{literal select {$sel}}} * {{OTHER}}",
+      "pass": true,
+      "assertions": {
+        "string": true,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "functions/number.json",
+      "index": 38,
+      "description": "having select=literal as a selector operand is not allowed",
+      "src": ".local $sel = {1 :number select=exact} .local $bad = {$sel :number} .match $bad 1 {{ONE}} * {{operand select {$bad}}}",
+      "pass": true,
+      "assertions": {
+        "string": true,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "functions/number.json",
+      "index": 39,
+      "description": "with select=$var, * is always selected but its formatting is unaffected",
+      "src": ".local $sel = {1 :number select=$bad} .match $sel 1 {{ONE}} * {{variable select {$sel}}}",
+      "pass": true,
+      "assertions": {
+        "string": true,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "functions/number.json",
+      "index": 40,
+      "description": null,
+      "src": "{42 :number @foo @bar=13}",
+      "pass": true,
+      "assertions": {
+        "string": true,
+        "parts": true,
+        "errors": true
+      }
+    },
+    {
+      "file": "functions/offset.json",
+      "index": 0,
+      "description": null,
+      "src": "{:offset add=13}",
+      "pass": true,
+      "assertions": {
+        "string": null,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "functions/offset.json",
+      "index": 1,
+      "description": null,
+      "src": "{foo :offset add=13}",
+      "pass": true,
+      "assertions": {
+        "string": null,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "functions/offset.json",
+      "index": 2,
+      "description": null,
+      "src": "{42 :offset}",
+      "pass": true,
+      "assertions": {
+        "string": null,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "functions/offset.json",
+      "index": 3,
+      "description": null,
+      "src": "{42 :offset add=foo}",
+      "pass": true,
+      "assertions": {
+        "string": null,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "functions/offset.json",
+      "index": 4,
+      "description": null,
+      "src": "{42 :offset subtract=foo}",
+      "pass": true,
+      "assertions": {
+        "string": null,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "functions/offset.json",
+      "index": 5,
+      "description": null,
+      "src": "{42 :offset foo=13}",
+      "pass": true,
+      "assertions": {
+        "string": null,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "functions/offset.json",
+      "index": 6,
+      "description": null,
+      "src": "{42 :offset add=13 subtract=13}",
+      "pass": true,
+      "assertions": {
+        "string": null,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "functions/offset.json",
+      "index": 7,
+      "description": null,
+      "src": "{41 :offset add=1}",
+      "pass": true,
+      "assertions": {
+        "string": true,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "functions/offset.json",
+      "index": 8,
+      "description": null,
+      "src": "{52 :offset subtract=10}",
+      "pass": true,
+      "assertions": {
+        "string": true,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "functions/offset.json",
+      "index": 9,
+      "description": null,
+      "src": "{41 :offset add=1 foo=13}",
+      "pass": true,
+      "assertions": {
+        "string": true,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "functions/offset.json",
+      "index": 10,
+      "description": null,
+      "src": ".local $x = {41 :integer signDisplay=always} {{{$x :offset add=1}}}",
+      "pass": true,
+      "assertions": {
+        "string": true,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "functions/offset.json",
+      "index": 11,
+      "description": null,
+      "src": ".local $x = {52 :number signDisplay=always} {{{$x :offset subtract=10}}}",
+      "pass": true,
+      "assertions": {
+        "string": true,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "functions/offset.json",
+      "index": 12,
+      "description": null,
+      "src": "{$x :offset add=1}",
+      "pass": true,
+      "assertions": {
+        "string": true,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "functions/offset.json",
+      "index": 13,
+      "description": null,
+      "src": "{$x :offset subtract=10}",
+      "pass": true,
+      "assertions": {
+        "string": true,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "functions/offset.json",
+      "index": 14,
+      "description": null,
+      "src": ".local $x = {1 :offset add=1} .match $x 1 {{=1}} 2 {{=2}} * {{other}}",
+      "pass": true,
+      "assertions": {
+        "string": true,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "functions/offset.json",
+      "index": 15,
+      "description": null,
+      "src": ".local $x = {10 :integer} .local $y = {$x :offset subtract=6} .match $y 10 {{=10}} 4 {{=4}} * {{other}}",
+      "pass": true,
+      "assertions": {
+        "string": true,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "functions/percent.json",
+      "index": 0,
+      "description": null,
+      "src": "{:percent}",
+      "pass": true,
+      "assertions": {
+        "string": true,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "functions/percent.json",
+      "index": 1,
+      "description": null,
+      "src": "{foo :percent}",
+      "pass": true,
+      "assertions": {
+        "string": true,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "functions/percent.json",
+      "index": 2,
+      "description": null,
+      "src": "{1 :percent}",
+      "pass": true,
+      "assertions": {
+        "string": null,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "functions/percent.json",
+      "index": 3,
+      "description": null,
+      "src": ".local $n = {0.42 :number} {{{$n :percent}}}",
+      "pass": true,
+      "assertions": {
+        "string": null,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "functions/percent.json",
+      "index": 4,
+      "description": null,
+      "src": ".local $n = {42 :integer} {{{$n :percent}}}",
+      "pass": true,
+      "assertions": {
+        "string": null,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "functions/percent.json",
+      "index": 5,
+      "description": null,
+      "src": ".local $n = {0.01 :percent} {{{$n :percent}}}",
+      "pass": true,
+      "assertions": {
+        "string": null,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "functions/percent.json",
+      "index": 6,
+      "description": null,
+      "src": "{0.12345678 :percent}",
+      "pass": true,
+      "assertions": {
+        "string": null,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "functions/percent.json",
+      "index": 7,
+      "description": null,
+      "src": "{0.12345678 :percent maximumFractionDigits=1}",
+      "pass": true,
+      "assertions": {
+        "string": null,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "functions/percent.json",
+      "index": 8,
+      "description": null,
+      "src": "{0.12 :percent minimumFractionDigits=1}",
+      "pass": true,
+      "assertions": {
+        "string": null,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "functions/percent.json",
+      "index": 9,
+      "description": null,
+      "src": "{0.12 :percent minimumSignificantDigits=1}",
+      "pass": true,
+      "assertions": {
+        "string": null,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "functions/percent.json",
+      "index": 10,
+      "description": null,
+      "src": "{$x :percent}",
+      "pass": true,
+      "assertions": {
+        "string": null,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "functions/percent.json",
+      "index": 11,
+      "description": null,
+      "src": ".input {$n :percent} .match $n one {{one}} * {{other}}",
+      "pass": true,
+      "assertions": {
+        "string": true,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "functions/percent.json",
+      "index": 12,
+      "description": null,
+      "src": ".input {$n :percent} .match $n one {{one}} * {{other}}",
+      "pass": true,
+      "assertions": {
+        "string": true,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "functions/string.json",
+      "index": 0,
+      "description": null,
+      "src": ".input {$foo :string} .match $foo |1| {{one}} * {{other}}",
+      "pass": true,
+      "assertions": {
+        "string": true,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "functions/string.json",
+      "index": 1,
+      "description": null,
+      "src": ".input {$foo :string} .match $foo 1 {{one}} * {{other}}",
+      "pass": true,
+      "assertions": {
+        "string": true,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "functions/string.json",
+      "index": 2,
+      "description": null,
+      "src": ".input {$foo :string} .match $foo 1 {{one}} * {{other}}",
+      "pass": true,
+      "assertions": {
+        "string": true,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "functions/string.json",
+      "index": 3,
+      "description": null,
+      "src": ".input {$foo :string} .match $foo 1 {{one}} * {{other}}",
+      "pass": true,
+      "assertions": {
+        "string": true,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "functions/string.json",
+      "index": 4,
+      "description": null,
+      "src": ".local $x = {foo} {{{$x :string} bar}}",
+      "pass": true,
+      "assertions": {
+        "string": true,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "functions/string.json",
+      "index": 5,
+      "description": "NFC: keys are normalized (unquoted)",
+      "src": ".local $x = {Ḍ̇ :string} .match $x Ḍ̇ {{Not normalized}} Ḍ̇ {{Normalized}} * {{Wrong}}",
+      "pass": true,
+      "assertions": {
+        "string": null,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "functions/string.json",
+      "index": 6,
+      "description": "NFC: keys are normalized (quoted)",
+      "src": ".local $x = {Ḍ̇ :string} .match $x |Ḍ̇| {{Not normalized}} |Ḍ̇| {{Normalized}} * {{Wrong}}",
+      "pass": true,
+      "assertions": {
+        "string": null,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "functions/string.json",
+      "index": 7,
+      "description": "NFC: keys are normalized (mixed)",
+      "src": ".local $x = {Ḍ̇ :string} .match $x Ḍ̇ {{Not normalized}} |Ḍ̇| {{Normalized}} * {{Wrong}}",
+      "pass": true,
+      "assertions": {
+        "string": null,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "functions/string.json",
+      "index": 8,
+      "description": "NFC: :string normalizes the comparison value (un-normalized selector, normalized key)",
+      "src": ".local $x = {Ḍ̇ :string} .match $x Ḍ̇ {{Right}} * {{Wrong}}",
+      "pass": true,
+      "assertions": {
+        "string": true,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "functions/string.json",
+      "index": 9,
+      "description": "NFC: keys are normalized (normalized selector, un-normalized key)",
+      "src": ".local $x = {Ḍ̇ :string} .match $x Ḍ̇ {{Right}} * {{Wrong}}",
+      "pass": true,
+      "assertions": {
+        "string": true,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "functions/time.json",
+      "index": 0,
+      "description": null,
+      "src": "{:time}",
+      "pass": true,
+      "assertions": {
+        "string": true,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "functions/time.json",
+      "index": 1,
+      "description": null,
+      "src": "{horse :time}",
+      "pass": true,
+      "assertions": {
+        "string": true,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "functions/time.json",
+      "index": 2,
+      "description": null,
+      "src": "{|2006-01-02T15:04:06| :time}",
+      "pass": true,
+      "assertions": {
+        "string": null,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "functions/time.json",
+      "index": 3,
+      "description": null,
+      "src": "{|2006-01-02T15:04:06| :time precision=second}",
+      "pass": true,
+      "assertions": {
+        "string": null,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "functions/time.json",
+      "index": 4,
+      "description": null,
+      "src": ".local $t = {|2006-01-02T15:04:06| :time precision=second} {{{$t}}}",
+      "pass": true,
+      "assertions": {
+        "string": null,
+        "parts": null,
+        "errors": true
+      }
+    },
+    {
+      "file": "functions/time.json",
+      "index": 5,
+      "description": null,
+      "src": ".local $t = {|2006-01-02T15:04:06| :datetime dateLength=long timePrecision=second} {{{$t :time}}}",
+      "pass": true,
+      "assertions": {
+        "string": null,
+        "parts": null,
+        "errors": true
+      }
+    }
+  ],
+  "failures": [],
+  "legs": [
+    {
+      "leg": "ruby",
+      "repo": "rhoella/rhoella",
+      "runner": "tools/mf2_conformance.rb",
+      "engine": "reference",
+      "computed": true,
+      "cases": 462,
+      "pass": 462
+    },
+    {
+      "leg": "rust",
+      "repo": "rhoella/rhoella-rs",
+      "runner": "tests/mf2_suite.rs",
+      "engine": "core",
+      "computed": false,
+      "suite": "testsuite/mf2"
+    },
+    {
+      "leg": "typescript",
+      "repo": "rhoella/rhoella-ts",
+      "runner": "test_mf2_suite.ts",
+      "engine": "pure",
+      "computed": false,
+      "suite": "testsuite/mf2"
+    },
+    {
+      "leg": "python",
+      "repo": "rhoella/rhoella-py",
+      "runner": "test_mf2_suite.py",
+      "engine": "pure",
+      "computed": false,
+      "suite": "testsuite/mf2"
+    }
+  ],
+  "legs_note": "This report is computed by the Ruby reference over the vendored, manifest-sealed testsuite/mf2. The Rust, TypeScript and Python legs run the same suite through their own runners (tests/mf2_suite.rs, test_mf2_suite.ts, test_mf2_suite.py), each gating 462/462 in its CI."
+}

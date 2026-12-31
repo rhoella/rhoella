@@ -2,11 +2,15 @@
 
 The Unicode MessageFormat 2 conformance suite ([unicode-org/message-format-wg](https://github.com/unicode-org/message-format-wg)
 at commit `f7de92a0593b` — 16 files, 462 cases) run through
-`Rhoella.mf2_format` and `Rhoella.mf2_format_parts` on the Ruby reference engine, rhoella 0.3.92,
-2026-12-27. Every case runs with the suite's own assertions: the formatted
+`Rhoella.mf2_format` and `Rhoella.mf2_format_parts` on the Ruby reference engine, rhoella 0.3.104,
+2026-12-31. Every case runs with the suite's own assertions: the formatted
 string (`exp`), the structured parts (`expParts`), and the emitted errors in order (`expErrors` — and
 none when the suite expects none). The suite's test-only functions (`:test:function`, `:test:select`,
 `:test:format`) are provided by the runner, not the library.
+
+The machine-readable report beside this page is `docs/messageformat2-conformance.json`
+(schema `rhoella-mf2-conformance/1`): per-test pass/fail, per file, per leg, and the totals — deterministic,
+so CI regenerates it and requires the committed file byte-identical (`--check`).
 
 ## The score
 
@@ -38,6 +42,15 @@ none when the suite expects none). The suite's test-only functions (`:test:funct
 | `functions/string.json` | String function | 10 | 10 | 7/7 | 0/0 | 10 |
 | `functions/time.json` | Time function | 6 | 6 | 2/2 | 0/0 | 6 |
 
+## Per leg
+
+| leg | runner | suite |
+|---|---|---|
+| ruby | `tools/mf2_conformance.rb` (rhoella/rhoella) | computed by this report — 462/462 |
+| rust | `tests/mf2_suite.rs` (rhoella/rhoella-rs) | testsuite/mf2 — run by that leg’s CI |
+| typescript | `test_mf2_suite.ts` (rhoella/rhoella-ts) | testsuite/mf2 — run by that leg’s CI |
+| python | `test_mf2_suite.py` (rhoella/rhoella-py) | testsuite/mf2 — run by that leg’s CI |
+
 ## The failures
 
 None.
@@ -45,8 +58,10 @@ None.
 ## Reproduce
 
 ```sh
-ruby tools/mf2_conformance.rb                      # rewrites docs/messageformat2-conformance.md
-ruby tools/mf2_conformance.rb /tmp/report.md /tmp/score.json   # the machine-readable score beside it
+ruby tools/mf2_conformance.rb              # rewrites docs/messageformat2-conformance.md and .json
+ruby tools/mf2_conformance.rb --json       # prints the deterministic JSON report
+ruby tools/mf2_conformance.rb --check      # regenerate and require the committed JSON unchanged
+ruby tools/mf2_conformance.rb /tmp/report.md /tmp/score.json   # the report and score elsewhere
 ```
 
 The suite is vendored at `testsuite/mf2/` (every read seal-verified against its `manifest.json`);
