@@ -6,7 +6,8 @@ The `rhoella` command line has one contract and two distributions:
   `validate`, `migrate icu-mf1`, `xliff export` / `xliff import`,
   `cldr verify`, `cldr locales`, `doctor`;
 * the standalone Rust binary (`rhoella-rs`, `src/bin/rhoella.rs`) — the
-  same commands with identical output lines and exit codes, plus the
+  same commands with identical output lines and exit codes, except
+  `migrate icu-mf1`, which only the gem executable carries, plus the
   canonical formatter `fmt` and the catalog stub `extract`. It needs no
   Ruby host: `cargo install rhoella` builds it, and every
   rhoella-rs GitHub Release carries per-platform archives
@@ -56,7 +57,7 @@ files still convert), 2 on a usage error or a missing file. The
 converter contract (grammar, mapping tables, loss categories) is
 [icu-mf1-migration.md](icu-mf1-migration.md).
 
-### `xliff export FILE [--format ftl|mf2] [--source-locale L] [--target-locale L] [--out FILE] [--json]` *(gem executable)*
+### `xliff export FILE [--format ftl|mf2] [--source-locale L] [--target-locale L] [--out FILE] [--json]` *(gem executable and standalone binary)*
 
 Writes an XLIFF 2.2 document (Core + the Plural, Gender, and Select module
 `pgs:1.0`) from a Fluent resource (default) or one MessageFormat 2 message,
@@ -70,7 +71,7 @@ prints the JSON document instead of the XML. Exit 0 on success (losses are
 reported, not failures), 1 when the source could not be exported, 2 on a
 usage error or a missing file.
 
-### `xliff import FILE [--format ftl|mf2] [--out FILE] [--source] [--json]` *(gem executable)*
+### `xliff import FILE [--format ftl|mf2] [--out FILE] [--source] [--json]` *(gem executable and standalone binary)*
 
 Reads an XLIFF 2.2 document back into FTL (default) or MessageFormat 2 source
 — a segment's `<target>` when present (a returned translation), else its
