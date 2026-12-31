@@ -3,8 +3,8 @@
 The `rhoella` command line has one contract and two distributions:
 
 * the Ruby gem's executable (`exe/rhoella`, `Rhoella::CLI`) — `lint`,
-  `validate`, `migrate icu-mf1`, `cldr verify`, `cldr locales`,
-  `doctor`;
+  `validate`, `migrate icu-mf1`, `xliff export` / `xliff import`,
+  `cldr verify`, `cldr locales`, `doctor`;
 * the standalone Rust binary (`rhoella-rs`, `src/bin/rhoella.rs`) — the
   same commands with identical output lines and exit codes, plus the
   canonical formatter `fmt` and the catalog stub `extract`. It needs no
@@ -55,6 +55,29 @@ failures), 1 when a message could not be parsed or converted (the other
 files still convert), 2 on a usage error or a missing file. The
 converter contract (grammar, mapping tables, loss categories) is
 [icu-mf1-migration.md](icu-mf1-migration.md).
+
+### `xliff export FILE [--format ftl|mf2] [--source-locale L] [--target-locale L] [--out FILE] [--json]` *(gem executable)*
+
+Writes an XLIFF 2.2 document (Core + the Plural, Gender, and Select module
+`pgs:1.0`) from a Fluent resource (default) or one MessageFormat 2 message,
+one `<unit>` per message / attribute / term, selects mapped to `pgs:switch` /
+`pgs:case` where exact (an opaque `<ph>` plus a `:note` loss otherwise). The
+XML goes to standard output (`--out FILE` writes a file); losses
+(`FILE: severity [category]: message`) and the summary `xliff export: 1
+file(s), M loss(es), K error(s)` go to standard error. `--source-locale`
+sets `srcLang` (default `en`), `--target-locale` sets `trgLang`; `--json`
+prints the JSON document instead of the XML. Exit 0 on success (losses are
+reported, not failures), 1 when the source could not be exported, 2 on a
+usage error or a missing file.
+
+### `xliff import FILE [--format ftl|mf2] [--out FILE] [--source] [--json]` *(gem executable)*
+
+Reads an XLIFF 2.2 document back into FTL (default) or MessageFormat 2 source
+— a segment's `<target>` when present (a returned translation), else its
+`<source>`; `--source` forces `<source>`. The imported source formats
+identically to the exported one. Same output, loss, `--json`, `--out` and
+exit-code conventions as `xliff export` (the summary line is `xliff import:
+1 file(s), …`). The full contract is [xliff.md](xliff.md).
 
 ### `fmt [--check] [--stdin] FILE...` *(standalone binary)*
 

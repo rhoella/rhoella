@@ -232,6 +232,11 @@ module RactorSurfaceProbes
       r = Rhoella::Migrate.icu_mf1("{n, plural, one {# item} other {# items}}")
       [r.text, r.arguments, r.losses.length]
     end
+    safe.call("xliff.roundtrip") do
+      ex = Rhoella::Xliff.export("m = Hi { $who }, { $n ->\n    [one] one\n   *[other] many\n}\n", format: :ftl)
+      im = Rhoella::Xliff.import(ex.text, format: :ftl)
+      [im.text, ex.losses.length, im.losses.length]
+    end
 
     out
   end
