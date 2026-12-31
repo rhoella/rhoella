@@ -168,33 +168,98 @@ at rhoella-cldr **v0.2.28**.
 
 ## The `NUMBER` Fluent function
 
-`Functions::DEFAULT["NUMBER"]` — Fluent NUMBER semantics over decimal-string
-math (no Float artifacts):
+`Functions::DEFAULT["NUMBER"]` — Fluent NUMBER semantics over exact
+decimal-string math (Rational — no Float artifacts) with the
+Intl.NumberFormat option subset Fluent carries (rhoella/rhoella#441):
 
 ```ftl
 unread-emails = You have { NUMBER($count) } unread emails.
 price       = { NUMBER($price, minimumFractionDigits: 2) }
 de-price    = { NUMBER($price, locale: "de") }
+budget      = { NUMBER($amount, style: "currency", currency: "USD") }
+compact     = { NUMBER($views, notation: "compact") }
+distance    = { NUMBER($km, style: "unit", unit: "kilometer", unitDisplay: "long") }
 ```
 
-Algorithm (the reference, `reference/ruby/rhoella.rb`):
+### Options
 
-1. Parse the value with `/\A(-?)(\d+)(?:\.(\d+))?\z/` against `value.to_s.strip`
-   — anything else raises `FunctionError("NUMBER expects a number, got
-   #{value.inspect}")` (rendered as the `NUMBER()` fallback).
-2. Rounding: half-up at `maximumFractionDigits` (default 3) — concatenate
-   `int + frac.ljust(max_frac, "0")`, look at the first dropped digit, `+= 1`
-   when it is ≥ `"5"`. Then strip trailing zeros, pad to
-   `minimumFractionDigits` (default 0), clamp `max_frac ≥ min_frac`, pad the
-   integer side to `minimumIntegerDigits` (default 1).
-3. Grouping: unless `useGrouping: "false"`, group the integer side every
-   `group_width` digits (the decimal pattern's primary size) when
-   `int_str.length >= width + minimum_grouping_digits`.
-4. Signs: **without `locale:` the package is never touched** (`"."`, `","`,
-   `"-"` hard defaults). **With `locale:`,** the decimal/group/minus signs
-   come from the package's record and a locale the package lacks raises
-   `CldrError` naming the carried set — inside a render there is no caller to
-   hand a nil to (loud, never silently en-US).
+| option | values | default | notes |
+|---|---|---|---|
+| `locale` | a baked locale | none (static en-US defaults) | the symbol record's decimal/group/plus/minus/percent signs, decimal/percent/currency patterns, primary group size and `minimumGroupingDigits`; unknown → `CldrError` |
+| `minimumIntegerDigits` | non-negative integer | `1` | zero-pads the integer side |
+| `minimumFractionDigits` / `maximumFractionDigits` | non-negative integer | `0` / `3` (decimal, unit); `0` / `0` (percent); the currency's minor-unit digits (currency) | half-expand rounding; trailing zeros stripped then padded to the minimum; `max < min` clamps `max` up |
+| `minimumSignificantDigits` / `maximumSignificantDigits` | non-negative integer | `1` / `21` | when either is set it takes precedence over the fraction-digit options (Intl's `roundingPriority: "auto"`); trailing zeros beyond the minimum are dropped (`1.5`, min 3 → `1.50`; `123456`, max 3 → `123,000`; `0`, min 3 → `0.00`) |
+| `useGrouping` | `auto` (default), `always` / `true`, `never` / `false`, `min2` | `auto` | `auto` honors the locale's `minimumGroupingDigits`; `always` groups from 4 digits; `min2` from 5 |
+| `signDisplay` | `auto` (default), `always`, `never`, `exceptZero` | `auto` | the sign precedes the style prefix (`-$1.00`); minus zero (`-0`) keeps its sign |
+| `style` | `decimal` (default), `percent`, `currency`, `unit` | `decimal` | `percent` multiplies by 100 and uses the locale's percent pattern; `currency` needs `currency`; `unit` needs `unit` |
+| `currency` | ISO 4217 3-letter code | — | case-insensitive; the symbol resolves from the sealed currency table, a code the table lacks renders as the ISO code (ICU's own fallback); fraction defaults are the currency's minor-unit digits (currency-fractions.json, 2 when unlisted) |
+| `currencyDisplay` | `symbol` (default), `narrowSymbol`, `code`, `name` | `symbol` | `name` uses the pluralized CLDR currency pattern (`{0} US dollars` chosen by the rounded number's plural category) |
+| `unit` | a CLDR core unit id (`kilometer`, `kilometer-per-hour`, `megabyte`, `square-kilometer`, …) or the baked type-unit id (`length-kilometer`) | — | the baked id is `<category>-<core>`; the core id resolves to the unique baked id whose part after the first hyphen matches; unknown → `CldrError` |
+| `unitDisplay` | `short` (default), `long`, `narrow` | `short` | the unit pattern's plural form follows the rounded number's plural category |
+| `notation` | `standard` (default), `scientific`, `engineering`, `compact` | `standard` | see below |
+| `compactDisplay` | `short` (default), `long` | `short` | with `notation: "compact"` |
+| `numberingSystem` | a numeric CLDR numbering system (`arab`, `deva`, `arabext`, `hanidec`, …) | none (ASCII `latn` digits) | maps the digits through numbering-systems.json and takes the locale's per-system symbol record (numbering-system-symbols.json) where it carries one; algorithmic systems (`roman`) and unknown ids → `FunctionError` |
+
+Unknown option NAMES are ignored (Fluent's contract: `values(opts,
+ALLOWED)`); an invalid VALUE for a known option raises `FunctionError`
+(rendered as the `NUMBER()` fallback), as does a non-numeric value.
+`FunctionError` is the `NUMBER()` fallback; `CldrError` propagates: an
+unknown `locale:`, an unknown unit, or a missing/corrupted package.
+
+**Without `locale:` (and without a data-driven option: currency/unit
+style, compact notation, numberingSystem) the package is never touched**
+— static en-US defaults (`.` `,` `+` `-` `%`, primary group 3,
+`minimumGroupingDigits` 1). The minus/plus signs, decimal and group
+marks come from the symbol record; the sign placement, percent and
+currency patterns come from the record's `percent_pattern` /
+`currency_pattern` (a negative subpattern's literals supply the sign —
+de-CH `¤-#,##0.00` → `CHF-1'234.50`). Secondary grouping sizes are
+not applied by the builtin (the decimal pattern's primary size is the
+group width; plurimath renders numbers per the full config). The
+fallback law holds for locales: an unknown `locale:` raises `CldrError`
+naming the carried set — inside a render there is no caller to hand a
+nil to (loud, never silently en-US).
+
+### Notation
+
+- **`scientific`** — a mantissa in [1, 10) times `E` and the exponent
+  (no sign on a non-negative exponent, the record's minus sign on a
+  negative one); the exponent pattern is the locale's
+  `scientific_pattern` from number-patterns.json (`#E0`); CLDR 49's
+  bracket-wrapped `[#E0]` (gu/hi/mr) normalises to `#E0` and a locale
+  whose pattern has no `E` (lo's `#`) takes the root `#E0`. `0` →
+  `0E0`. The mantissa takes the fraction/significant rounding options
+  (default `0..3` fraction digits); a rounding carry bumps the
+  exponent (`9.999`, max fraction 2 → `1E1`).
+- **`engineering`** — the same with the exponent a multiple of 3 and
+  the mantissa in [1, 1000).
+- **`compact`** — the locale's compact decimal patterns
+  (compact-decimals.json, short or long): the magnitude table picks
+  the pattern for the rounded number's magnitude, its zero run is the
+  digit placeholder (the divisor is `magnitude / 10^(zeros-1)`, so
+  `000K` is thousands with three digits) and the count key is the
+  scaled number's plural category; the special `"1"` key applies only
+  where the magnitude table carries one (fr long `1000` → `mille`,
+  it long `1000` → `mille`), otherwise the plural category selects
+  the pattern (`1 Million` vs `2 Millionen`, `1 тысяча` vs
+  `2 тысячи` vs `5 тысяч`). A pattern `0` (de short 1000–100000)
+  means the locale does not abbreviate at that magnitude: the number
+  renders in the decimal style. With no rounding option the compact
+  rounding defaults to **2 significant digits** (Intl's compact
+  default, without its `morePrecision` secondary rule: `123456` →
+  `120K` where Intl prints `123K`; `999` → `1K`); explicit fraction
+  or significant options override it. Rounding that reaches the next
+  magnitude carries (`999999`, max fraction 0 → `1M`). `style`
+  combines: percent scales before the notation, currency and unit wrap
+  the compact core (`$1.2K`, `1.2K km`).
+
+Worked trace — `{ NUMBER("1234.567", locale: "de",
+minimumFractionDigits: 2) }`: the value is `Rational("1234.567")`;
+`digits_for` rounds the magnitude half-expand at `maximumFractionDigits`
+3 → `1234.567`; the fraction is trimmed and padded to `min_frac` 2 →
+`567`; grouping with de symbols (group `.`, primary size 3,
+`minimumGroupingDigits` 1) makes `1234` → `1.234`; the decimal mark
+`,` joins → `1.234,567`.
 
 The same decimal-string math is the RBNF evaluator's `=#,##0=` renderer
 (three-digit grouping, half-up, integer magnitudes only).
@@ -418,20 +483,23 @@ silently wrong (the normative-output law). The evaluator parses bodies into
 decimal pattern outside `=` is plaintext (ICU's spellout rules never rely on
 it).
 
-## The `SPELLOUT` / `ORDINAL` / `LIST` registered functions
+## The registered functions
 
-The default registry carries the locale-aware builtins alongside `NUMBER`;
-each takes the rendered positional argument plus named string options:
+The default registry carries the CLDR-backed builtins — `NUMBER`,
+`DATETIME`, `SPELLOUT`, `ORDINAL` and `LIST` — each taking the rendered
+positional argument plus named string options:
 
 ```ftl
 invoice-total = Total: { SPELLOUT($amount, locale: "de") } Euro.
 step          = The { ORDINAL($n) } step.
 winners       = { LIST($names, conj: "and") }
+issued        = Issued { DATETIME($date, dateStyle: "medium") }
 ```
 
 | function | argument law | options | failure surface |
 |---|---|---|---|
-| `NUMBER` | decimal string | `locale`, `minimumFractionDigits`, `maximumFractionDigits`, `minimumIntegerDigits`, `useGrouping` | `FunctionError` → `NUMBER()` fallback; `CldrError` when `locale:` names a locale the package lacks |
+| `NUMBER` | decimal string | see the option table above (`locale`, digit options, `useGrouping`, `signDisplay`, `style` + `currency`/`currencyDisplay`/`unit`/`unitDisplay`, `notation` + `compactDisplay`, `numberingSystem`) | `FunctionError` → `NUMBER()` fallback; `CldrError` for an unknown locale or unit, or a missing package |
+| `DATETIME` | ISO-8601 date / date-time string | `locale`, `dateStyle` / `timeStyle`, `weekday`, `era`, `year`, `month`, `day`, `hour`, `minute`, `second`, `fractionalSecondDigits`, `dayPeriod`, `hour12`, `hourCycle`, `timeZoneName`, `timeZone` (UTC) | `FunctionError` → `DATETIME()` fallback; `CldrError` for an unknown locale |
 | `SPELLOUT` | integer (string or numeric) | `locale` (default `"en-US"`), `ruleset` (default `"spellout-cardinal"`) | `FunctionError` for non-numbers; `CldrError` for unknown locale/ruleset/unsupported rule syntax |
 | `ORDINAL` | integer | `locale`, `ruleset` (default `"spellout-ordinal"`) | same as SPELLOUT |
 | `LIST` | array variable (or a literal string of the `", "`-joined shape) | `locale`, `conj` (`and`/`or`/`unit`), `style` (`"standard"`) | `FunctionError` never; `CldrError` for an unknown conj/style; missing locale → the bare `", "` join |
@@ -445,13 +513,20 @@ keeps the Fluent-function failure shape (`FN()` fallback) distinct from the
 direct-API failure shape (raise) — a catalog typo degrades to a visible
 placeholder, it does not abort the render.
 
-Worked `NUMBER` trace — `{ NUMBER("1234.567", locale: "de",
-minimumFractionDigits: 2) }`: parse → sign `""`, int `"1234"`, frac `"567"`;
-rounding at `maximumFractionDigits` 3 keeps `1234.567` (first dropped digit
-absent); strip trailing zeros → `"567"`; pad to `min_frac` 2 → `"567"`;
-grouping with de symbols (group `"."`, width 3, `minimum_grouping_digits` 1)
-transforms `int_str` `"1234"` → `"1.234"`; decimal sign `","` joins `frac_str`
-`"567"` → `"1.234,567"`.
+The `DATETIME` builtin and its option matrix — date/time styles, the
+component options through CLDR availableFormats skeletons, ISO-8601
+input with UTC offset conversion, fractional seconds, day periods,
+UTC `timeZoneName`s and the fallback shapes — are documented in
+[docs/dates.md](dates.md).
+
+**Oracle**: `testsuite/semantics/expected/fluent-functions.json`
+(generated by `tools/fluent_functions_oracle.rb` through
+`tools/gen_vectors.rb`, CI-gated by the `gen_vectors` diff): the NUMBER
+option matrix (**166 cases**) and the DATETIME matrix (**133 cases**),
+each a self-contained raw pattern + variables + the expected rendered
+value, or the expected error class and message (`CldrError`); the
+`NUMBER()` / `DATETIME()` fallbacks are ordinary expected values. Every
+leg replays the same file.
 
 ## Ports
 

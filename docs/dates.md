@@ -1083,12 +1083,91 @@ Rhoella.windows_zone_name("Nope/Zone")                # nil
 - **Fixture**: all ports sync their cldr fixture all-from-tag at
   rhoella-cldr **v0.2.30**.
 
+## The Fluent `DATETIME` builtin (rhoella/rhoella#441)
+
+`Functions::DEFAULT["DATETIME"]` is the Fluent default-function
+`DATETIME()` implemented over the sealed data: the CLDR date-formats
+patterns and availableFormats skeletons plus the calendar symbols,
+day-period rules and time-zone formats. The engine is
+`Rhoella::DateFormat.format_intl` (`reference/ruby/rhoella/date_format.rb`);
+the contract every leg reproduces is pinned by the oracle
+`testsuite/semantics/expected/fluent-functions.json` (`datetime`
+family, 133 cases).
+
+### Input
+
+An ISO-8601 date (`YYYY-MM-DD`) or date-time
+(`YYYY-MM-DDTHH:MM[:SS[.fff]][Z|±HH:MM]`). The instant is rendered in
+UTC: an explicit offset converts the instant (`2026-12-30T23:30:00-05:00`
+→ `2026-12-31T04:30:00Z`), a value without an offset is read as UTC,
+fractional digits beyond milliseconds are ignored. Any other shape — a
+free string, an invalid calendar date, an hour above 23, a space
+separator, a timestamp number — raises `FunctionError` and renders the
+`DATETIME()` fallback. The sealed package carries zone names and the
+zone → metazone map, not transition rules, so UTC is the only
+representable zone: `timeZone` accepts `"UTC"` / `"Etc/UTC"`; anything
+else is a `FunctionError`.
+
+### Options
+
+Unknown option NAMES are ignored (Fluent's `values(opts, ALLOWED)`); an
+invalid VALUE for a known option is a `FunctionError` (`DATETIME()`
+fallback); a `locale:` the package lacks raises `CldrError` naming the
+carried set.
+
+| option | values | notes |
+|---|---|---|
+| `locale` | a baked locale | default `"en-US"`; calendar symbols, patterns and skeletons resolve through the subtag ladder |
+| `dateStyle` / `timeStyle` | `full`, `long`, `medium`, `short` | the locale's CLDR date/time pattern for the style (`date-formats` artifacts); both together compose through the locale's datetime glue pattern for the **date** style (`{1}, {0}`; `{1}` date, `{0}` time) |
+| `weekday` / `era` | `long`, `short`, `narrow` | era `narrow` is the calendar's `eras.narrow`; weekday `narrow` renders the abbreviated table (the package bakes no narrow weekday table) |
+| `year` | `numeric`, `2-digit` | |
+| `month` | `numeric`, `2-digit`, `long`, `short`, `narrow` | `narrow` aliases the abbreviated table (not baked); a numeric-width pattern field is kept as-is (ja/zh `y年M月d日` already carry the 月 literal) |
+| `day` / `hour` / `minute` / `second` | `numeric`, `2-digit` | `2-digit` doubles the matched pattern's field; `numeric` keeps the pattern's width (Intl's rule: en `h:mm a` renders `3:04 PM`; de `HH:mm` renders `05:04`; `minute` alone has no skeleton → fallback) |
+| `fractionalSecondDigits` | `1`, `2`, `3` | needs `second`; the fraction follows the seconds with the locale's decimal mark (`15:04:05,12` in de) |
+| `dayPeriod` | `narrow`, `short`, `long` | needs `hour`; the flexible day period (pattern `B`) from day-period-rules.json's period name and the wide day-period table (`3 in the afternoon`, `12 noon`); where the locale's availableFormats has no `B` skeleton the am/pm skeleton is used (de `09 Uhr`) |
+| `hour12` | `true`, `false` (also `1`, `0`) | overrides `hourCycle`; `false` picks the 24-hour skeleton family |
+| `hourCycle` | `h11`, `h12`, `h23`, `h24` | the hour mapping: h11 0–11, h12 1–12, h23 0–23, h24 1–24 (`24:04` at midnight) |
+| `timeZoneName` | `short`, `long`, `shortOffset`, `longOffset`, `shortGeneric`, `longGeneric` | needs a time component; the text follows the time (`3:04 PM UTC`, `15:04 Koordinierte Weltzeit`); `short`/`long` are Etc/UTC's standard names, `*Offset` the zero-offset `gmt_format` over `hour_format` (`GMT+0`, `GMT+00:00`), `*Generic` falls to the offset form (the package has no generic UTC name) |
+| `timeZone` | `UTC`, `Etc/UTC` | allowed with styles and components; anything else → `FunctionError` |
+
+`dateStyle` / `timeStyle` cannot combine with component options
+(`FunctionError`). With no date or time option at all the shape is
+Intl's default: year, month and day numeric (skeleton `yMd`).
+
+### Component patterns (availableFormats skeletons)
+
+The component options build a CLDR skeleton in canonical order
+(`G y M E d B h/H m s`; numeric widths share one key — `yMd`, `hm`,
+`Hm`, `hms`) and look it up in the locale's availableFormats: the
+exact skeleton, then width-normalised variants (`MMMM`→`MMM`,
+`EEEE`/`EEEEE`→`E`, `G`-runs→`G`), then the same with the day-period
+`B` dropped, the locale first and en-US second. The matched pattern's
+requested field widths are then applied (month/day/year/weekday/era
+widths, hour `2-digit` doubling, `h`↔`H` through the skeleton letter).
+A request mixing date and time components has no combined skeleton:
+the date and time halves are looked up as their own skeletons and
+joined through the locale's **medium** datetime glue pattern. A shape
+the package cannot express (for example `minute` alone — no `m`
+skeleton — or `dateStyle` combined with a component) raises
+`FunctionError` (the `DATETIME()` fallback); the oracle pins those
+fallback shapes.
+
+### Oracle
+
+`testsuite/semantics/expected/fluent-functions.json` (`datetime`
+family, 133 cases): date/time styles per locale, component matrices,
+ISO inputs (offsets, Z, invalid shapes), fractional seconds, day
+periods, the six `timeZoneName` values, the split date+time component
+shapes and the fallback rows.
+
 ## Not in scope
 
-- Parsing or evaluating LDML date format tokens (`EEEE`, `MMMM`, `zzzz`) against
-  timestamps or timezones; performing the interval date arithmetic itself (the
-  host computes the two datetimes and their greatest difference — rhoella owns
-  the patterns).
+- Arbitrary caller-supplied LDML pattern rendering or non-UTC zone arithmetic:
+  the MF2 `:date`/`:time`/`:datetime` functions and the Fluent `DATETIME`
+  builtin render the sealed patterns/skeletons for UTC instants; time zone
+  offset computation, DST rules and non-UTC zone selection stay with the host
+  (the package returns names, not transitions). The interval date arithmetic
+  itself is the host's (rhoella owns the patterns).
 - Time zone offset computation, DST rules, or locale-specific zone selection:
   the host picks the zone and computes the offset; rhoella returns the
   localized names, exemplar cities and format templates.

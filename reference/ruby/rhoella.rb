@@ -36,66 +36,41 @@ module Rhoella
   # no hard-coded builtins), and an unregistered name keeps the
   # `{FN()}` fallback. Hosts add their own with Bundle#register.
   module Functions
-    # NUMBER: fluent NUMBER semantics for the default en-US locale —
-    # group separators every three integer digits, half-up rounding to
-    # `maximumFractionDigits` (default 3, the Intl default), zero-padded
-    # to `minimumFractionDigits` (default 0) and `minimumIntegerDigits`
-    # (default 1). `useGrouping: false` disables the separators;
-    # unknown options are ignored. The value is decimal-string math —
-    # no Float precision artifacts. `locale:` localizes the decimal and
-    # group signs against the sealed CLDR package's number-symbols
-    # record (rhoella-cldr#1) — grouping honors the record's
-    # minimumGroupingDigits and the pattern's group size, and the
-    # minus sign comes from the record; a locale the package lacks
-    # raises CldrError (loud, never silently en-US). Without the option
-    # the package is never touched.
+    # NUMBER: fluent NUMBER semantics over decimal-string math (the
+    # value is an exact Rational — no Float artifacts) with the Intl
+    # option subset Fluent carries (rhoella/rhoella#441):
+    #
+    #   locale, minimumIntegerDigits, minimumFractionDigits,
+    #   maximumFractionDigits, useGrouping (auto / always / min2 /
+    #   never, plus the legacy "true"/"false"), signDisplay (auto /
+    #   always / never / exceptZero), notation (standard / scientific /
+    #   engineering / compact), compactDisplay (short / long),
+    #   style (decimal / percent / currency / unit), currency +
+    #   currencyDisplay (symbol / narrowSymbol / code / name), unit +
+    #   unitDisplay (short / long / narrow), minimumSignificantDigits /
+    #   maximumSignificantDigits, numberingSystem.
+    #
+    # Unknown option NAMES are ignored (Fluent's contract); a bad value
+    # for a known option raises FunctionError (the NUMBER() fallback),
+    # as does a non-numeric value. `locale:` looks the symbols up in
+    # the sealed package and an unknown locale raises CldrError; without
+    # `locale:` (and without a data-driven option) the package is never
+    # touched. The formatting engine is Rhoella::NumberFormat.fluent_format;
+    # a currency or unit the package does not carry is a loud CldrError.
     # The builtins are module methods wrapped as shareable Method
     # objects. A shareable Proc called concurrently from several Ractors
     # aborts CRuby 4.0 (rhoella/rhoella#306); a shareable Method does not.
     def self.number(value, **opts)
       match = /\A(-?)(\d+)(?:\.(\d+))?\z/.match(value.to_s.strip)
       raise FunctionError, "NUMBER expects a number, got #{value.inspect}" unless match
-
-      symbols = nil
-      if (locale = opts["locale"])
-        symbols = Cldr.number_symbols(locale) or
-          raise CldrError, "no baked number symbols for locale #{locale.inspect} " \
-                           "(package carries: #{Cldr.locales.join(', ')})"
-      end
-      decimal = symbols ? symbols["symbols"]["decimal"] : "."
-      group = symbols ? symbols["symbols"]["group"] : ","
-      minus = symbols ? symbols["symbols"]["minusSign"] : "-"
-
-      sign, int, frac = match[1], match[2], match[3] || ""
-      sign = minus if sign == "-" && symbols
-      max_frac = [digits(opts["maximumFractionDigits"]) || 3, 0].max
-      min_frac = [digits(opts["minimumFractionDigits"]) || 0, 0].max
-      max_frac = min_frac if max_frac < min_frac
-
-      # Round the magnitude half-up at max_frac fraction digits: keep
-      # int+frac padded to exactly int.length + max_frac digits, look at
-      # the first dropped digit.
-      all = int + frac.ljust(max_frac, "0")
-      keep = int.length + max_frac
-      dropped = all[keep]
-      scaled = Integer(all[0, keep].sub(/\A0+(?=\d)/, ""))
-      scaled += 1 if dropped && dropped >= "5"
-      scale = 10**max_frac
-      frac_str = max_frac.positive? ? (scaled % scale).to_s.rjust(max_frac, "0") : ""
-      int_str = (scaled / scale).to_s
-
-      frac_str = frac_str.sub(/0+\z/, "")
-      frac_str = frac_str.ljust(min_frac, "0") if frac_str.length < min_frac
-      min_int = [digits(opts["minimumIntegerDigits"]) || 1, 0].max
-      int_str = int_str.rjust(min_int, "0")
-      unless opts["useGrouping"].to_s.casecmp("false").zero?
-        width = symbols ? group_width(symbols) : 3
-        min_digits = symbols ? symbols["minimum_grouping_digits"].to_i : 1
-        if int_str.length >= width + min_digits
-          int_str = int_str.gsub(/(\d)(?=(\d{#{width}})+$)/, "\\1#{group}")
-        end
-      end
-      "#{sign}#{int_str}#{frac_str.empty? ? "" : "#{decimal}#{frac_str}"}"
+    
+      options = number_options(opts)
+      data = number_data(opts["locale"], options)
+      digits = match[2] + (match[3] ? ".#{match[3]}" : "")
+      rational = Rational(digits)
+      negative_zero = match[1] == "-" && rational.zero?
+      rational = -rational if match[1] == "-"
+      NumberFormat.fluent_format(rational, options, data, negative_zero: negative_zero)
     end
     NUMBER = Rhoella.shareable_callable(:number, self)
 
@@ -145,16 +120,314 @@ module Rhoella
     end
     LIST = Rhoella.shareable_callable(:list, self)
 
-    def self.digits(option)
-      Integer(option.to_s) if option.to_s.match?(/\A-?\d+\z/)
+    # DATETIME: fluent's DATETIME builtin (rhoella/rhoella#441) over the
+    # sealed CLDR date patterns/skeletons and calendar symbols:
+    # `DATETIME("2026-12-30", dateStyle: "medium")` /
+    # `DATETIME($ts, year: "numeric", month: "long", day: "numeric")` /
+    # `DATETIME($ts, timeStyle: "short", timeZone: "UTC")`.
+    #
+    # Input: an ISO-8601 date ("YYYY-MM-DD") or date-time
+    # ("YYYY-MM-DDTHH:MM[:SS[.fff]][Z|±HH:MM]"). An offset converts the
+    # instant to UTC; a value without an offset is read as UTC (the
+    # sealed package carries zone names, not transition rules, so UTC
+    # is the only representable zone — timeZone: accepts "UTC" alone).
+    # Anything else raises FunctionError (the DATETIME() fallback).
+    #
+    # Options (unknown names ignored; a bad value raises FunctionError):
+    #   locale, dateStyle / timeStyle (full long medium short),
+    #   weekday / era (long short narrow), year (numeric 2-digit),
+    #   month (numeric 2-digit long short narrow), day / hour / minute /
+    #   second (numeric 2-digit), fractionalSecondDigits (1 2 3; needs
+    #   second), dayPeriod (narrow short long; needs hour), hour12
+    #   (true false), hourCycle (h11 h12 h23 h24), timeZoneName (short
+    #   long shortOffset longOffset shortGeneric longGeneric; needs a
+    #   time component), timeZone ("UTC" / "Etc/UTC").
+    # dateStyle/timeStyle cannot combine with component options; a
+    # skeleton the locale's availableFormats does not carry (after
+    # width normalisation) is a FunctionError. The engine is
+    # Rhoella::DateFormat.format_intl; docs/dates.md is the contract.
+    def self.datetime(value, **opts)
+      components = parse_iso_instant(value.to_s.strip)
+      unless components
+        raise FunctionError, "DATETIME expects an ISO-8601 date or date-time, got #{value.inspect}"
+      end
+
+      options = datetime_options(opts)
+      locale = opts["locale"] || "en-US"
+      if Cldr.calendar_symbols(locale).nil?
+        raise CldrError, "no baked calendar symbols for locale #{locale.inspect} " \
+                         "(package carries: #{Cldr.locales.join(', ')})"
+      end
+      DateFormat.format_intl(components, options, locale)
+    end
+    DATETIME = Rhoella.shareable_callable(:datetime, self)
+
+    # The option tables are Ractor-shareable trees (deep-frozen): the
+    # registered functions run inside worker Ractors, and a non-shareable
+    # constant raises Ractor::IsolationError there (rhoella#306/#362).
+    def self.shareable_tree(value)
+      Ractor.make_shareable(value)
+    rescue StandardError
+      value.freeze
     end
 
-    # The decimal pattern's primary group size ("#,##0.###" → 3; no
-    # separator → 0, never grouped).
-    def self.group_width(symbols)
-      int_part = symbols["decimal_pattern"].split(".", 2).first
-      tail = int_part.split(",", -1).last
-      tail.length
+    NUMBER_SIGNS = shareable_tree({ "auto" => :auto, "always" => :always, "never" => :never,
+                                    "exceptZero" => :except_zero })
+    NUMBER_NOTATIONS = shareable_tree({ "standard" => :standard, "scientific" => :scientific,
+                                        "engineering" => :engineering, "compact" => :compact })
+    NUMBER_COMPACT_DISPLAYS = shareable_tree({ "short" => :short, "long" => :long })
+    NUMBER_STYLES = shareable_tree({ "decimal" => :decimal, "percent" => :percent,
+                                     "currency" => :currency, "unit" => :unit })
+    NUMBER_CURRENCY_DISPLAYS = shareable_tree({ "symbol" => :symbol, "narrowSymbol" => :narrow_symbol,
+                                                "code" => :code, "name" => :name })
+    NUMBER_UNIT_DISPLAYS = shareable_tree({ "short" => :short, "long" => :long, "narrow" => :narrow })
+    NUMBER_USE_GROUPING = shareable_tree({ "auto" => :auto, "always" => :always, "true" => :always,
+                                           "never" => :never, "false" => :never, "min2" => :min2 })
+
+    DATETIME_STYLES = shareable_tree(%w[full long medium short])
+    DATETIME_COMPONENT_VALUES = shareable_tree({
+      "weekday" => %w[long short narrow],
+      "era" => %w[long short narrow],
+      "year" => %w[numeric 2-digit],
+      "month" => %w[numeric 2-digit long short narrow],
+      "day" => %w[numeric 2-digit],
+      "hour" => %w[numeric 2-digit],
+      "minute" => %w[numeric 2-digit],
+      "second" => %w[numeric 2-digit]
+    })
+    DATETIME_HOUR_CYCLES = shareable_tree(%w[h11 h12 h23 h24])
+    DATETIME_DAY_PERIODS = shareable_tree(%w[narrow short long])
+    DATETIME_TIME_ZONE_NAMES = shareable_tree(%w[short long shortOffset longOffset shortGeneric longGeneric])
+    DATETIME_TIME_ZONES = shareable_tree(%w[UTC Etc/UTC])
+    ISO_INSTANT_RE = /\A(\d{4})-(\d{2})-(\d{2})(?:T(\d{2}):(\d{2})(?::(\d{2})(?:\.(\d{1,9}))?)?(?:(Z)|([+-])(\d{2}):(\d{2}))?)?\z/.freeze
+
+    def self.number_option(opts, name, map, default)
+      raw = opts[name]
+      return default if raw.nil?
+
+      value = map[raw.to_s]
+      return value if value
+
+      raise FunctionError, "NUMBER option #{name} does not accept #{raw.inspect} " \
+                           "(expected one of: #{map.keys.join(', ')})"
+    end
+
+    def self.number_digit_option(opts, name)
+      raw = opts[name]
+      return nil if raw.nil?
+
+      text = raw.to_s.strip
+      return Integer(text, 10) if text.match?(/\A\d+\z/)
+
+      raise FunctionError, "NUMBER option #{name} expects a non-negative integer, got #{raw.inspect}"
+    end
+
+    def self.number_options(opts)
+      style = number_option(opts, "style", NUMBER_STYLES, :decimal)
+      currency = nil
+      unit = nil
+      if style == :currency
+        raw = opts["currency"].to_s
+        unless raw.match?(/\A[A-Za-z]{3}\z/)
+          raise FunctionError, "NUMBER style currency needs the currency option " \
+                               "(a 3-letter ISO 4217 code), got #{opts['currency'].inspect}"
+        end
+        currency = raw.upcase
+      end
+      if style == :unit
+        raw = opts["unit"].to_s
+        unless raw.match?(/\A[A-Za-z][A-Za-z0-9-]*\z/)
+          raise FunctionError, "NUMBER style unit needs the unit option " \
+                               "(a CLDR unit identifier), got #{opts['unit'].inspect}"
+        end
+        unit = raw
+      end
+      {
+        style: style,
+        notation: number_option(opts, "notation", NUMBER_NOTATIONS, :standard),
+        compact_display: number_option(opts, "compactDisplay", NUMBER_COMPACT_DISPLAYS, :short),
+        sign_display: number_option(opts, "signDisplay", NUMBER_SIGNS, :auto),
+        use_grouping: number_option(opts, "useGrouping", NUMBER_USE_GROUPING, :auto),
+        currency: currency,
+        currency_display: number_option(opts, "currencyDisplay", NUMBER_CURRENCY_DISPLAYS, :symbol),
+        unit: unit,
+        unit_display: number_option(opts, "unitDisplay", NUMBER_UNIT_DISPLAYS, :short),
+        numbering_system: opts["numberingSystem"],
+        locale: opts["locale"],
+        minimum_integer_digits: number_digit_option(opts, "minimumIntegerDigits"),
+        minimum_fraction_digits: number_digit_option(opts, "minimumFractionDigits"),
+        maximum_fraction_digits: number_digit_option(opts, "maximumFractionDigits"),
+        minimum_significant_digits: number_digit_option(opts, "minimumSignificantDigits"),
+        maximum_significant_digits: number_digit_option(opts, "maximumSignificantDigits")
+      }
+    end
+
+    # The formatting data for a NUMBER call: the static en-US defaults
+    # when no option needs the sealed package (the rhoella-cldr#1 law:
+    # without `locale:` the package is never touched), otherwise the
+    # package's number-symbol record (the numbering system's record when
+    # numberingSystem is named, with its digit table) plus the locale's
+    # scientific pattern. A locale the package lacks raises CldrError.
+    def self.number_data(locale, options)
+      needs_package = !locale.nil? || options[:style] == :currency || options[:style] == :unit ||
+                      options[:notation] == :compact || !options[:numbering_system].nil?
+      return NumberFormat::STATIC_EN_DATA if needs_package == false
+
+      loc = locale || "en-US"
+      base = nil
+      if locale
+        base = Cldr.number_symbols(locale) or
+          raise CldrError, "no baked number symbols for locale #{locale.inspect} " \
+                           "(package carries: #{Cldr.locales.join(', ')})"
+      end
+      digits = nil
+      if (ns = options[:numbering_system])
+        system = Cldr.numbering_system(ns.to_s)
+        unless system && system["type"] == "numeric" && system["digits"]
+          raise FunctionError, "NUMBER numberingSystem #{ns.inspect} is not a numeric " \
+                               "numbering system the package carries"
+        end
+        record = Cldr.number_symbols_for(loc, ns.to_s) || base || Cldr.number_symbols("en-US")
+        digits = system["digits"]
+      else
+        record = base || Cldr.number_symbols("en-US")
+      end
+      symbols = record["symbols"] || {}
+      decimal_pattern = record["decimal_pattern"] || "#,##0.###"
+      min_grouping = record["minimum_grouping_digits"].to_i
+      {
+        decimal: symbols["decimal"] || ".",
+        group: symbols["group"] || ",",
+        plus: symbols["plusSign"] || "+",
+        minus: symbols["minusSign"] || "-",
+        percent: symbols["percentSign"] || "%",
+        decimal_pattern: decimal_pattern,
+        percent_pattern: record["percent_pattern"] || "#,##0%",
+        currency_pattern: record["currency_pattern"] || "¤#,##0.00",
+        group_size: NumberFormat.primary_group_size(decimal_pattern),
+        min_grouping: min_grouping.positive? ? min_grouping : 1,
+        locale: loc,
+        digits: digits,
+        scientific_pattern: (Cldr.number_patterns(loc) || {})["scientific_pattern"] || "#E0"
+      }
+    end
+
+    def self.datetime_enum(opts, name, allowed)
+      raw = opts[name]
+      return nil if raw.nil?
+
+      text = raw.to_s
+      return text if allowed.include?(text)
+
+      raise FunctionError, "DATETIME option #{name} does not accept #{raw.inspect} " \
+                           "(expected one of: #{allowed.join(', ')})"
+    end
+
+    def self.datetime_options(opts)
+      options = {}
+      date_style = datetime_enum(opts, "dateStyle", DATETIME_STYLES)
+      time_style = datetime_enum(opts, "timeStyle", DATETIME_STYLES)
+      DATETIME_COMPONENT_VALUES.each do |name, allowed|
+        value = datetime_enum(opts, name, allowed)
+        options[name.to_sym] = value if value
+      end
+      if (fsd = opts["fractionalSecondDigits"])
+        unless %w[1 2 3].include?(fsd.to_s)
+          raise FunctionError, "DATETIME option fractionalSecondDigits does not accept " \
+                               "#{fsd.inspect} (expected one of: 1, 2, 3)"
+        end
+        options[:fractional_second_digits] = fsd.to_s.to_i
+      end
+      if (dp = datetime_enum(opts, "dayPeriod", DATETIME_DAY_PERIODS))
+        options[:day_period] = dp
+      end
+      if (tzn = datetime_enum(opts, "timeZoneName", DATETIME_TIME_ZONE_NAMES))
+        options[:time_zone_name] = tzn
+      end
+      if (tz = opts["timeZone"])
+        unless DATETIME_TIME_ZONES.include?(tz.to_s)
+          raise FunctionError, "DATETIME timeZone only supports UTC (the sealed package " \
+                               "carries no zone transitions), got #{tz.inspect}"
+        end
+      end
+      if (h12 = opts["hour12"])
+        options[:hour_cycle] =
+          case h12.to_s
+          when "true", "1" then :h12
+          when "false", "0" then :h23
+          else
+            raise FunctionError, "DATETIME option hour12 does not accept #{h12.inspect} " \
+                                 "(expected true or false)"
+          end
+      elsif (hc = datetime_enum(opts, "hourCycle", DATETIME_HOUR_CYCLES))
+        options[:hour_cycle] = hc.to_sym
+      end
+
+      component_used = (DATETIME_COMPONENT_VALUES.keys +
+                        %w[fractionalSecondDigits dayPeriod hour12 hourCycle timeZoneName]).any? do |name|
+        opts.key?(name)
+      end
+      if date_style || time_style
+        raise FunctionError, "DATETIME dateStyle/timeStyle cannot combine with component options" if component_used
+
+        options[:date_style] = date_style if date_style
+        options[:time_style] = time_style if time_style
+        return options
+      end
+
+      if options[:fractional_second_digits] && options[:second].nil?
+        raise FunctionError, "DATETIME fractionalSecondDigits needs the second option"
+      end
+      if options[:day_period] && options[:hour].nil?
+        raise FunctionError, "DATETIME dayPeriod needs the hour option"
+      end
+      if options[:time_zone_name] && !(options[:hour] || options[:minute] || options[:second])
+        raise FunctionError, "DATETIME timeZoneName needs a time component (hour, minute or second)"
+      end
+
+      if options.values_at(:weekday, :era, :year, :month, :day, :hour, :minute, :second).all?(&:nil?)
+        # Intl's default: year, month and day numeric (skeleton "yMd").
+        options[:year] = "numeric"
+        options[:month] = "numeric"
+        options[:day] = "numeric"
+      end
+      options
+    end
+
+    # An ISO-8601 date or date-time as UTC components (an explicit
+    # offset converts the instant to UTC); nil for any other shape.
+    def self.parse_iso_instant(text)
+      m = ISO_INSTANT_RE.match(text)
+      return nil unless m
+
+      year = m[1].to_i
+      month = m[2].to_i
+      day = m[3].to_i
+      hour = m[4] ? m[4].to_i : 0
+      minute = m[5] ? m[5].to_i : 0
+      second = m[6] ? m[6].to_i : 0
+      return nil unless year >= 1 && month.between?(1, 12) && day.between?(1, days_in_month(year, month))
+      return nil unless hour <= 23 && minute <= 59 && second <= 59
+
+      offset = 0
+      if m[9]
+        oh = m[10].to_i
+        om = m[11].to_i
+        return nil unless oh <= 23 && om <= 59
+
+        offset = (oh * 3600) + (om * 60)
+        offset = -offset if m[9] == "-"
+      end
+      millis = m[7] ? m[7][0, 3].ljust(3, "0").to_i : 0
+      instant = Time.utc(year, month, day, hour, minute, second) - offset
+      { y: instant.year, mo: instant.month, d: instant.day,
+        h: instant.hour, mi: instant.min, s: instant.sec, ms: millis }
+    end
+
+    def self.days_in_month(year, month)
+      return 29 if month == 2 && (year % 4).zero? && (!(year % 100).zero? || (year % 400).zero?)
+
+      [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31][month - 1]
     end
 
     def self.number?(value)
@@ -172,6 +445,7 @@ module Rhoella
       "SPELLOUT" => SPELLOUT,
       "ORDINAL" => ORDINAL,
       "LIST" => LIST,
+      "DATETIME" => DATETIME,
     }.freeze
   end
 
@@ -235,6 +509,8 @@ module Rhoella
   end
   autoload :CLI, "rhoella/cli"
   autoload :MF2, "rhoella/mf2"
+  autoload :NumberFormat, "rhoella/number_format"
+  autoload :DateFormat, "rhoella/date_format"
   autoload :CST, "rhoella/cst"
   autoload :Record, "rhoella/record"
 
@@ -242,7 +518,8 @@ module Rhoella
   # CLI is left out: optparse stays lazy and the command line is a
   # process-entry surface, not a worker API.
   RACTOR_EAGER_CONSTANTS = %i[Cldr Rbnf PluralRules Collation Punctuation Native
-                              VERSION Data Context MF2 CST Record].freeze
+                              VERSION Data Context MF2 NumberFormat DateFormat CST
+                              Record].freeze
 
   # Force every lazily loaded public-API constant in the main Ractor —
   # the "global read-only content" half of the Context architecture is

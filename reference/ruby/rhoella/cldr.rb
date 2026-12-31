@@ -1483,6 +1483,19 @@ module Rhoella
         end
       end
 
+      # The baked unit ids for a locale and form (the type-unit ids,
+      # e.g. "length-kilometer", "speed-kilometer-per-hour") — the
+      # Fluent NUMBER unit: option resolves Intl-style core unit
+      # identifiers against this list (rhoella/rhoella#441). [] for a
+      # locale the package lacks.
+      def unit_ids(locale = "en-US", form: "long")
+        form = unit_form(form)
+        key = resolve(locale.to_s, unit_locales)
+        return [] unless key
+
+        load_artifact("units/#{key}.json").dig("forms", form).keys.sort
+      end
+
       private def unit_form(form)
         form = form.to_s
         unless UNIT_FORMS.include?(form)

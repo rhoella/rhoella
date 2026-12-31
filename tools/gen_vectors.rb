@@ -1,8 +1,10 @@
 # frozen_string_literal: true
 
 # Generates the expected-resolution vectors from the Ruby reference
-# (the arbiter). Usage: ruby tools/gen_vectors.rb  — writes
-# testsuite/semantics/expected/core.json and testsuite/semantics/expected/errors.json.
+# (the arbiter). Usage: ruby tools/gen_vectors.rb  — writes the
+# testsuite/semantics/expected/ family: core.json, errors.json,
+# parse-errors.json, punctuation.json and (tools/fluent_functions_oracle.rb)
+# fluent-functions.json — plus the punctuation profile resources.
 
 ENV["RHOELLA_ENGINE"] = "ruby"
 
@@ -328,4 +330,13 @@ end
 File.write("testsuite/semantics/expected/punctuation.json",
            StableJson.pretty("profiles" => profiles, "lookups" => lookups) + "\n")
 
+# ---- The Fluent function oracle (rhoella/rhoella#441) -------------------
+# The NUMBER option matrix and the DATETIME matrix, generated from the
+# reference into testsuite/semantics/expected/fluent-functions.json
+# (the self-contained cases: raw pattern, vars, expected value or error).
+require_relative "fluent_functions_oracle"
+File.write("testsuite/semantics/expected/fluent-functions.json",
+           StableJson.pretty(FluentFunctionsOracle.generate) + "\n")
+
 warn "vectors written"
+
