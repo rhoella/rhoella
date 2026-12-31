@@ -61,7 +61,7 @@ rulesets live in the Context memo under `[:cldr, :segmentation, kind, locale]`,
 so `Cldr.reset!` / `data_path=` drop them with the rest of the compiled CLDR
 state, and worker Ractors compile their own copies.
 
-## Artifacts (rhoella-cldr 0.2.54)
+## Artifacts (rhoella-cldr 0.2.56)
 
 - **`data/segmentation-rules.json`** (CLDR 49.1.0, unicode_version 18.0.0) —
   the rule chains, verbatim from `common/segments/*.xml` in source order:
@@ -72,13 +72,18 @@ state, and worker Ractors compile their own copies.
     `$Hiragana` / `$Ideographic` + rules 13.3, 13.4; line `$ID` += `$CJ`,
     `$NS`), `zh` and `zh-Hant` (line `$ID`, `$NS`);
   - `overrides` — the Unicode 18.0.0 rule revisions baked on top of the
-    CLDR 49.1 chains (rhoella/rhoella-cldr#177): grapheme rule `9.3` is
-    `\p{Indic_Conjunct_Break=Linker} \p{Indic_Conjunct_Break=Extend}* ×
-    \p{Indic_Conjunct_Break=Consonant}` (UAX #29 revision 48, GB9c,
-    Change 187-C47) where CLDR 49.1 carries the pre-revision
-    `$LinkingConsonant $ConjunctExtender* $ConjunctLinker
-    $ConjunctExtender* × $LinkingConsonant`; each entry records the
-    ruleset, rule id, Unicode source and the CLDR text it replaced;
+    CLDR 49.1 chains (rhoella/rhoella-cldr#177):
+    - grapheme rule `9.3` (rhoella-cldr 0.2.54) is
+      `\p{Indic_Conjunct_Break=Linker} \p{Indic_Conjunct_Break=Extend}* ×
+      \p{Indic_Conjunct_Break=Consonant}` (UAX #29 revision 48, GB9c,
+      Change 187-C47) where CLDR 49.1 carries the pre-revision
+      `$LinkingConsonant $ConjunctExtender* $ConjunctLinker
+      $ConjunctExtender* × $LinkingConsonant`;
+    - line rule `12.1` (rhoella-cldr 0.2.56) is
+      `[^ $SP $HY $HH] × $GL` (UAX #14 revision 57, LB12a, Change 187-C46)
+      where CLDR 49.1 carries `[^ $SP $BA $HY $HH] × $GL`;
+    each entry records the ruleset, rule id, Unicode source and the CLDR
+    text it replaced;
   - `properties_artifact` (`unicode-properties.json`) and
     `suppressions_artifact` (`segmentations.json` — the sentence-break
     suppression lists already exposed as `segmentations` /
@@ -225,15 +230,16 @@ locale]`); the artifacts are read once through `Rhoella::Data`.
 
 ## Rulings (observed differences against the UCD 18.0.0 default tests)
 
-The UCD default break tests and the baked rule chains disagree in one
-documented place; the engine follows the baked rules and the gates record the
-ruling:
+**No rulings remain.** With the Unicode 18.0.0 rule overrides in the baked
+chains (grapheme rule 9.3, LB12a line rule 12.1) the UCD 18.0.0 default
+break tests pass in full: **22,655 cases, 0 ruled, 0 undocumented**. The
+history of the three former rulings:
 
-1. **LB12a and BA (line, 9 UCD 18.0 lines).** UAX #14 Table 4's test-rule
-   mapping and CLDR 49.1 exclude BA: `[^SP BA HY HH] × GL`. The UCD 18.0
-   `LineBreakTest` rules were generated from the body text `[^SP HY HH] × GL`,
-   so lines with BA (or BA + attached CM/ZWJ) before GL differ — the engine
-   breaks (the CLDR rule).
+1. ~~LB12a and BA (line, 9 UCD 18.0 lines)~~ — **fixed in rhoella-cldr
+   0.2.56** (rhoella/rhoella-cldr#186): the bake overrides CLDR 49.1's line
+   rule 12.1 (`[^ $SP $BA $HY $HH] × $GL`) with the Unicode 18.0.0 final
+   LB12a text `[^ $SP $HY $HH] × $GL` (UAX #14 revision 57, Change
+   187-C46), so `LineBreakTest` now passes **19,346/19,346 with 0 ruled**.
 2. ~~GB9c revision (grapheme, 10 UCD 18.0 lines)~~ — **fixed in rhoella-cldr
    0.2.54** (rhoella/rhoella-cldr#177): the bake overrides CLDR 49.1's
    pre-revision grapheme rule 9.3 with the Unicode 18.0.0 final GB9c
@@ -248,10 +254,8 @@ ruling:
    `20A0..20CF` → Prefix_Numeric; East_Asian_Width `@missing` → Wide), so the
    75 previously ruled lines (U+1FFFD, …) pass.
 
-Ruling 1 is a CLDR-data vs UCD-test generation difference; the UAX #14
-LB12a/Line_Break property changes (Change 187-C45/C46) are already in the
-0.2.54 bake (CLDR 49.1's LB12a is the final text; U+2012/U+2013 → BA,
-U+00AD → HH, U+00B7/U+0387 → IS).
+The remaining UAX #14 property reassignments (Change 187-C45) are already in
+the bake: U+2012/U+2013 → BA, U+00AD → HH, U+00B7/U+0387 → IS.
 
 ## Oracle and gates
 
@@ -266,7 +270,7 @@ U+00AD → HH, U+00B7/U+0387 → IS).
   `cldr_release`, `unicode_version` and `offset_unit: "code_point"`. The Rust,
   TypeScript and Python legs replay the oracle byte-identically. sha256
   `6a5623017cbbcbcf80df9b7d0720d94af35cccfe85a65ce11adf09a8cb181d07` (the
-  corpus is unchanged by the 0.2.54 GB9c override).
+  corpus is unchanged by the 0.2.54 GB9c and 0.2.56 LB12a overrides).
 - **`tools/segmentation_gate.rb`** — the ICU differential gate: Node
   `Intl.Segmenter` (grapheme, word, sentence) vs the engine over the oracle
   corpus, a 20-samples-per-class pair/triple matrix and multilingual prose
@@ -281,10 +285,10 @@ U+00AD → HH, U+00B7/U+0387 → IS).
   `SEGMENTATION_GATE_SKIP=1` skips.
 - **`tools/line_break_gate.rb`** — the UCD 18.0.0 default break-test gate
   (files fetched once from unicode.org, sha256-pinned, cached under
-  `~/.cache/rhoella/ucd-18.0.0`; `UCD_CACHE` overrides): **22,655 cases** —
-  GraphemeBreakTest 853 pass (0 ruled), WordBreakTest 1,944 pass,
-  SentenceBreakTest 512 pass, LineBreakTest 19,346 (19,337 pass, 9 ruled
-  lb12a-ba-gl). `LINE_BREAK_GATE_SKIP=1` skips.
+  `~/.cache/rhoella/ucd-18.0.0`; `UCD_CACHE` overrides): **22,655 cases,
+  all pass, 0 ruled** — GraphemeBreakTest 853/853, WordBreakTest
+  1,944/1,944, SentenceBreakTest 512/512, LineBreakTest 19,346/19,346.
+  `LINE_BREAK_GATE_SKIP=1` skips.
 
 ## Cross-leg contract
 
