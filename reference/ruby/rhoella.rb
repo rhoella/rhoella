@@ -2611,8 +2611,21 @@ module Rhoella
       when :var then format_var(element[1])
       when :text then element[1]
       when :message_ref
-        entry = @messages[element[1]]
-        entry ? format_pattern(entry_pattern(entry), stack + [element[1]]) : "{#{element[1]}}"
+        @budget.spend
+        id = element[1]
+        entry = @messages[id]
+        return "{#{id}}" unless entry
+
+        # A cyclic reference — a message used as a select selector (or
+        # call argument) that reaches the message being formatted — falls
+        # back to its source form, as format_ref does; never recurse
+        # without bound (fuzz find, 2027-01-01: `n = { n -> *[key] … }`).
+        return "{#{id}}" if stack.include?(id)
+
+        pattern = entry_pattern(entry)
+        return "{#{id}}" if pattern.nil?
+
+        format_pattern(pattern, stack + [id])
       else
         format_pattern([element], stack)
       end

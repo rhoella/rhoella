@@ -62,6 +62,13 @@ CORE_CASES = [
   ["literal-number-selector", "literal-number-selector", {}, "testsuite/semantics/resources/features.ftl"],
   ["null-value-ref", "null-value-ref", {}, "testsuite/semantics/resources/features.ftl"],
   ["attr-self-ref", "attr-self-ref", {}, "testsuite/semantics/resources/features.ftl"],
+  # A message used as a select selector that references the message
+  # being formatted is a cyclic reference: it renders its source form
+  # `{id}` and resolution continues (rhoella-rs#145 / PR #152 fuzz
+  # find). Direct and indirect cycles, both directions.
+  ["selector-cycle-self", "selector-cycle-self", {}],
+  ["selector-cycle-indirect-a", "selector-cycle-indirect-a", {}],
+  ["selector-cycle-indirect-b", "selector-cycle-indirect-b", {}],
   # The CLDR package surfaces (rhoella#22/#23): SPELLOUT, ORDINAL, LIST
   # through the default registry, en plus ja/zh catalogs.
   ["cldr-clause", "clause", {"n" => 42}, "testsuite/semantics/resources/cldr.ftl"],
