@@ -241,7 +241,11 @@ empty pattern is not exported).
   the opaque fallbacks, the import shapes and the error contract;
   `spec/cli_spec.rb` pins the CLI.
 
-## CLI (gem executable)
+## CLI (gem executable and standalone binary)
+
+Both distributions carry `xliff export` and `xliff import` with the same
+output lines and exit codes (the standalone Rust binary since rhoella-rs
+0.3.79, `rhoella-rs` PR #155). `migrate icu-mf1` is gem-only.
 
 ```
 rhoella xliff export FILE [--format ftl|mf2] [--source-locale L] [--target-locale L] [--out FILE] [--json]
