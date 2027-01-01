@@ -1061,6 +1061,73 @@ module Rhoella
         load_artifact("normalization.json")
       end
 
+      # The Unicode 18.0.0 case mapping data (rhoella/rhoella#495, #496;
+      # rhoella-cldr 0.2.58): the baked casing.json artifact — the simple
+      # upper/lower/title maps from UnicodeData.txt, the unconditional
+      # and conditional (language-tagged) SpecialCasing.txt entries, and
+      # the full (C+F) and Turkic (T) CaseFolding.txt maps. The CaseMap
+      # engine reads it so every Ractor cases text from the same pinned
+      # UCD 18.0.0 tables.
+      def casing
+        load_artifact("casing.json")
+      end
+
+      # --- the CLDR supplementary register (rhoella/rhoella#495, #498;
+      # rhoella-cldr 0.2.58) -------------------------------------------
+      #
+      # Six plain code lookups over the sealed supplement artifacts:
+      # the canonical CLDR code (a script code like "Latn", a territory
+      # like "DE", a calendar id like "gregorian", a language group like
+      # "gem") or nil — no ladder, no fallback. Records are deep-frozen
+      # Data-layer objects (wrapped as Rhoella::Record by the surface).
+
+      # The CLDR script metadata record for a script code (`Latn`):
+      # rank, age, sample_char, id_usage, rtl, lb_letters, has_case,
+      # shaping_req, ime, density, origin_country, likely_language.
+      def script_metadata(script)
+        load_artifact("script-metadata.json")["scripts"][script.to_s]
+      end
+
+      # The CLDR territory info record for a territory code (`DE`):
+      # population, gdp, literacy_percent and the per-language records
+      # (population_percent, official_status, writing_percent,
+      # literacy_percent).
+      def territory_info(territory)
+        load_artifact("territory-info.json")["territories"][territory.to_s]
+      end
+
+      # The primary IANA time zone of a territory (`DE` →
+      # "Europe/Berlin") — only the territories CLDR names carry one;
+      # nil otherwise.
+      def primary_zone(territory)
+        load_artifact("primary-zones.json")["zones"][territory.to_s]
+      end
+
+      # The CLDR calendar data record for a calendar id (`gregorian`):
+      # calendar_system, inherit_eras and the eras array (code, start,
+      # end, aliases).
+      def calendar_data(calendar)
+        load_artifact("calendar-data.json")["calendars"][calendar.to_s]
+      end
+
+      # The CLDR code mappings record for a territory or currency code
+      # (`AD` → { alpha3, numeric, fips10 }, `ALL` → { numeric }).
+      def code_mappings(code)
+        load_artifact("code-mappings.json")["mappings"][code.to_s]
+      end
+
+      # The member codes of a CLDR language group (`gem` → the sorted
+      # member languages and nested subgroup ids), or nil.
+      def language_group(group)
+        load_artifact("language-groups.json")["groups"][group.to_s]
+      end
+
+      # The CLDR language groups a language code belongs to (`en` →
+      # ["gmw"]), or nil for a code no group lists.
+      def language_groups(language)
+        load_artifact("language-groups.json")["by_language"][language.to_s]
+      end
+
       # The unit's grammatical gender (rhoella/rhoella#250): the
       # per-unit gender of the form's entry — masculine / feminine /
       # neuter / common / ... — or nil when the locale/unit carries

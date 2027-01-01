@@ -3,11 +3,13 @@
 The `rhoella` command line has one contract and two distributions:
 
 * the Ruby gem's executable (`exe/rhoella`, `Rhoella::CLI`) — `lint`,
-  `validate`, `migrate icu-mf1`, `xliff export` / `xliff import`,
-  `cldr verify`, `cldr locales`, `doctor`;
+  `validate`, `qa`, `diff`, `migrate icu-mf1`, `xliff export` /
+  `xliff import`, `cldr verify`, `cldr locales`, `doctor`;
 * the standalone Rust binary (`rhoella-rs`, `src/bin/rhoella.rs`) — the
   same commands with identical output lines and exit codes (including
-  `migrate icu-mf1` from rhoella-rs 0.3.80 and later), plus the
+  `migrate icu-mf1` from rhoella-rs 0.3.80 and later; `qa` and `diff`
+  are in the gem executable first and mirror these exact lines and
+  exit codes once the rhoella-rs port lands), plus the
   canonical formatter `fmt` and the catalog stub `extract`. It needs no
   Ruby host: `cargo install rhoella` builds it, and every
   rhoella-rs GitHub Release carries per-platform archives
@@ -19,9 +21,9 @@ The engine boundary holds: `lint` / `validate` never render.
 
     Usage: rhoella <command> [options] [files...]
 
-Exit codes: `0` success; `1` findings (lint/validate errors, failed seal,
-files a `fmt --check` would change); `2` usage errors (unknown command,
-missing file).
+Exit codes: `0` success; `1` findings (lint/validate errors, `qa`
+findings, failed seal, files a `fmt --check` would change); `2` usage
+errors (unknown command, missing file).
 
 ## Commands
 
@@ -38,6 +40,28 @@ duplicate ids, and — with `--locale` and the sealed package (or `--cldr PATH`
 to point at one) — select keys against the CLDR plural categories. Prints the
 findings, then `validate: N file(s), M message(s), K error(s)`. Exit 1 on
 errors.
+
+### `qa --source FILE --target FILE --source-locale L --target-locale L [--json]` *(gem executable)*
+
+Compares a translation catalog with its source
+([catalog-qa.md](catalog-qa.md)): one line per finding
+(`CODE: entry` or `CODE: entry.attribute`, plus ` (detail)` when the
+detail is non-empty; a parser diagnostic prints as `parse-error: side:
+message`), then `qa: N finding(s)`. The target locale's CLDR plural
+rules drive the `missing-plural-arm` check. `--json` prints one
+pretty-printed JSON document (`source`, `target`, `findings`:
+`{code, entry, attribute, detail, side}`, `summary`: `{findings: N}`).
+Exit 1 when there is at least one finding, 0 clean, 2 on a usage error
+or a missing file.
+
+### `diff OLD NEW [--json]` *(gem executable)*
+
+Lists the changes between two catalog versions
+([catalog-qa.md](catalog-qa.md)): one line per change in the same line
+format, then `diff: N change(s)`. `--json` prints one pretty-printed JSON
+document (`old`, `new`, `changes`: `{code, entry, attribute, detail}`,
+`summary`: `{changes: N}`). Exit 0 (a diff is informational), 2 on a
+usage error or a missing file.
 
 ### `migrate icu-mf1 FILE... [--format mf2|ftl] [--id ID] [--locale LOCALE] [--out FILE] [--json]` *(gem executable; standalone binary from rhoella-rs 0.3.80)*
 

@@ -336,4 +336,122 @@ RSpec.describe "Rhoella::CLI" do
       expect(err).to include("no such file")
     end
   end
+
+  describe "qa" do
+    it "reports the findings, the summary and the exit status" do
+      source = write("en.ftl", <<~FTL)
+        greet = Hello { $name }
+        items = { NUMBER($count) ->
+            [one] One item
+           *[other] { $count } items
+        }
+      FTL
+      target = write("pl.ftl", <<~FTL)
+        greet = Bonjour { $name } { $total }
+        items = { NUMBER($count) ->
+            [one] Jeden element
+           *[other] { $count } elementów
+        }
+      FTL
+      status, out, = run_cli("qa", "--source", source, "--target", target,
+                             "--source-locale", "en", "--target-locale", "pl")
+      expect(status).to eq(1)
+      expect(out).to include("extra-variable: greet (total)")
+      expect(out).to include("missing-plural-arm: items (few)")
+      expect(out).to include("missing-plural-arm: items (many)")
+      expect(out).to include("qa: 3 finding(s)")
+
+      clean_source = write("c-en.ftl", "hello = Hello\n")
+      clean_target = write("c-fr.ftl", "hello = Bonjour\n")
+      status, out, = run_cli("qa", "--source", clean_source, "--target", clean_target,
+                             "--source-locale", "en", "--target-locale", "fr")
+      expect(status).to eq(0)
+      expect(out).to include("qa: 0 finding(s)")
+    end
+
+    it "prints a JSON document with --json" do
+      source = write("en.ftl", "greet = Hello { $name }\n")
+      target = write("fr.ftl", "greet = Bonjour { $total }\n")
+      status, out, = run_cli("qa", "--source", source, "--target", target,
+                             "--source-locale", "en", "--target-locale", "fr", "--json")
+      expect(status).to eq(1)
+      doc = JSON.parse(out)
+      expect(doc["source"]).to eq(source)
+      expect(doc["target"]).to eq(target)
+      expect(doc["findings"]).to eq([
+        { "code" => "missing-variable", "entry" => "greet", "attribute" => nil,
+          "detail" => "name", "side" => nil },
+        { "code" => "extra-variable", "entry" => "greet", "attribute" => nil,
+          "detail" => "total", "side" => nil }
+      ])
+      expect(doc["summary"]).to eq("findings" => 2)
+    end
+
+    it "reports parse errors and usage errors" do
+      source = write("s.ftl", "ok = fine\n???\n")
+      target = write("t.ftl", "ok = bien\n")
+      status, out, = run_cli("qa", "--source", source, "--target", target,
+                             "--source-locale", "en", "--target-locale", "en")
+      expect(status).to eq(1)
+      expect(out).to include('parse-error: source: junk line "???"')
+      expect(out).to include("qa: 1 finding(s)")
+
+      status, _, err = run_cli("qa", "--source", source)
+      expect(status).to eq(2)
+      expect(err).to include("qa needs --target FILE")
+      status, _, err = run_cli("qa", "--target", target)
+      expect(status).to eq(2)
+      expect(err).to include("qa needs --source FILE")
+      status, _, err = run_cli("qa", "--source", source, "--target", target)
+      expect(status).to eq(2)
+      expect(err).to include("qa needs --source-locale LOCALE")
+      status, _, err = run_cli("qa", "--source", source, "--target", target, "--source-locale", "en")
+      expect(status).to eq(2)
+      expect(err).to include("qa needs --target-locale LOCALE")
+      status, _, err = run_cli("qa", "--source", source, "--target", target,
+                               "--source-locale", "en", "--target-locale", "en", "--bogus")
+      expect(status).to eq(2)
+      expect(err).to include("unknown option --bogus")
+      status, _, err = run_cli("qa", "--source", File.join(@dir, "missing.ftl"), "--target", target,
+                               "--source-locale", "en", "--target-locale", "en")
+      expect(status).to eq(2)
+      expect(err).to include("no such file")
+    end
+  end
+
+  describe "diff" do
+    it "lists the changes, the summary and the JSON document" do
+      old = write("old.ftl", "greet = Hello { $name }\nbye = Bye\n")
+      new_file = write("new.ftl", "greet = Hello { $name } { $title }\nwelcome = Welcome\n")
+
+      status, out, = run_cli("diff", old, new_file)
+      expect(status).to eq(0)
+      expect(out).to include("changed-value: greet")
+      expect(out).to include("variable-added: greet (title)")
+      expect(out).to include("removed: bye")
+      expect(out).to include("added: welcome")
+      expect(out).to include("diff: 4 change(s)")
+
+      status, out, = run_cli("diff", old, old)
+      expect(status).to eq(0)
+      expect(out).to include("diff: 0 change(s)")
+
+      status, out, = run_cli("diff", old, new_file, "--json")
+      expect(status).to eq(0)
+      doc = JSON.parse(out)
+      expect(doc["changes"].map { |change| change["code"] })
+        .to eq(%w[changed-value variable-added removed added])
+      expect(doc["summary"]).to eq("changes" => 4)
+
+      status, _, err = run_cli("diff", old)
+      expect(status).to eq(2)
+      expect(err).to include("diff needs OLD and NEW files")
+      status, _, err = run_cli("diff", old, File.join(@dir, "missing.ftl"))
+      expect(status).to eq(2)
+      expect(err).to include("no such file")
+      status, _, err = run_cli("diff", old, new_file, "--bogus")
+      expect(status).to eq(2)
+      expect(err).to include("unknown option --bogus")
+    end
+  end
 end

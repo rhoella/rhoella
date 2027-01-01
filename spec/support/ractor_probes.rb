@@ -131,6 +131,22 @@ module RactorSurfaceProbes
     safe.call("transliterate_nfkc") { Rhoella.transliterate("\uFB01\u2460\uFF21", "NFKC") }
     safe.call("transliterate_nfkd") { Rhoella.transliterate("\uFB01\u3378", "NFKD") }
     safe.call("cldr_normalization") { Rhoella::Cldr.normalization["unicode_version"] }
+    safe.call("case_map") { Rhoella.case_map("straße İ", "upper", locale: "tr") }
+    safe.call("case_map_title") { Rhoella.case_map("hello world", "title") }
+    safe.call("case_map_fold") { Rhoella.case_map("Straße", "fold") }
+    safe.call("qa_catalog") do
+      Rhoella.qa_catalog("greet = Hi { $name }\n", "greet = Salut { $total }\n",
+                         source_locale: "en", target_locale: "pl")
+    end
+    safe.call("diff_catalog") { Rhoella.diff_catalog("a = one\nb = two\n", "a = one\nc = three\n") }
+    safe.call("pseudo_localize") { Rhoella.pseudo_localize("Hi { $name }") }
+    safe.call("script_metadata") { Rhoella.script_metadata("Latn") }
+    safe.call("territory_info") { Rhoella.territory_info("DE") }
+    safe.call("primary_zone") { Rhoella.primary_zone("DE") }
+    safe.call("calendar_data") { Rhoella.calendar_data("gregorian") }
+    safe.call("code_mappings") { Rhoella.code_mappings("AD") }
+    safe.call("language_group") { Rhoella.language_group("gem") }
+    safe.call("language_groups") { Rhoella.language_groups("en") }
     safe.call("transform_lookup") { Rhoella.transform_lookup("Latin-Cyrillic") }
     safe.call("transforms") { Rhoella.transforms.length }
     safe.call("convert_unit") { Rhoella.convert_unit(1, from: "kilometer", to: "mile") }
