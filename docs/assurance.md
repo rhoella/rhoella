@@ -47,8 +47,10 @@ Notes:
   upload, so the attested crate is produced by `cargo package` first — the
   same bytes cargo uploads.
 - What an attestation proves: the artifact's digest was produced by the
-  named workflow run on the named commit. It is **provenance**, not
-  bit-for-bit reproducibility of the build (see *Not in place*).
+  named workflow run on the named commit — **provenance**. It is a
+  different property from build reproducibility, which is measured
+  separately in `rhoella-rs` (the `repro` gate and the deterministic
+  release archives, section 3) with an explicit same-platform scope.
 
 ## 2. OpenSSF Scorecard and SECURITY.md
 
@@ -81,10 +83,20 @@ no `SECURITY.md`.
 | `bench` | criterion benches vs the main baseline, and the paired, interleaved cross-engine gate against fluent-rs (tie bands documented in `docs/benchmarks.md`) |
 | `fourway` | the eight-engine board with the identical-output precheck and the `--check-primitives` bars |
 | `icu4x` | the ICU4X differential harness (`--check`: zero undocumented differences) |
+| `vet` | `cargo vet` (cargo-vet 0.10.5) against the committed `supply-chain/` store: `config.toml` carries a 98-exemption baseline for the locked dependency graph and `[policy.rhoella] audit-as-crates-io = false`; `audits.toml` holds audits. `Cargo.lock` is committed so the vet graph, the reproducible builds and the release archives see one dependency graph — a new or upgraded crate stays uncovered until `cargo vet regenerate exemptions` (or an audit) is committed |
+| `repro` | `tools/repro_check.sh`: builds the `rhoella` release binary twice in clean target directories with `SOURCE_DATE_EPOCH` (the commit timestamp) and `RUSTFLAGS="--remap-path-prefix=<workspace>=/rhoella --remap-path-prefix=<cargo home>=/cargo"`, and fails unless the two binaries are byte-identical |
+| `ClusterFuzzLite (code-change)` | `.github/workflows/clusterfuzzlite.yml` — ClusterFuzzLite `build_fuzzers` + `run_fuzzers` (google/clusterfuzzlite v1, pinned at `884713a6c30a92e5e8544c39945cd7cb630abcd1`), address sanitizer, 120 s, code-change mode, on PRs touching `src/`, `fuzz/`, `Cargo.toml`, `.clusterfuzzlite/`, `.dockerignore` or the workflow plus `workflow_dispatch`; the `.clusterfuzzlite/` rust integration (`project.yaml`, `Dockerfile`, `build.sh`) builds the five cargo-fuzz targets and zips the committed seed corpora; no secrets (the run's `GITHUB_TOKEN`) |
 
 `release.yml` re-runs `cargo deny check` and generates the CycloneDX SBOM
 (`cargo cyclonedx --format json`, `rhoella.cdx.json`), which is attached to
 the GitHub Release.
+
+`cli-binaries.yml` builds the release archives with the same reproducible
+environment (`SOURCE_DATE_EPOCH` from the commit timestamp and the
+`--remap-path-prefix` flags) and packages them deterministically — fixed
+mtimes (1970-01-01 UTC), sorted member lists, uid/gid 0, `ustar` format
+and `gzip -n` (GNU tar and bsdtar branches) — so the tarballs are
+byte-identical across rebuilds of the same target.
 
 ### `rhoella` (Ruby reference and gem)
 
@@ -97,6 +109,20 @@ the behavior/conformance/oracle suites, and the fresh-process Ractor
 conformance sweep. `fuzz.yml` runs the Ruby differential fuzzer
 (`tools/fuzz_parity.rb`) over a wide seed range; `windows mswin smoke`
 builds and smokes the source gem on mswin.
+
+The reference's Unicode normalization (`NFC` / `NFD` / `NFKC` / `NFKD`)
+evaluates the baked UCD 18.0.0 tables on every Ractor — the canonical
+decomposition and combining-class tables
+(`Rhoella::Collation::NFD_DECOMPOSITIONS` / `CANONICAL_COMBINING_CLASSES`,
+regenerated from UCD 18.0.0 `UnicodeData.txt`) plus the sealed
+`normalization.json` artifact's compatibility decompositions (3,901) and
+`Full_Composition_Exclusion` set (1,120) (rhoella-cldr 0.2.57) — so the
+result does not depend on the Ruby runtime's own Unicode version and a
+worker Ractor matches the main Ractor. `tools/normalization_gate.rb` runs
+the UCD 18.0.0 `NormalizationTest.txt` (sha256-pinned, Parts 0–5) through
+the operations in the main and in a worker Ractor: **20,171/20,171 cases
+pass, main == worker** (a local gate like the other UCD gates, not a CI
+job).
 
 ### `rhoella-ts`
 
@@ -186,22 +212,30 @@ from the repository tools (`docs/comparison-board.md` is the live board):
 - **ICU4X**: `benches/icu4x/` differential harness (`docs/icu4x-differential.md`)
   — 78,205 cases, 77,777 agree, 428 ruled across six documented causes,
   0 undocumented (`icu4x` CI job runs `--check`).
+- **Unicode normalization**: UCD 18.0.0 `NormalizationTest.txt`
+  (Parts 0–5, 20,171 cases) through `tools/normalization_gate.rb` in the
+  main and in a worker Ractor — 20,171/20,171, main == worker, over the
+  baked UCD 18.0.0 tables (rhoella-cldr 0.2.57 `normalization.json` + the
+  regenerated NFD/combining-class tables).
 
 ## 6. Not in place (recorded honestly)
 
 These items are deliberately **not** claimed; the owner decides whether and
 when to add them (`rhoella/rhoella#466`, `#472`):
 
-- **ClusterFuzzLite / OSS-Fuzz**: no `.clusterfuzzlite/` configuration is
-  committed and no OSS-Fuzz project application has been made. The fuzz
-  targets (cargo-fuzz, five targets with committed corpora) and the Ruby
-  differential fuzzer run in the repositories' own CI only.
-- **`cargo vet`**: no `supply-chain/` audit configuration exists; cargo
-  dependency review is `cargo deny check` plus the license/ban/source
-  policy in `deny.toml`.
-- **Reproducible builds**: release builds do not set `SOURCE_DATE_EPOCH`
-  or `--remap-path-prefix`; the SLSA attestations establish provenance and
-  artifact integrity, not bit-for-bit rebuild equality.
+- **OSS-Fuzz proper**: the ClusterFuzzLite code-change integration runs in
+  the repository's own CI (section 3); applying the project to OSS-Fuzz
+  (long-running batch fuzzing on Google's infrastructure, and the
+  ClusterFuzzLite storage repository for batch mode) is a maintainer step
+  that has not been taken.
+- **Reproducible builds beyond one platform and toolchain**: the `repro`
+  gate establishes that two clean builds are byte-identical on the same
+  platform and toolchain (ubuntu-latest in CI, macOS arm64 locally), and
+  the release tarballs are deterministic (fixed mtimes, sorted members,
+  uid/gid 0, `ustar`, `gzip -n`). Cross-platform bit equality of the
+  binaries and bit-for-bit rebuilds of the `.gem` / wheel / `.crate`
+  artifacts are not claimed; the SLSA attestations establish provenance
+  and artifact integrity, not rebuild equality.
 - **`rhoella-cldr` gem leg**: published through the shared `metanorma/ci`
   workflow without an in-repo attestation step.
 - **npm platform packages and VS Code Marketplace publication** are
