@@ -182,6 +182,24 @@ like the break-test files) through the four operations in the main
 Ractor and in a worker Ractor and requires both to pass every line and
 agree exactly (rhoella/rhoella#470).
 
+- **`tools/normalization_oracle.rb`** — the cross-leg normalization
+  oracle (writes `testsuite/fuzz/normalization-oracle.json`; `--check`
+  replays every case against the reference and, when the UCD file is
+  cached or fetchable, requires the committed file to regenerate
+  byte-identically — the CI step runs it): **1,259 cases** (sha256
+  `28d984019d1d050e3e80b741464008a4546fc95011278cd1ee79860c1f95df5b`),
+  each `{ "input": [...], "nfc": [...], "nfd": [...], "nfkc": [...],
+  "nfkd": [...] }` in code points. The corpus is curated specials — the
+  68 compatibility entries new in UCD 18.0.0, the 34 combining classes
+  new in UCD 18.0.0 (each in both orders against a mark of another
+  class), a sample of the `Full_Composition_Exclusion` code points and
+  their canonical decompositions, singleton decompositions and the
+  U+212B / U+00C5 composition shadow, Hangul syllables and jamo,
+  multi-class reorderings, compatibility strings and astral forms —
+  plus a systematic slice of UCD 18.0.0 `NormalizationTest.txt`
+  (sha256 `25a50d81…`: Parts 0, 3 and 5 complete; Part 4 every 3rd
+  line; Part 1 every 50th; Part 2 every 25th). The TypeScript and Python
+  legs replay it byte-identically (their `fixtures/normalization-oracle.json`).
 - **`tools/normalization_gate.rb`** — the UCD 18.0.0 `NormalizationTest.txt`
   conformance gate (Parts 0–5, 20,171 cases; main and worker Ractor
   must both pass and agree; `NORMALIZATION_GATE_SKIP=1` skips):

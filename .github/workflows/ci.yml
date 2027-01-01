@@ -89,6 +89,7 @@ jobs:
           diff /tmp/cst-oracle.json testsuite/fuzz/cst-oracle.json
           ruby tools/icu_mf1_oracle.rb --check
           ruby tools/xliff_oracle.rb --check
+          ruby tools/normalization_oracle.rb --check
       - name: The MF2 conformance report regenerates byte-identically (rhoella/rhoella#463)
         run: ruby tools/mf2_conformance.rb --check
       - name: The release workflow keeps its local invariants
