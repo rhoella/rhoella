@@ -17,6 +17,11 @@ module Rhoella
                                      cross-reference checks: undefined message / term / attribute
                                      references, duplicate ids, and select keys against the sealed
                                      CLDR plural categories (when a locale and the package are given)
+        qa --source FILE --target FILE --source-locale L --target-locale L [--json]
+                                     compare a translation catalog with its source: missing/extra messages and
+                                     attributes, variables, terms, plural arms, values identical to the source
+        diff OLD NEW [--json]        list the changes between two catalog versions (entries, values, attributes,
+                                     variables, terms, plural arms)
         migrate icu-mf1 FILE... [--format mf2|ftl] [--id ID] [--locale LOCALE] [--out FILE] [--json]
                                      convert ICU MessageFormat 1 messages to MessageFormat 2 (default)
                                      or Fluent; loss records and the summary go to standard error
@@ -43,6 +48,8 @@ module Rhoella
       case command
       when "lint" then lint(rest, out: out, err: err)
       when "validate" then validate(rest, out: out, err: err)
+      when "qa" then qa(rest, out: out, err: err)
+      when "diff" then diff(rest, out: out, err: err)
       when "migrate" then migrate(rest, out: out, err: err)
       when "xliff" then xliff(rest, out: out, err: err)
       when "cldr" then cldr(rest, out: out, err: err)
@@ -221,6 +228,123 @@ module Rhoella
       end
     end
 
+
+    # qa --source FILE --target FILE --source-locale L --target-locale L
+    # [--json] — compare a translation catalog with its source
+    # (rhoella/rhoella#497): the findings of Rhoella.qa_catalog, one
+    # line each, then "qa: N finding(s)". --json prints one JSON document
+    # ("source", "target", "findings", "summary") instead of the text.
+    # Exit 1 when there is at least one finding, 0 clean, 2 on a usage
+    # error or a missing file.
+    def qa(args, out:, err:)
+      source_file = nil
+      target_file = nil
+      source_locale = nil
+      target_locale = nil
+      json = false
+      i = 0
+      while i < args.length
+        case args[i]
+        when "--source" then source_file = args[i + 1]; i += 2
+        when "--target" then target_file = args[i + 1]; i += 2
+        when "--source-locale" then source_locale = args[i + 1]; i += 2
+        when "--target-locale" then target_locale = args[i + 1]; i += 2
+        when "--json" then json = true; i += 1
+        else
+          return usage_error(err, "unknown option #{args[i]}") if args[i].start_with?("--")
+
+          return usage_error(err, "qa takes no positional arguments: #{args[i]}")
+        end
+      end
+      return usage_error(err, "qa needs --source FILE") if source_file.nil?
+      return usage_error(err, "qa needs --target FILE") if target_file.nil?
+      return usage_error(err, "qa needs --source-locale LOCALE") if source_locale.nil?
+      return usage_error(err, "qa needs --target-locale LOCALE") if target_locale.nil?
+
+      source = read_file(source_file, err)
+      return 2 if source.nil?
+
+      target = read_file(target_file, err)
+      return 2 if target.nil?
+
+      findings = Rhoella.qa_catalog(source, target,
+                                    source_locale: source_locale, target_locale: target_locale)
+      if json
+        doc = {
+          "source" => source_file,
+          "target" => target_file,
+          "findings" => findings.map do |finding|
+            { "code" => finding["code"], "entry" => finding["entry"],
+              "attribute" => finding["attribute"], "detail" => finding["detail"],
+              "side" => finding["side"] }
+          end,
+          "summary" => { "findings" => findings.length }
+        }
+        out.puts JSON.pretty_generate(doc)
+      else
+        findings.each { |finding| out.puts finding_line(finding) }
+        out.puts "qa: #{findings.length} finding(s)"
+      end
+      findings.empty? ? 0 : 1
+    end
+
+    # diff OLD NEW [--json] — the changes between two FTL catalog
+    # versions (rhoella/rhoella#497): one line per change of
+    # Rhoella.diff_catalog, then "diff: N change(s)". --json prints one
+    # JSON document ("old", "new", "changes", "summary"). Exit 0 (a diff
+    # is informational), 2 on a usage error or a missing file.
+    def diff(args, out:, err:)
+      json = false
+      files = []
+      args.each do |arg|
+        if arg == "--json"
+          json = true
+        elsif arg.start_with?("--")
+          return usage_error(err, "unknown option #{arg}")
+        else
+          files << arg
+        end
+      end
+      return usage_error(err, "diff needs OLD and NEW files") unless files.length == 2
+
+      old_source = read_file(files[0], err)
+      return 2 if old_source.nil?
+
+      new_source = read_file(files[1], err)
+      return 2 if new_source.nil?
+
+      changes = Rhoella.diff_catalog(old_source, new_source)
+      if json
+        doc = {
+          "old" => files[0],
+          "new" => files[1],
+          "changes" => changes.map do |change|
+            { "code" => change["code"], "entry" => change["entry"],
+              "attribute" => change["attribute"], "detail" => change["detail"] }
+          end,
+          "summary" => { "changes" => changes.length }
+        }
+        out.puts JSON.pretty_generate(doc)
+      else
+        changes.each { |change| out.puts finding_line(change) }
+        out.puts "diff: #{changes.length} change(s)"
+      end
+      0
+    end
+
+    # One finding/change line: "CODE: entry[.attribute]" plus " (detail)"
+    # when the detail is non-empty; a parse-error renders as
+    # "parse-error: side: message".
+    def finding_line(record)
+      if record["code"] == "parse-error"
+        return "parse-error: #{record['side']}: #{record['detail']}"
+      end
+
+      subject = record["entry"].to_s
+      subject += ".#{record['attribute']}" if record["attribute"]
+      detail = record["detail"].to_s
+      detail.empty? ? "#{record['code']}: #{subject}" : "#{record['code']}: #{subject} (#{detail})"
+    end
 
     # migrate icu-mf1 FILE... [--format mf2|ftl] [--id ID] [--locale LOCALE]
     # [--out FILE] [--json] — convert ICU MessageFormat 1 messages to

@@ -493,6 +493,16 @@ module Rhoella
   # rules (rhoella-cldr transforms.json + unicode-properties.json).
   autoload :Transforms, "rhoella/transforms"
 
+  # Locale-aware Unicode 18.0.0 case mapping — rhoella/rhoella#496: the
+  # SpecialCasing / CaseFolding / simple mappings over the sealed
+  # casing.json tables and the Unicode properties (rhoella-cldr 0.2.58).
+  autoload :CaseMap, "rhoella/case_map"
+
+  # The localization workflow toolkit — rhoella/rhoella#497: catalog QA
+  # (qa_catalog), catalog diff (diff_catalog) and pseudo-localization
+  # (pseudo_localize) over the Fluent parser and the plural rules.
+  autoload :Catalog, "rhoella/catalog"
+
   # CLDR unit conversion — rhoella/rhoella#445: the factor/offset
   # conversion tables (rhoella-cldr unit-conversion.json) and the
   # locale unit preferences applied to pick the preferred unit.
@@ -554,7 +564,7 @@ module Rhoella
                               Segmentation UnicodeSet UnicodeProperties
                               Transforms UnitConversion Native VERSION Data
                               Context MF2 NumberFormat DateFormat CST
-                              Record Migrate Xliff].freeze
+                              Record Migrate Xliff CaseMap Catalog].freeze
 
   # Force every lazily loaded public-API constant in the main Ractor —
   # the "global read-only content" half of the Context architecture is
@@ -1591,6 +1601,91 @@ module Rhoella
     return Native.number_patterns(locale) if Native.active?
 
     Cldr.number_patterns(locale)
+  end
+
+  # --- The adjacent-use-case surfaces (rhoella/rhoella#495) --------------
+
+  # Locale-aware Unicode 18.0.0 case mapping (rhoella/rhoella#496):
+  # `Rhoella.case_map(text, "upper", locale: "tr")` — type is upper,
+  # lower, title or fold (strings or symbols); the locale's language
+  # subtag selects the SpecialCasing language entries (tr, az, lt).
+  # The full mappings come from the sealed casing.json tables (simple
+  # mappings, unconditional and conditional SpecialCasing entries, full
+  # case folding) and the conditional rules read the sealed Unicode
+  # properties; no host upcase/lowercase is consulted. An unknown type
+  # raises ArgumentError.
+  def self.case_map(text, type, locale: nil)
+    CaseMap.apply(text, type, locale: locale)
+  end
+
+  # Catalog QA (rhoella/rhoella#497): compare an FTL translation catalog
+  # with its source — parser diagnostics of both sides, missing and
+  # extra messages and attributes, missing and extra variables and
+  # terms, plural arms missing for the target locale's CLDR categories,
+  # values identical to the source. Returns the deterministic finding
+  # list (Records with code, entry, attribute, detail, side). See
+  # docs/catalog-qa.md.
+  def self.qa_catalog(source_text, target_text, source_locale: nil, target_locale: nil)
+    Catalog.qa_catalog(source_text, target_text,
+                       source_locale: source_locale, target_locale: target_locale)
+  end
+
+  # Catalog diff (rhoella/rhoella#497): the deterministic change records
+  # between two FTL catalog versions — added and removed entries, and
+  # per entry the value and attribute changes and the variable, term and
+  # plural-arm differences. See docs/catalog-qa.md.
+  def self.diff_catalog(old_text, new_text)
+    Catalog.diff_catalog(old_text, new_text)
+  end
+
+  # Pseudo-localization (rhoella/rhoella#497): map the ASCII letters of
+  # text to their accented counterparts (the fixed map of
+  # Rhoella::Catalog::PSEUDO_MAP); everything else is unchanged.
+  def self.pseudo_localize(text)
+    Catalog.pseudo_localize(text)
+  end
+
+  # The CLDR supplementary register (rhoella/rhoella#498): plain code
+  # lookups over the sealed supplement artifacts — the canonical CLDR
+  # code or nil (no ladder, no fallback).
+
+  # The script metadata record for a script code (Latn): rank, age,
+  # sample_char, id_usage, rtl, lb_letters, has_case, shaping_req, ime,
+  # density, origin_country, likely_language.
+  def self.script_metadata(script)
+    Cldr.script_metadata(script)
+  end
+
+  # The territory info record for a territory code (DE): population,
+  # gdp, literacy_percent and the per-language records.
+  def self.territory_info(territory)
+    Cldr.territory_info(territory)
+  end
+
+  # The primary IANA time zone of a territory, or nil.
+  def self.primary_zone(territory)
+    Cldr.primary_zone(territory)
+  end
+
+  # The calendar data record for a calendar id (gregorian): calendar
+  # system, inherited eras and the eras array.
+  def self.calendar_data(calendar)
+    Cldr.calendar_data(calendar)
+  end
+
+  # The territory or currency code mappings record (AD, ALL), or nil.
+  def self.code_mappings(code)
+    Cldr.code_mappings(code)
+  end
+
+  # The member languages and subgroups of a language group (gem), or nil.
+  def self.language_group(group)
+    Cldr.language_group(group)
+  end
+
+  # The language groups a language code belongs to (en → ["gmw"]), or nil.
+  def self.language_groups(language)
+    Cldr.language_groups(language)
   end
 
   # The punctuation profile for a locale (rhoella#90): the construct-typed

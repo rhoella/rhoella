@@ -238,6 +238,45 @@ the Beaufort scale) and the locale unit preferences with `geq` thresholds
 and mixed-unit chains (`foot-and-inch`, `stone-and-pound`, ...); the gate
 is `tools/unit_conversion_gate.rb`.
 
+Locale-aware case mapping (`docs/case-mapping.md`, rhoella/rhoella#496):
+`Rhoella.case_map(text, type, locale: nil)` with `type` `upper`,
+`lower`, `title` or `fold` — Unicode 18.0.0 full case mapping over the
+sealed `casing.json` (simple mappings, the 120 SpecialCasing entries,
+full case folding + the Turkic entries) and the `unicode-properties.json`
+`Cased` / `Case_Ignorable` / `Soft_Dotted` / combining-class tables:
+multi-character expansions (`ß` → `SS`, `İ` → `i` + U+0307), the
+conditional rules (`Final_Sigma`, `After_Soft_Dotted`, `More_Above`,
+`Before_Dot`, `After_I`, `Not_Before_Dot`), the `tr`/`az`/`lt` entries,
+titlecasing the first cased code point of every UAX #29 word boundary
+segment, and full case folding (Turkic `T` entries for `tr`/`az`); the
+oracle is `tools/case_oracle.rb` (8,737 cases) and the Node `Intl`
+differential gate `tools/case_gate.rb` (31,680 comparisons, one
+documented ruling for ICU's Greek `el` uppercase tailoring).
+
+Localization workflow QA (`docs/catalog-qa.md`, rhoella/rhoella#497):
+`Rhoella.qa_catalog(source_text, target_text, source_locale:,
+target_locale:)` (the deterministic finding list — `parse-error`,
+`missing-message`, `extra-message`, `missing-attribute`,
+`extra-attribute`, `missing-variable`, `extra-variable`,
+`missing-term`, `extra-term`, `missing-plural-arm` against the target
+locale's CLDR plural categories, `identical-to-source`),
+`Rhoella.diff_catalog(old_text, new_text)` (`added`, `removed`,
+`changed-value`, `changed-attribute`, `added-attribute`,
+`removed-attribute`, `variable-added`/`removed`, `term-added`/`removed`,
+`arm-added`/`removed`) and `Rhoella.pseudo_localize(text)` (the fixed
+ASCII accent map); the oracle is `tools/workflow_oracle.rb`.
+
+CLDR supplementary register (`docs/supplementary-register.md`,
+rhoella/rhoella#498): `Rhoella.script_metadata(script)`,
+`Rhoella.territory_info(territory)`, `Rhoella.primary_zone(territory)`,
+`Rhoella.calendar_data(calendar)`, `Rhoella.code_mappings(code)`,
+`Rhoella.language_group(group)` and `Rhoella.language_groups(language)` —
+plain code lookups returning frozen `Rhoella::Record`s (or `nil` for an
+unknown code, no ladder and no fallback) over the sealed
+`script-metadata.json`, `territory-info.json`, `primary-zones.json`,
+`calendar-data.json`, `code-mappings.json` and `language-groups.json`
+artifacts; the oracle is `tools/register_oracle.rb`.
+
 Every structured locale-data value is a `Rhoella::Record` — a Hash-like
 record readable as attributes instead of hash key access
 (`Rhoella.week_data("en").first_day`,
@@ -412,15 +451,20 @@ rhoella lint FILE...              # parse FTL resources; report parser errors (e
 rhoella validate FILE... [--locale LOCALE] [--cldr PATH]
                                   # undefined message / term / attribute references, duplicate
                                   # ids, and NUMBER select keys against the CLDR plural categories
+rhoella qa --source FILE --target FILE --source-locale L --target-locale L [--json]
+                                  # compare a translation catalog with its source (exit 1 on findings)
+rhoella diff OLD NEW [--json]     # list the changes between two catalog versions
 rhoella cldr verify [PATH]        # verify the sealed CLDR data package (every artifact's seal)
 rhoella cldr locales [PATH]       # list the sealed package's locales and its release
 rhoella version                   # print the version
 ```
 
-`lint` and `validate` never render (the engine boundary); a formatter is a
-CST concern. `--locale` with a sealed package (installed `rhoella-cldr`,
-`--cldr PATH`, or `RHOELLA_CLDR_DATA`) turns on the plural-category check
-for `NUMBER(...)` selectors.
+`lint`, `validate`, `qa` and `diff` never render (the engine boundary); a
+formatter is a CST concern. `--locale` with a sealed package (installed
+`rhoella-cldr`, `--cldr PATH`, or `RHOELLA_CLDR_DATA`) turns on the
+plural-category check for `NUMBER(...)` selectors; `qa`'s
+`--target-locale` drives the `missing-plural-arm` check from the sealed
+plural rules. The full CLI contract is [docs/cli.md](docs/cli.md).
 
 ## Fluent semantics preserved
 

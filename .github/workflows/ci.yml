@@ -23,7 +23,7 @@ jobs:
       # vendor/cldr/ copy is byte-identical to (rhoella-ts's
       # testsuite-diff-gate pattern). Bumped with each rhoella-cldr
       # release (the delta.json / manifest.json entries move).
-      CLDR_PACKAGE_REF: "v0.2.57"
+      CLDR_PACKAGE_REF: "v0.2.58"
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - uses: ruby/setup-ruby@v1
@@ -90,6 +90,9 @@ jobs:
           ruby tools/icu_mf1_oracle.rb --check
           ruby tools/xliff_oracle.rb --check
           ruby tools/normalization_oracle.rb --check
+          ruby tools/case_oracle.rb --check
+          ruby tools/workflow_oracle.rb --check
+          ruby tools/register_oracle.rb --check
       - name: The MF2 conformance report regenerates byte-identically (rhoella/rhoella#463)
         run: ruby tools/mf2_conformance.rb --check
       - name: The release workflow keeps its local invariants
