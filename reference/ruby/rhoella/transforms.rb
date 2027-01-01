@@ -1962,27 +1962,26 @@ module Rhoella
         out
       end
 
-      # NFC/NFD/NFKC/NFKD over a code point slice. The main Ractor uses
-      # String#unicode_normalize; a worker Ractor cannot read the
-      # normalizer's pure-Ruby cache (rhoella/rhoella#301), so there NFD
-      # is composed from the baked canonical decomposition tables
-      # (Rhoella::Collation::NFD_DECOMPOSITIONS + CANONICAL_COMBINING_CLASSES)
-      # and NFC adds canonical composition from the same tables; the
-      # compatibility forms (NFKC/NFKD) need the normalizer's
-      # compatibility tables and raise in a worker.
+      # NFC/NFD/NFKC/NFKD over a code point slice, pinned to the baked
+      # Unicode 18.0.0 tables on every Ractor (main and worker alike):
+      # the canonical decompositions and canonical combining classes
+      # come from Rhoella::Collation::NFD_DECOMPOSITIONS /
+      # CANONICAL_COMBINING_CLASSES (rhoella/rhoella#301), the
+      # compatibility decompositions and the Full_Composition_Exclusion
+      # set from the sealed normalization.json artifact (rhoella-cldr
+      # 0.2.57, rhoella/rhoella#470). String#unicode_normalize is not
+      # used: its Unicode version follows the Ruby runtime (Ruby 4.0
+      # embeds Unicode 17) and a worker Ractor cannot read its cache —
+      # the baked tables make the four forms deterministic and
+      # byte-identical in every Ractor and on every Ruby.
       def normalize_cps(op, slice)
-        if Ractor.current == Ractor.main
-          str = slice.pack("U*")
-          return str.unicode_normalize(op).codepoints
-        end
-
         case op
         when :nfd then worker_nfd(slice)
         when :nfc then worker_nfc(slice)
+        when :nfkd then worker_nfkd(slice)
+        when :nfkc then worker_nfkc(slice)
         else
-          raise UnsupportedTransformError,
-                "#{op.to_s.upcase} normalization is not available in a worker Ractor " \
-                "(the Unicode normalizer's compatibility tables are not Ractor-shareable)"
+          raise UnsupportedTransformError, "unknown normalization #{op.inspect}"
         end
       end
 
@@ -1998,10 +1997,47 @@ module Rhoella
         end
       end
 
+      # "U+XXXX" → Integer (the UCD code point spelling the baked
+      # artifacts use).
+      def parse_code_point(token)
+        token.delete_prefix("U+").to_i(16)
+      end
+
+      # The compatibility decompositions (NFKD's extra table) from the
+      # sealed normalization.json artifact: { code point => frozen
+      # array of raw one-step target code points }. Parsed once per
+      # Context.
+      def compatibility_decompositions
+        Context.current.memo([:cldr, :transforms, :nfkd]) do
+          raw = Rhoella::Cldr.normalization["compatibility_decompositions"] || {}
+          table = {}
+          raw.each do |cp, targets|
+            table[parse_code_point(cp)] = targets.map { |t| parse_code_point(t) }.freeze
+          end
+          table.freeze
+        end
+      end
+
+      # The Full_Composition_Exclusion set from normalization.json
+      # (script-specific + singleton + non-starter exclusions): a
+      # composition pass must never compose one of these back.
+      def composition_exclusions
+        Context.current.memo([:cldr, :transforms, :compose_exclusions]) do
+          raw = Rhoella::Cldr.normalization["composition_exclusions"] || []
+          raw.each_with_object({}) { |t, h| h[parse_code_point(t)] = true }.freeze
+        end
+      end
+
       def worker_nfd(slice)
-        ccc = ccc_table
         out = []
         slice.each { |cp| decompose_cp(out, cp) }
+        canonical_order(out)
+      end
+
+      # UAX #15 canonical ordering: stable sort of each run of
+      # non-starters by combining class.
+      def canonical_order(out)
+        ccc = ccc_table
         i = 1
         while i < out.length
           cls = ccc[out[i]]
@@ -2033,21 +2069,63 @@ module Rhoella
         end
       end
 
+      # A defensive depth bound: the sealed artifact is acyclic (the
+      # bake verifies it), and the canonical table is fully expanded.
+      COMPAT_DEPTH_LIMIT = 32
+
+      def worker_nfkd(slice)
+        compat = compatibility_decompositions
+        out = []
+        slice.each { |cp| decompose_compat_cp(out, cp, compat, 0) }
+        canonical_order(out)
+      end
+
+      def decompose_compat_cp(out, cp, compat, depth)
+        if depth >= COMPAT_DEPTH_LIMIT
+          raise UnsupportedTransformError,
+                format("compatibility decomposition cycle at U+%04X", cp)
+        end
+
+        if (d = compat[cp])
+          # A compatibility entry: expand through the compatibility table
+          # again (compat targets may re-enter compatibility or canonical
+          # decompositions).
+          d.each { |c| decompose_compat_cp(out, c, compat, depth + 1) }
+        elsif cp.between?(0xAC00, 0xD7A3)
+          decompose_cp(out, cp)
+        elsif (d = nfd_decompositions[cp])
+          # A canonical decomposition: its targets are expanded through
+          # the compatibility table too — a canonical target can carry a
+          # compatibility decomposition of its own (U+0385 → U+00A8
+          # U+0301, and U+00A8 → SPACE U+0308 under NFKD).
+          d.each { |c| decompose_compat_cp(out, c, compat, depth + 1) }
+        else
+          out << cp
+        end
+      end
+
       # The canonical composition table (primary composites, UAX #15):
       # derived from the baked NFD tables ([a, b] → composite). The
-      # singleton and non-starter decompositions are excluded; the
-      # script-specific composition exclusions are not in the baked
-      # tables.
+      # singleton, non-starter and Full_Composition_Exclusion composites
+      # are excluded: the singleton and non-starter shapes drop out of
+      # the derivation and the exclusions (normalization.json) are
+      # skipped here, so an excluded code point never shadows a
+      # composable one that shares its decomposition (U+212B ANGSTROM
+      # SIGN vs U+00C5: both expand to 0041 030A; only U+00C5 composes).
       def compose_table
         Context.current.memo([:cldr, :transforms, :compose]) do
           dec = nfd_decompositions
           ccc = ccc_table
+          excluded = composition_exclusions
           by_seq = {}
           dec.each do |cp, d|
+            next if excluded[cp]
+
             by_seq[d] = cp if d.length > 1
           end
           table = {}
           dec.each do |cp, d|
+            next if excluded[cp]
             next if d.length < 2
             next if ccc[d[0]].to_i.positive?
 
@@ -2063,12 +2141,25 @@ module Rhoella
       end
 
       def worker_nfc(slice)
+        compose_cps(worker_nfd(slice))
+      end
+
+      def worker_nfkc(slice)
+        compose_cps(worker_nfkd(slice))
+      end
+
+      # UAX #15 canonical composition over a canonically ordered
+      # decomposition: Hangul algorithmically, the rest from the
+      # derived composition table, skipping the Full_Composition_Exclusion
+      # composites.
+      def compose_cps(decomposed)
         ccc = ccc_table
         table = compose_table
+        excluded = composition_exclusions
         out = []
         starter = nil
         last_ccc = 0
-        worker_nfd(slice).each do |cp|
+        decomposed.each do |cp|
           # Hangul composition (L + V → LV, LV + T → LVT)
           if starter && last_ccc.zero? && cp.between?(0x1161, 0x1175) &&
              out[starter].between?(0x1100, 0x1112)
@@ -2084,6 +2175,7 @@ module Rhoella
           cls = ccc[cp].to_i
           if starter && (last_ccc.zero? || last_ccc < cls)
             comp = table[[out[starter], cp]]
+            comp = nil if comp && excluded[comp]
             if comp
               out[starter] = comp
               next

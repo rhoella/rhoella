@@ -569,7 +569,12 @@ reference (pure-Ruby) comparator, which canonically decomposes with a
 baked shareable table (`Rhoella::Collation::NFD_DECOMPOSITIONS` plus the
 UAX #15 Hangul algorithm) instead of `String#unicode_normalize` — Ruby's
 implementation of that method keeps a mutable global cache a non-main
-Ractor cannot read (rhoella/rhoella#301).
+Ractor cannot read (rhoella/rhoella#301). The predefined `NFC`/`NFD`/
+`NFKC`/`NFKD` transforms evaluate the baked UCD 18.0.0 tables on every
+Ractor too (canonical decompositions and combining classes from the
+UCD 18.0.0 `UnicodeData.txt`-derived `collation_nfd.rb`, compatibility
+decompositions and composition exclusions from the sealed
+`normalization.json` artifact, rhoella/rhoella#470).
 
 Parallel worker Ractors work on CRuby 4.0 since 0.3.70: the builtins
 (`Rhoella::Functions::NUMBER` / `SPELLOUT` / `ORDINAL` / `LIST`, MF2's
