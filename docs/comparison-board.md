@@ -4,8 +4,8 @@ Draft content for the site's comparison / conformance board
 (`rhoella/rhoella-rs#126`). Every row names its source artifact or
 tool so the number can be checked and reproduced; nothing here is
 hand-typed from memory. Run date of the recorded gates:
-**2026-12-31**, CLDR pin **49.1.0** (rhoella-cldr 0.2.49), testsuite
-snapshot **v0.1.20**.
+**2027-01-02**, CLDR pin **49.1.0** (rhoella-cldr 0.2.58), testsuite
+snapshot **v0.1.33**.
 
 ## MessageFormat 2 — the official conformance suite
 
@@ -43,6 +43,8 @@ below are the generators' own output (`ruby tools/<name>_oracle.rb
 | BCP 47 keywords / aliases | 232 | `tools/bcp47_oracle.rb` |
 | calendars (17 calendars) | 1,836 | `tools/calendar_oracle.rb` |
 | calendar supplemental (preferences, time data) | 210 | `tools/calendar_supplemental_oracle.rb` |
+| case mapping (Unicode 18.0.0) | 8,737 | `tools/case_oracle.rb` |
+| catalog workflow (qa / diff / pseudo) | 25 | `tools/workflow_oracle.rb` |
 | character fallbacks | 173 | `tools/character_fallbacks_oracle.rb` |
 | CLDR misc | 3,681 | `tools/cldr_misc_oracle.rb` |
 | currency fractions | 82 | `tools/currency_fractions_oracle.rb` |
@@ -73,6 +75,7 @@ below are the generators' own output (`ruby tools/<name>_oracle.rb
 | rg scope | 16 paths | `tools/rg_scope_oracle.rb` |
 | subdivision containment | 5,464 | `tools/subdivision_containment_oracle.rb` |
 | subdivision names | 122 | `tools/subdivision_names_oracle.rb` |
+| supplementary register | 1,496 | `tools/register_oracle.rb` |
 | territory containment | 371 | `tools/territory_containment_oracle.rb` |
 | time zone names | 8,197 | `tools/time_zones_oracle.rb` |
 | unit preferences | 3,972 | `tools/unit_preferences_oracle.rb` |
@@ -80,7 +83,7 @@ below are the generators' own output (`ruby tools/<name>_oracle.rb
 | week data | 105 | `tools/week_data_oracle.rb` |
 | Windows zones | 1,102 | `tools/windows_zones_oracle.rb` |
 
-**40 family oracles, 78,747 cases** (the sum of the counts above; two
+**43 family oracles, 89,005 cases** (the sum of the counts above; two
 oracles count records/paths rather than cases: number format 25
 locale records, rg scope 16 paths).
 
@@ -89,7 +92,7 @@ locale records, rg scope 16 paths).
 | CLDR sweep across the public surface | 3,264 cases (34 surfaces × 96 locales) | `testsuite/fuzz/sweep.json`; `ruby tools/cldr_sweep_oracle.rb` |
 | differential fuzz corpus | seed 20261219, committed fixture | `testsuite/fuzz/corpus.json`; `ruby tools/fuzz_parity.rb` |
 | sealed package verification | manifest SHA-256 seals + artifact inventory | `ruby tools/verify_cldr.rb` |
-| cross-leg surface parity matrix | 167 surfaces (rhoella-testsuite `surfaces.json`, v0.1.20) | `testsuite/surfaces.json`; `tools/check_surface_parity.rb`; `tools/surface_manifest.rb` |
+| cross-leg surface parity matrix | 193 surfaces (rhoella-testsuite `surfaces.json`, v0.1.33) | `testsuite/surfaces.json`; `tools/check_surface_parity.rb`; `tools/surface_manifest.rb` |
 
 ## ICU gates — ICU is the independent oracle (Node `Intl`, full ICU)
 

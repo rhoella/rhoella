@@ -7,9 +7,8 @@ The `rhoella` command line has one contract and two distributions:
   `xliff import`, `cldr verify`, `cldr locales`, `doctor`;
 * the standalone Rust binary (`rhoella-rs`, `src/bin/rhoella.rs`) — the
   same commands with identical output lines and exit codes (including
-  `migrate icu-mf1` from rhoella-rs 0.3.80 and later; `qa` and `diff`
-  are in the gem executable first and mirror these exact lines and
-  exit codes once the rhoella-rs port lands), plus the
+  `migrate icu-mf1` from rhoella-rs 0.3.80, and `qa` and `diff` from
+  rhoella-rs 0.3.83), plus the
   canonical formatter `fmt` and the catalog stub `extract`. It needs no
   Ruby host: `cargo install rhoella` builds it, and every
   rhoella-rs GitHub Release carries per-platform archives
@@ -41,7 +40,7 @@ to point at one) — select keys against the CLDR plural categories. Prints the
 findings, then `validate: N file(s), M message(s), K error(s)`. Exit 1 on
 errors.
 
-### `qa --source FILE --target FILE --source-locale L --target-locale L [--json]` *(gem executable)*
+### `qa --source FILE --target FILE --source-locale L --target-locale L [--json]` *(gem executable and standalone binary)*
 
 Compares a translation catalog with its source
 ([catalog-qa.md](catalog-qa.md)): one line per finding
@@ -54,7 +53,7 @@ pretty-printed JSON document (`source`, `target`, `findings`:
 Exit 1 when there is at least one finding, 0 clean, 2 on a usage error
 or a missing file.
 
-### `diff OLD NEW [--json]` *(gem executable)*
+### `diff OLD NEW [--json]` *(gem executable and standalone binary)*
 
 Lists the changes between two catalog versions
 ([catalog-qa.md](catalog-qa.md)): one line per change in the same line
