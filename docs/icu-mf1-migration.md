@@ -98,8 +98,9 @@ become `_`, a leading non-letter is dropped, empty becomes `message`);
   error is printed as `FILE: message`, the other files still convert);
   `2` a usage error or a missing file.
 
-`migrate` ships in the Ruby gem's executable (`exe/rhoella`). The
-standalone Rust binary does not carry the command.
+`migrate` ships in the Ruby gem's executable (`exe/rhoella`) and, from
+rhoella-rs 0.3.80, in the standalone Rust binary (`rhoella migrate icu-mf1`,
+with the same output lines and exit codes).
 
 ## ICU MessageFormat 1 grammar supported
 
@@ -285,6 +286,6 @@ and number variant keys only).
   and `duration`/`choice` types are not converted (loss reported).
 - **`timeZone`**: ICU MF1 has no time-zone argument option; the MF2
   `:time` zone-name gap is the `time-zone-name` loss above.
-- The **standalone Rust binary** does not carry `migrate`; only the
-  Ruby gem's `rhoella` executable does (the Rust leg conversion is a
-  separate task).
+- The standalone Rust binary carries `migrate icu-mf1` from rhoella-rs
+  0.3.80; earlier 0.3.x binaries did not carry the command (the gem
+  executable is the reference).

@@ -6,8 +6,8 @@ The `rhoella` command line has one contract and two distributions:
   `validate`, `migrate icu-mf1`, `xliff export` / `xliff import`,
   `cldr verify`, `cldr locales`, `doctor`;
 * the standalone Rust binary (`rhoella-rs`, `src/bin/rhoella.rs`) — the
-  same commands with identical output lines and exit codes, except
-  `migrate icu-mf1`, which only the gem executable carries, plus the
+  same commands with identical output lines and exit codes (including
+  `migrate icu-mf1` from rhoella-rs 0.3.80 and later), plus the
   canonical formatter `fmt` and the catalog stub `extract`. It needs no
   Ruby host: `cargo install rhoella` builds it, and every
   rhoella-rs GitHub Release carries per-platform archives
@@ -39,7 +39,7 @@ to point at one) — select keys against the CLDR plural categories. Prints the
 findings, then `validate: N file(s), M message(s), K error(s)`. Exit 1 on
 errors.
 
-### `migrate icu-mf1 FILE... [--format mf2|ftl] [--id ID] [--locale LOCALE] [--out FILE] [--json]` *(gem executable)*
+### `migrate icu-mf1 FILE... [--format mf2|ftl] [--id ID] [--locale LOCALE] [--out FILE] [--json]` *(gem executable; standalone binary from rhoella-rs 0.3.80)*
 
 Converts ICU MessageFormat 1 messages to MessageFormat 2 (default) or
 Fluent (FTL), one FILE per message, with a loss report for every
