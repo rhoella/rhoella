@@ -78,7 +78,12 @@ rhoella-cldr/
 └── python/ rust/ …            # the per-registry wrapper packages
 ```
 
-At CLDR 49.0.0 the inventory is **1,316 artifacts, 85,331,445 bytes**:
+At CLDR 49.1.0 the inventory is **1,332 artifacts, 92,734,839 bytes** (67
+family schemas; plus the 727 baked binaries). The table below records
+the core CLDR 49.0.0 families; the authoritative per-family listing —
+including the later additions (normalization, casing, the supplementary
+register, segmentation rules, transforms, unit conversion, Unicode
+properties, the break DFA) — is `rhoella-cldr`'s README:
 
 | family | files | bytes | baked by |
 |---|---|---:|---:|

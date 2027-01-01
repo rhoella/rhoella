@@ -199,9 +199,9 @@ from the repository tools (`docs/comparison-board.md` is the live board):
   (`tools/mf2_conformance.rb --json`, CI-gated by `--check`).
 - **Fluent**: the fluent-rs behavior fixtures (175 pass / 4 documented
   skips, gated by count) and the 39 upstream parser fixtures.
-- **CLDR family oracles**: 40 families / 78,747 cases generated from the
+- **CLDR family oracles**: 43 families / 89,005 cases generated from the
   Ruby reference and replayed byte-identically by Rust, TypeScript and
-  Python; the CLDR sweep (3,264 cases) and the 182-row cross-leg surface
+  Python; the CLDR sweep (3,264 cases) and the 193-row cross-leg surface
   parity matrix (`testsuite/surfaces.json`).
 - **ICU gates**: collation tailorings vs Node `Intl.Collator` (0 strict
   disagreements, 0 lost distinctions), collation options, `Intl.PluralRules`
