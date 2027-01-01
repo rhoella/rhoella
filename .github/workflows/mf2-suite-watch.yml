@@ -3,9 +3,12 @@ name: upstream watch
 # Upstream drift report — report-only, never gates (rhoella/rhoella#416):
 # the MF2 conformance suite at unicode-org/message-format-wg main against
 # the vendored testsuite/mf2 snapshot, the cldr-json release against
-# tools/bake_cldr.rb's CLDR_RELEASE pin, and the Fluent upstream watch
+# tools/bake_cldr.rb's CLDR_RELEASE pin, the Fluent upstream watch
 # (rhoella/rhoella#467): projectfluent/fluent, fluent-rs and python-fluent
-# against the pinned commits. A new suite commit is a new score and moving
+# against the pinned commits, and the ICU4X MessageFormat 2 watch
+# (rhoella/rhoella#463): unicode-org/icu4x main's messageformat parser,
+# its PR states and whether a published icu_experimental postdates the
+# latest merged parser PR. A new suite commit is a new score and moving
 # SUITE_COMMIT stays a deliberate `ruby tools/vendor_mf2_suite.rb`.
 
 on:

@@ -116,7 +116,8 @@ verifies the seal (`ruby tools/verify_cldr.rb`), and re-baking is a
 deliberate, release-pinned act. The twitter_cldr equivalence sweep
 (`ruby tools/verify_cldr.rb --twitter`, local — twitter_cldr is not a
 dependency) pins the retirement evidence: en/ja/zh spellout, ordinals,
-calendars and plurals byte-identical against twitter_cldr 6.14.
+calendars and plurals byte-identical against twitter_cldr 6.14 — see
+`docs/twitter-cldr-migration.md` for the migration guide.
 
 **The engine ships CODE only** (the owner's architecture decision,
 rhoella#24): the data is the OPTIONAL
@@ -458,10 +459,14 @@ exactly. Each runtime runs both layers in CI.
 The weekly `upstream watch` workflow (`.github/workflows/mf2-suite-watch.yml`,
 report-only) reports upstream drift: the MF2 conformance suite at
 `unicode-org/message-format-wg` main against the vendored snapshot, the
-cldr-json release against the CLDR pin, and the Fluent upstream watch
+cldr-json release against the CLDR pin, the Fluent upstream watch
 (`projectfluent/fluent`, `fluent-rs`, `python-fluent` against the pinned
 commits, plus whether the spec still declares the future Fluent 2.0 — see
-`docs/fluent-engine.md`, "Fluent 2.0 watch").
+`docs/fluent-engine.md`, "Fluent 2.0 watch") and the ICU4X MessageFormat 2
+watch (whether `unicode-org/icu4x` main carries the MF2 parser
+`components/experimental/src/messageformat`, its PR states, and whether a
+published `icu_experimental` postdates the latest merged parser PR — the
+cue to add the ICU4X MF2 row to the benchmark harness).
 
 Regenerating the vectors after an intentional semantic change:
 
@@ -606,4 +611,8 @@ tokens). `.github/workflows/scorecard.yml` runs OpenSSF Scorecard weekly
 and publishes the result to the Scorecard API (badge above). The
 optional CLDR data package (`rhoella-cldr`) checksum-verifies every
 artifact against its sealed manifest; the engine needs no ICU at
-runtime.
+runtime. The fleet-wide assurance picture — every repository's provenance
+attestations, Scorecard workflow, CI gates (Miri, sanitizers, mutation
+testing, fuzzing, `cargo deny`, the SBOM), the sealed-data checksum model,
+the release audit, and what is deliberately not claimed — is in
+[docs/assurance.md](docs/assurance.md).

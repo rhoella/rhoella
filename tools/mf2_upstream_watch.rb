@@ -16,6 +16,12 @@
 #      behavior-suite commit and python-fluent's reviewed main), and whether
 #      the spec's spec/compatibility.md still declares the future Fluent 2.0
 #      (a breaking removal of 1.x deprecations; no date).
+#   4. The ICU4X MessageFormat 2 watch (rhoella/rhoella#463 follow-up):
+#      whether unicode-org/icu4x main carries the MessageFormat 2 parser
+#      (components/experimental/src/messageformat), the state of the parser
+#      pull requests, and whether a published ICU4X crate (icu_experimental)
+#      is newer than the latest merged parser PR — when a release ships the
+#      MF2 parser, add the ICU4X MF2 row to rhoella-rs/benches/icu4x.
 #
 # Prints a markdown report (append it to $GITHUB_STEP_SUMMARY in CI). A new
 # suite commit is a new score: moving SUITE_COMMIT is a deliberate
@@ -165,6 +171,51 @@ lines << "- **Fluent upstream (rhoella/rhoella#467)**: #{fluent_notes.join('; ')
 unless fluent_drift.empty?
   lines << "  - Fluent upstream moved (#{fluent_drift.join(', ')}): review the grammar and fixtures before re-pinning — a " \
            "Fluent 2.0 would break this engine's 1.x syntax (docs/fluent-engine.md, \"Fluent 2.0 watch\")."
+end
+
+# ---- 4. the ICU4X MessageFormat 2 watch (rhoella/rhoella#463 follow-up) ------
+# ICU4X is growing a MessageFormat 2 parser under
+# components/experimental/src/messageformat (PRs #8568 simple messages,
+# #8698 literal operands, #8789 functions/options/attributes, #9025
+# declarations and quoted patterns, #9066 matchers). Report whether main has
+# it, the PR states, and whether a published icu_experimental is newer than
+# the latest merged parser PR — that is the cue to add the ICU4X MF2 row to
+# rhoella-rs/benches/icu4x and the /conformance/mf2/ leaderboard. Report-only.
+ICU4X_MF2_PRS = [8568, 8698, 8789, 9025, 9066].freeze
+begin
+  icu4x_dir = JSON.parse(http_get("https://api.github.com/repos/unicode-org/icu4x/contents/components/experimental/src/messageformat"))
+  icu4x_files = icu4x_dir.is_a?(Array) ? icu4x_dir.map { |entry| entry["name"] }.sort : []
+  icu4x_prs = ICU4X_MF2_PRS.map do |number|
+    pr = JSON.parse(http_get("https://api.github.com/repos/unicode-org/icu4x/pulls/#{number}"))
+    state = pr["merged_at"] ? "merged #{pr['merged_at'][0, 10]}" : pr["state"].to_s
+    "##{number} #{state} (#{pr['title']})"
+  rescue StandardError
+    "##{number} unreadable"
+  end
+  icu4x_merge_dates = ICU4X_MF2_PRS.filter_map do |number|
+    JSON.parse(http_get("https://api.github.com/repos/unicode-org/icu4x/pulls/#{number}"))["merged_at"]
+  rescue StandardError
+    nil
+  end
+  icu4x_latest_merge = icu4x_merge_dates.max
+  crate = JSON.parse(http_get("https://crates.io/api/v1/crates/icu_experimental"))
+  crate_version = crate.dig("crate", "max_version")
+  crate_updated = crate.dig("crate", "updated_at")
+  has_parser = icu4x_files.include?("parser.rs")
+  released_after_parser = icu4x_latest_merge && crate_updated && crate_updated > icu4x_latest_merge
+  lines << "- **ICU4X MF2**: unicode-org/icu4x main #{has_parser ? "carries" : 'does NOT carry'} " \
+           "`components/experimental/src/messageformat` (#{icu4x_files.empty? ? 'absent' : icu4x_files.join(', ')}); " \
+           "parser PRs: #{icu4x_prs.join('; ')}; published icu_experimental #{crate_version} (updated #{crate_updated})."
+  if released_after_parser
+    lines << "  - the published icu_experimental (#{crate_version}, #{crate_updated[0, 10]}) is newer than the latest merged " \
+             "MF2 parser PR (#{icu4x_latest_merge[0, 10]}) — check whether the release carries the MF2 parser and, if so, " \
+             "add the ICU4X MF2 row to rhoella-rs/benches/icu4x and the /conformance/mf2/ leaderboard."
+  elsif icu4x_latest_merge
+    lines << "  - the latest merged MF2 parser PR is #{icu4x_latest_merge[0, 10]} but the published icu_experimental " \
+             "(#{crate_version}) predates it — no released ICU4X crate carries the MF2 parser yet."
+  end
+rescue StandardError => error
+  lines << "- **ICU4X MF2**: the ICU4X MessageFormat 2 status could not be read (#{error.message})."
 end
 
 puts lines.join("\n")
