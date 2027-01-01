@@ -201,11 +201,15 @@ is unchanged.
 - The reference (pure-Ruby) collation comparator decomposes through the baked
   shareable `Rhoella::Collation::NFD_DECOMPOSITIONS` table plus the Hangul
   algorithm — not `String#unicode_normalize`, whose pure-Ruby cache a worker
-  cannot read.
+  cannot read. The Transforms `NFC`/`NFD`/`NFKC`/`NFKD` operations use the
+  same baked UCD 18.0.0 tables on every Ractor: the canonical decompositions
+  and combining classes above plus the compatibility decompositions and
+  composition exclusions of the sealed `normalization.json` artifact
+  (rhoella-cldr 0.2.57, `Rhoella::Cldr.normalization`; rhoella/rhoella#470).
 - A worker spawned after the host configured its paths needs no publish call; when
   no package resolves anywhere it raises the named missing-package `CldrError`.
   `spec/ractor_conformance_spec.rb` (rhoella/rhoella#362, #371, #372, #373): the full
-  153-probe surface sweep (`spec/support/ractor_probes.rb`) inside `Ractor.new` of a
+  156-probe surface sweep (`spec/support/ractor_probes.rb`) inside `Ractor.new` of a
   FRESH process whose main Ractor never called a surface, equal to a main-Ractor run of
   the same sweep; the load-time eager loading (only the CLI autoload stays pending);
   the main-only configuration guard (a worker's `data_path=` raises and the main Ractor

@@ -87,8 +87,9 @@ the key and the after context left to right; repetitions are possessive
 `|` mark (or the end of the result), clamped to the matched context;
 the scan runs over each maximal run of characters matching the global
 filter while contexts see the whole text. The predefined operations are
-the Unicode operations (`String#unicode_normalize` NFC/NFD/NFKC/NFKD,
-case mapping) plus `Fullwidth-Halfwidth` / `Halfwidth-Fullwidth`,
+the Unicode operations (`NFC`/`NFD`/`NFKC`/`NFKD` normalization and case
+mapping, evaluated over the baked UCD 18.0.0 tables on every Ractor —
+see the Ractor note below) plus `Fullwidth-Halfwidth` / `Halfwidth-Fullwidth`,
 derived from the Unicode Halfwidth and Fullwidth Forms compatibility
 decompositions and verified against ICU 78 over the whole BMP
 (halfwidth kana + voiced mark composes to the canonical fullwidth
@@ -152,22 +153,39 @@ direction the transform declares (`forward`; also the inverse for a
   `ae3d728ef1ed636015b4067da3a962a9eae8614ee50fabe2a58866b3f304df38`.
   The Rust, TypeScript and Python legs replay it byte-identically.
 **Ractor note**: the predefined `NFC`/`NFD`/`NFKC`/`NFKD` operations
-use `String#unicode_normalize` in the main Ractor; in a worker Ractor
-(the normalizer's tables are not Ractor-shareable, rhoella#301) `NFD`
-is composed from the baked collation decomposition tables, `NFC` adds
-canonical composition from the same tables, and `NFKC`/`NFKD` raise
-`UnsupportedTransformError`. The half/full-width builtins do not need
-the normalizer. `NFKC`/`NFKD` in a worker would need the Unicode
-compatibility decomposition table — 5,914 code points whose NFKD form
-differs from themselves (excluding the algorithmic Hangul syllables),
-of which 3,833 are compatibility-only beyond the 2,081 canonical NFD
-entries — a new baked artifact (for example
-`unicode-normalization.json` generated from the UCD 18.0.0
-`UnicodeData.txt` decomposition fields); then NFKD is the recursive
-compatibility decomposition plus canonical reordering from the
-existing tables and NFKC adds the canonical composition. Deferred
-(rhoella/rhoella#470).
+evaluate the baked UCD 18.0.0 tables on **every** Ractor — main and
+worker alike — and never call `String#unicode_normalize` (whose
+pure-Ruby cache a worker Ractor cannot read (rhoella/rhoella#301) and
+whose Unicode version follows the Ruby runtime, not the pinned data).
+The tables are: the canonical decomposition table and the canonical
+combining classes (`Rhoella::Collation::NFD_DECOMPOSITIONS` /
+`CANONICAL_COMBINING_CLASSES`, regenerated from the UCD 18.0.0
+`UnicodeData.txt` by `tools/gen_collation_nfd.rb`: 2,081 decompositions
+and all 1,002 nonzero combining classes) plus the sealed
+`normalization.json` artifact of rhoella-cldr 0.2.57 — the 3,901
+compatibility decompositions (`UnicodeData.txt` field 5) and the 1,120
+`Full_Composition_Exclusion` code points, read through
+`Rhoella::Cldr.normalization` and parsed once per Context. NFKD expands
+the compatibility table recursively (compatibility targets may re-enter
+compatibility or canonical decompositions, and a canonical target can
+carry a compatibility decomposition of its own — U+0385 → U+00A8
+U+0301 → SPACE U+0308 U+0301) plus the canonical table and the Hangul
+algorithm, then applies canonical ordering; NFC/NFKC add the canonical
+composition (Hangul algorithmically), skipping the
+`Full_Composition_Exclusion` composites — which also means an excluded
+code point can no longer shadow a composable one sharing its
+decomposition (U+212B ANGSTROM SIGN vs U+00C5 both expand to 0041
+030A; only U+00C5 composes). The half/full-width builtins do not need
+the normalizer. `tools/normalization_gate.rb` runs the UCD 18.0.0
+`NormalizationTest.txt` (Parts 0–5, 20,171 cases, sha256-pinned, cached
+like the break-test files) through the four operations in the main
+Ractor and in a worker Ractor and requires both to pass every line and
+agree exactly (rhoella/rhoella#470).
 
+- **`tools/normalization_gate.rb`** — the UCD 18.0.0 `NormalizationTest.txt`
+  conformance gate (Parts 0–5, 20,171 cases; main and worker Ractor
+  must both pass and agree; `NORMALIZATION_GATE_SKIP=1` skips):
+  **20,171 / 20,171 pass**.
 - **`tools/transforms_gate.rb`** — the ICU differential gate
   (`uconv -x <id>`, `TRANSFORMS_GATE_UCONV` / PATH / Homebrew icu4c;
   skipped without ICU, `TRANSFORMS_GATE_REQUIRE_ICU=1` requires it,

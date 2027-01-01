@@ -128,6 +128,9 @@ module RactorSurfaceProbes
     safe.call("line_break_opportunities") { Rhoella.line_break_opportunities("ab cd", locale: "ja") }
     safe.call("segment") { Rhoella.segment("héllo", :grapheme) }
     safe.call("transliterate") { Rhoella.transliterate("Привет мир", "Cyrillic-Latin") }
+    safe.call("transliterate_nfkc") { Rhoella.transliterate("\uFB01\u2460\uFF21", "NFKC") }
+    safe.call("transliterate_nfkd") { Rhoella.transliterate("\uFB01\u3378", "NFKD") }
+    safe.call("cldr_normalization") { Rhoella::Cldr.normalization["unicode_version"] }
     safe.call("transform_lookup") { Rhoella.transform_lookup("Latin-Cyrillic") }
     safe.call("transforms") { Rhoella.transforms.length }
     safe.call("convert_unit") { Rhoella.convert_unit(1, from: "kilometer", to: "mile") }

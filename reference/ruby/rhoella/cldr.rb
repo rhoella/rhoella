@@ -1050,6 +1050,17 @@ module Rhoella
         load_artifact("unit-conversion.json")
       end
 
+      # The Unicode 18.0.0 normalization compatibility data (rhoella/rhoella#470,
+      # rhoella-cldr 0.2.57): the baked normalization.json artifact — the
+      # compatibility_decompositions (UCD UnicodeData.txt field-5
+      # entries, "U+XXXX" → ["U+XXXX", …]) and the
+      # composition_exclusions (Full_Composition_Exclusion code points).
+      # The Transforms engine's NFKC/NFKD read it so every Ractor
+      # normalizes from the same pinned UCD 18.0.0 tables.
+      def normalization
+        load_artifact("normalization.json")
+      end
+
       # The unit's grammatical gender (rhoella/rhoella#250): the
       # per-unit gender of the form's entry — masculine / feminine /
       # neuter / common / ... — or nil when the locale/unit carries
