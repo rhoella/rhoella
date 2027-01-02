@@ -257,7 +257,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: ruby/setup-ruby@v1
         with:
-          ruby-version: "3.4"
+          ruby-version: "4.1"
       - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
       - name: Build the ${{ matrix.ruby-platform }} cross image (rake-compiler-dock 1.13.0 + the rb-sys Rust layer)
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
@@ -319,13 +319,13 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { platform: x86_64-linux-gnu, runner: ubuntu-latest, ruby: "4.0" }
-          - { platform: aarch64-linux-gnu, runner: ubuntu-24.04-arm, ruby: "4.0" }
-          - { platform: arm64-darwin, runner: macos-15, ruby: "4.0" }
-          - { platform: x86_64-darwin, runner: macos-15-intel, ruby: "4.0" }
-          - { platform: x64-mingw-ucrt, runner: windows-latest, ruby: "4.0" }
+          - { platform: x86_64-linux-gnu, runner: ubuntu-latest, ruby: "4.1" }
+          - { platform: aarch64-linux-gnu, runner: ubuntu-24.04-arm, ruby: "4.1" }
+          - { platform: arm64-darwin, runner: macos-15, ruby: "4.1" }
+          - { platform: x86_64-darwin, runner: macos-15-intel, ruby: "4.1" }
+          - { platform: x64-mingw-ucrt, runner: windows-latest, ruby: "4.1" }
           - { platform: x64-mingw-ucrt, runner: windows-latest, ruby: "3.4" }
-          - { platform: aarch64-mingw-ucrt, runner: windows-11-arm, ruby: "4.0" }
+          - { platform: aarch64-mingw-ucrt, runner: windows-11-arm, ruby: "4.1" }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: ruby/setup-ruby@v1
@@ -347,7 +347,7 @@ jobs:
         run: ruby .github/scripts/platform_smoke_late_load.rb
 
   # No hosted runner executes armv7 or musl binaries natively: the gem is
-  # smoked inside the matching container (ruby:3.4 = glibc, ruby:3.4-alpine
+  # smoked inside the matching container (ruby:4.1 = glibc, ruby:4.1-alpine
   # = musl) under QEMU on the amd64 runner.
   container-smoke:
     needs: [changes, cross-image]
@@ -358,10 +358,10 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { platform: arm-linux-gnu, docker_platform: linux/arm/v7, image: "ruby:3.4" }
-          - { platform: x86_64-linux-musl, docker_platform: linux/amd64, image: "ruby:3.4-alpine" }
-          - { platform: aarch64-linux-musl, docker_platform: linux/arm64, image: "ruby:3.4-alpine" }
-          - { platform: arm-linux-musl, docker_platform: linux/arm/v7, image: "ruby:3.4-alpine" }
+          - { platform: arm-linux-gnu, docker_platform: linux/arm/v7, image: "ruby:4.1" }
+          - { platform: x86_64-linux-musl, docker_platform: linux/amd64, image: "ruby:4.1-alpine" }
+          - { platform: aarch64-linux-musl, docker_platform: linux/arm64, image: "ruby:4.1-alpine" }
+          - { platform: arm-linux-musl, docker_platform: linux/arm/v7, image: "ruby:4.1-alpine" }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
